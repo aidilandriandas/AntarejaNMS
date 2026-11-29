@@ -86,7 +86,7 @@ func (c Client) Clock(host string, cr Credentials) (Clock, error) {
 	}
 	defer g.Conn.Close()
 	t0 := time.Now()
-	pkt, err := g.Get([]string{oidHrSystemDate})
+	pkt, err := getAll(g, []string{oidHrSystemDate})
 	t1 := time.Now()
 	if err != nil {
 		return out, err
@@ -124,7 +124,7 @@ func (c Client) Inventory(host string, cr Credentials, sysDescr, sysObjectID str
 	defer g.Conn.Close()
 	walk := walker(g)
 	if sysObjectID == mikrotikPrefix || strings.HasPrefix(sysObjectID, mikrotikPrefix+".") {
-		if pkt, err := g.Get([]string{oidMtxrLicVersion, oidMtxrSerialNumber, oidMtxrBoardName}); err == nil {
+		if pkt, err := getAll(g, []string{oidMtxrLicVersion, oidMtxrSerialNumber, oidMtxrBoardName}); err == nil {
 			for _, v := range pkt.Variables {
 				if missing(v) {
 					continue
@@ -165,7 +165,7 @@ func (c Client) Inventory(host string, cr Credentials, sysDescr, sysObjectID str
 	}
 	if pick > 0 {
 		col := func(n int) string { return oidEntPhysical + "." + strconv.Itoa(n) + "." + strconv.Itoa(pick) }
-		if pkt, err := g.Get([]string{col(9), col(10), col(11), col(13)}); err == nil {
+		if pkt, err := getAll(g, []string{col(9), col(10), col(11), col(13)}); err == nil {
 			var fw, sw string
 			for _, v := range pkt.Variables {
 				if missing(v) {

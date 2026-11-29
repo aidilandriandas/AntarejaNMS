@@ -107,7 +107,7 @@ func (c Client) L2(host string, cr Credentials) (L2, error) {
 		}
 	})
 
-	if pkt, err := g.Get([]string{oidStpTopChanges, oidStpTimeSinceChange, oidStpDesignatedRoot, oidStpRootPort}); err == nil {
+	if pkt, err := getAll(g, []string{oidStpTopChanges, oidStpTimeSinceChange, oidStpDesignatedRoot, oidStpRootPort}); err == nil {
 		st := &STP{}
 		got := false
 		for _, v := range pkt.Variables {

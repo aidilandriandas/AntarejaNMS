@@ -84,7 +84,7 @@ func (c Client) Routing(host string, cr Credentials) (Routing, error) {
 		for _, k := range order {
 			out.BGP = append(out.BGP, *peers[k])
 		}
-		if pkt, err := g.Get([]string{oidBgpLocalAs}); len(peers) > 0 && err == nil {
+		if pkt, err := getAll(g, []string{oidBgpLocalAs}); len(peers) > 0 && err == nil {
 			for _, v := range pkt.Variables {
 				if !missing(v) {
 					out.LocalAS = num(v)

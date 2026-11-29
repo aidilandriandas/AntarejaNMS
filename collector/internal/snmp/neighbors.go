@@ -212,7 +212,7 @@ func (c Client) Counters(host string, cr Credentials, ifIndexes []int) (map[int]
 		for _, i := range ifIndexes[start:end] {
 			oids = append(oids, inBase+strconv.Itoa(i), outBase+strconv.Itoa(i))
 		}
-		pkt, err := g.Get(oids)
+		pkt, err := getAll(g, oids)
 		if err != nil {
 			return out, err
 		}

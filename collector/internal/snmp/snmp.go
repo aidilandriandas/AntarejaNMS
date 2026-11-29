@@ -146,7 +146,7 @@ func (c Client) System(host string, cr Credentials) (System, error) {
 		return s, err
 	}
 	defer g.Conn.Close()
-	pkt, err := g.Get([]string{oidSysDescr, oidSysObjectID, oidSysUpTime, oidSysName, oidSysLocation})
+	pkt, err := getAll(g, []string{oidSysDescr, oidSysObjectID, oidSysUpTime, oidSysName, oidSysLocation})
 	if err != nil {
 		return s, err
 	}
@@ -359,6 +359,28 @@ func (c Client) Interfaces(host string, cr Credentials) ([]Interface, error) {
 	return out, nil
 }
 
+// getAll membaca beberapa OID sekaligus. SNMPv1 menolak seluruh permintaan (noSuchName) bila satu saja OID tidak
+// ada di perangkat (mis. sysLocation pada CPE/UPS tertentu); v2c/v3 menandai per OID. Pada noSuchName tiap OID
+// dibaca sendiri dan yang tidak ada dilewati, jadi hasilnya sama dengan perilaku v2c.
+func getAll(g *gosnmp.GoSNMP, oids []string) (*gosnmp.SnmpPacket, error) {
+	pkt, err := g.Get(oids)
+	if err != nil || pkt.Error != gosnmp.NoSuchName {
+		return pkt, err
+	}
+	out := &gosnmp.SnmpPacket{Version: pkt.Version, Error: gosnmp.NoError}
+	for _, o := range oids {
+		one, err := g.Get([]string{o})
+		if err != nil {
+			return nil, err
+		}
+		if one.Error != gosnmp.NoError {
+			continue // OID ini tidak ada di perangkat
+		}
+		out.Variables = append(out.Variables, one.Variables...)
+	}
+	return out, nil
+}
+
 func missing(v gosnmp.SnmpPDU) bool {
 	return v.Type == gosnmp.NoSuchObject || v.Type == gosnmp.NoSuchInstance || v.Type == gosnmp.EndOfMibView || v.Type == gosnmp.Null
 }
@@ -428,7 +450,7 @@ func (s *Session) Get(oids []string) (map[string]any, error) {
 	out := map[string]any{}
 	for start := 0; start < len(oids); start += 20 {
 		end := min(start+20, len(oids))
-		pkt, err := s.g.Get(oids[start:end])
+		pkt, err := getAll(s.g, oids[start:end])
 		if err != nil {
 			return out, err
 		}
