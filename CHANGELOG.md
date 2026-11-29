@@ -115,6 +115,12 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   tersambung ke port switch tempat MAC-nya terlihat. MAC diambil dari interface perangkat (bila ber-SNMP) atau dari
   tabel ARP router untuk IP-nya, lalu dicocokkan ke tabel MAC switch (BRIDGE-MIB/Q-BRIDGE-MIB, standar semua vendor).
   Hanya lokasi yang terlihat 24 jam terakhir; sambungan yang sama dari LLDP/CDP/radio digabung.
+- **Halaman VLAN & STP disusun ulang** supaya mudah dibaca: ringkasan angka di atas, daftar *Perlu dicek* dengan
+  penjelasan dan saran (STP tidak stabil, gateway VLAN down, nama VLAN beda antar switch, lebih dari satu root bridge),
+  dan panduan istilah. Tabel VLAN sekarang menampilkan port akses per VLAN, gateway beserta statusnya, dan jumlah
+  perangkat yang terlihat di VLAN itu, dengan kolom cari. Spanning tree dikelompokkan per root bridge, dan root bridge
+  ditampilkan sebagai nama switch (bukan hanya MAC). Tiap switch menunjukkan port ke root, port cadangan yang diblokir
+  STP, dan kondisinya: stabil, berubah dalam 24 jam, atau tidak stabil.
 - **Tampilan baru Layar NOC**: panel kaca di atas latar gelap yang bergerak pelan, cincin ketersediaan, angka yang
   bergerak ke nilai baru, dan teks biasa (bukan huruf besar semua). Saat perangkat baru down, layar menampilkan
   peringatan besar berisi nama perangkat dan site selama 7 detik, kotaknya berdenyut, lalu sirene keras tiga kali

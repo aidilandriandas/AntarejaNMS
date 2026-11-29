@@ -778,7 +778,7 @@ $$('[data-row-filter-card]').forEach((card) => {
     };
     try {
         const [q, st] = JSON.parse(sessionStorage.getItem(KEY) || '["", ""]');
-        input.value = q || '';
+        input.value = q || input.value || '';
         if (state) state.value = st || '';
     } catch { /* abaikan */ }
     input.addEventListener('input', apply);

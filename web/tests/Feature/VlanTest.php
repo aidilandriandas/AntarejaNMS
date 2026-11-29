@@ -19,9 +19,18 @@ class VlanTest extends TestCase
             ['device_id' => $a, 'vlan_id' => 20, 'name' => 'CCTV'], ['device_id' => $b, 'vlan_id' => 20, 'name' => 'KAMERA'],
             ['device_id' => $a, 'vlan_id' => 30, 'name' => 'FMS'],
         ]);
+        DB::table('interfaces')->insert([
+            ['device_id' => $b, 'if_index' => 4, 'name' => 'gi0/4', 'pvid' => 20, 'stp_state' => 2],
+            ['device_id' => $a, 'if_index' => 1, 'name' => 'gi0/1', 'pvid' => 1, 'stp_state' => 5],
+        ]);
+        DB::table('events')->insert(array_fill(0, 3, ['device_id' => $b, 'kind' => 'stp', 'message' => 'Topologi STP berubah (uji)', 'at' => now()->subMinutes(10)]));
         $v = $this->user('viewer');
-        $this->actingAs($v)->get('/vlan')->assertOk()->assertSee('1 root bridge')->assertSee('switch ini root')->assertSee('gi0/3')
-            ->assertSee('Nama beda antar switch')->assertSee('FMS');
+        $this->actingAs($v)->get('/vlan')->assertOk()
+            ->assertSeeInOrder(['Root bridge:', 'sw-core-v', 'prioritas 4096'])
+            ->assertSee('ke root lewat')->assertSee('gi0/3')->assertSee('gi0/4')        // port ke root dan port cadangan
+            ->assertSee('Tidak stabil, 3 kali dalam 1 jam')->assertSee('STP di sw-pit-v berubah 3 kali dalam 1 jam')
+            ->assertSee('Nama beda antar switch')->assertSee('VLAN 20 punya nama berbeda')->assertSee('FMS')
+            ->assertSee('2 port');                                                       // port akses VLAN 20
         $this->actingAs($v)->get("/perangkat/{$b}/port/3")->assertOk()->assertSee('VLAN bawaan 20')->assertSee('STP forwarding, port ke root');
         $this->actingAs($v)->get("/perangkat/{$a}")->assertOk()->assertSee('2 VLAN')->assertSee('(switch ini)');
     }
@@ -39,7 +48,7 @@ class VlanTest extends TestCase
         $r = $this->actingAs($this->user('viewer'))->get('/vlan')->assertOk();
         $r->assertSeeInOrder(['20', 'rt-mikrotik-v vlan20-cctv', '30', 'rt-mikrotik-v ether2.30'])
             ->assertSee('Interface VLAN tanpa nomor di nama')->assertSee('vl-kantor')->assertDontSee('ether1<')
-            ->assertSee('Belum ada VLAN terbaca')->assertSee('sw-tanpa-vlan');
+            ->assertSee('Switch tanpa VLAN terbaca')->assertSee('sw-tanpa-vlan')->assertSee('Gateway VLAN 30 down');
         $this->assertSame(20, \App\Http\Controllers\VlanController::idFromName('Vlan20'));
         $this->assertSame(110, \App\Http\Controllers\VlanController::idFromName('GigabitEthernet0/0.110'));
         $this->assertNull(\App\Http\Controllers\VlanController::idFromName('vlan5000'));
