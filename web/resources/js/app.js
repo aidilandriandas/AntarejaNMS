@@ -797,3 +797,34 @@ $$('[data-port-src]').forEach((sel) => sel.addEventListener('change', async () =
     if (!r.ok) return;
     (await r.json()).forEach((p) => { const o = document.createElement('option'); o.value = p.if_index; o.textContent = p.label; portSel.appendChild(o); });
 }));
+
+// Popup ACK / ubah (details.ack) di dalam tabel: tabel bisa digulir ke samping sehingga popup terpotong dan memunculkan
+// scrollbar kecil. Saat dibuka, popup dilepas dari tabel (position fixed) dan ditaruh di bawah tombolnya, atau di
+// atasnya bila ruang di bawah tidak cukup. Ditutup saat klik di luar, Esc, atau halaman digulir.
+{
+    const place = (d) => {
+        const pop = d.querySelector('.ack-pop, .pop');
+        if (!pop || !d.closest('.table-wrap') || window.innerWidth <= 560) return;
+        const r = d.querySelector('summary').getBoundingClientRect();
+        pop.style.position = 'fixed';
+        pop.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+        pop.style.left = 'auto';
+        pop.style.bottom = 'auto';
+        const h = pop.offsetHeight;
+        const below = r.bottom + 6;
+        pop.style.top = `${below + h > window.innerHeight - 8 && r.top - 6 - h > 8 ? r.top - 6 - h : below}px`;
+    };
+    const closeAll = (except) => $$('details.ack[open]').forEach((d) => { if (d !== except) d.open = false; });
+    document.addEventListener('toggle', (e) => {
+        const d = e.target;
+        if (!(d instanceof HTMLDetailsElement) || !d.classList.contains('ack') || !d.open) return;
+        closeAll(d);
+        place(d);
+        d.querySelector('.ack-pop input:not([type=hidden]), .ack-pop select, .ack-pop textarea')?.focus();
+    }, true);
+    document.addEventListener('click', (e) => { if (!e.target.closest('details.ack')) closeAll(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeAll(); });
+    const onMove = () => $$('details.ack[open]').forEach((d) => { if (d.querySelector('.ack-pop, .pop')?.style.position === 'fixed') d.open = false; });
+    window.addEventListener('resize', onMove);
+    document.addEventListener('scroll', (e) => { if (!e.target.closest?.('details.ack')) onMove(); }, true);
+}

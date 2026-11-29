@@ -115,6 +115,9 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   tersambung ke port switch tempat MAC-nya terlihat. MAC diambil dari interface perangkat (bila ber-SNMP) atau dari
   tabel ARP router untuk IP-nya, lalu dicocokkan ke tabel MAC switch (BRIDGE-MIB/Q-BRIDGE-MIB, standar semua vendor).
   Hanya lokasi yang terlihat 24 jam terakhir; sambungan yang sama dari LLDP/CDP/radio digabung.
+- Perbaikan popup ACK (dan popup ubah lain) di dalam tabel: saat tabel hanya berisi sedikit baris, popup terpotong
+  dan muncul scrollbar kecil di tabel. Sekarang popup tampil utuh di atas halaman (di atas tombol bila ruang di
+  bawah tidak cukup), kolom catatan langsung siap diketik, dan popup tertutup saat klik di luar atau tekan Esc.
 - Perbaikan SNMP v1: perangkat yang tidak punya salah satu OID yang diminta (misalnya sysLocation kosong di CPE atau
   UPS tertentu) dulu menolak seluruh permintaan dengan galat noSuchName, sehingga Uji koneksi menampilkan
   "SNMP gagal" dan perangkat tidak terbaca SNMP-nya. Sekarang OID yang tidak ada dilewati dan sisanya tetap terbaca,
