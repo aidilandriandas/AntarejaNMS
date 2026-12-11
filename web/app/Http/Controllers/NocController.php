@@ -57,6 +57,7 @@ class NocController extends Controller
         $cnt = Problem::open()->whereIn('device_id', $ids)->selectRaw("severity, count(*) AS total,
             count(*) FILTER (WHERE acked_at IS NULL AND suppressed IS NULL) AS unacked")->groupBy('severity')->get()->keyBy('severity');
         $totalOpen = (int) $cnt->sum('total');
+        $ackOn = \App\Support\Fitur::ack();
         $unackedN = (int) $cnt->sum('unacked');
         $critN = (int) (($cnt['high']->unacked ?? 0) + ($cnt['disaster']->unacked ?? 0));
         // Problem High/Disaster baru 10 menit terakhir (untuk bunyi alarm, tidak terbatas daftar yang tampil)
@@ -81,9 +82,9 @@ class NocController extends Controller
         })->values();
 
         $alarm = match (true) {
-            $critN > 0 => ['level' => 'crit', 'text' => $critN . ' problem High/Disaster belum di-ACK'],
-            $unackedN > 0 => ['level' => 'warn', 'text' => $unackedN . ' problem belum di-ACK'],
-            $totalOpen > 0 => ['level' => 'ok', 'text' => 'Terkendali, ' . $totalOpen . ' problem sudah di-ACK atau ditekan'],
+            $critN > 0 => ['level' => 'crit', 'text' => $critN . ' problem High/Disaster ' . ($ackOn ? 'belum di-ACK' : 'aktif')],
+            $unackedN > 0 => ['level' => 'warn', 'text' => $unackedN . ' problem ' . ($ackOn ? 'belum di-ACK' : 'aktif')],
+            $totalOpen > 0 => ['level' => 'ok', 'text' => 'Terkendali, ' . $totalOpen . ' problem ' . ($ackOn ? 'sudah di-ACK atau ditekan' : 'ditekan (maintenance atau induk down)')],
             default => ['level' => 'ok', 'text' => 'Semua sistem normal'],
         };
 

@@ -22,6 +22,15 @@
 
 <div class="grid g-main">
 <div class="stack">
+    <section class="card"><div class="hd"><h2>Fitur tambahan</h2></div><div class="bd">
+        <form method="post" action="{{ route('system.fitur') }}" class="stack">@csrf @method('PUT')
+            <p class="muted" style="margin:0">Matikan yang tidak dipakai supaya ANTAREJA cukup untuk memantau. Data lama tidak dihapus; menyalakan lagi mengembalikan semuanya.</p>
+            @foreach(\App\Support\Fitur::LIST as $k => [$label, $desc])
+                <label class="check"><input type="checkbox" name="fitur[]" value="{{ $k }}" @checked(\App\Support\Fitur::on($k))><span>{{ $label }}<small>{{ $desc }}</small></span></label>
+            @endforeach
+            <div><button class="btn primary sm">Simpan</button></div>
+        </form>
+    </div></section>
     <section class="card"><div class="hd"><h2>Peringatan sistem</h2></div>
         <div class="bd flush">
         @if($alerts->isEmpty())<div class="empty">Belum pernah ada peringatan sistem.</div>@else

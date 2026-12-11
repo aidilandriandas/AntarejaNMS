@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias(['fitur' => \App\Http\Middleware\RequireFitur::class]);
         $middleware->api(prepend: [\App\Http\Middleware\ForceHttps::class]);
         $middleware->web(prepend: [\App\Http\Middleware\ForceHttps::class], append: [\App\Http\Middleware\EnsureSetup::class, \Illuminate\Session\Middleware\AuthenticateSession::class, \App\Http\Middleware\EnsureActiveUser::class, \App\Http\Middleware\IdleTimeout::class, \App\Http\Middleware\RequireTwoFactor::class, \App\Http\Middleware\RestrictToSites::class, \App\Http\Middleware\SecurityHeaders::class]);
         // Di belakang reverse proxy internal (nginx di container yang sama / proxy kantor)

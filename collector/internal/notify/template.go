@@ -24,7 +24,7 @@ func templateValues(kind string, p Problem, delay int, base string) map[string]s
 		v["tautan"] = base + "/problem"
 	}
 	if delay > 0 {
-		v["eskalasi"] = fmt.Sprintf("belum di-ACK %d menit", delay)
+		v["eskalasi"] = fmt.Sprintf("masih aktif %d menit", delay)
 	}
 	if rb := p.Runbook; rb != nil && kind != "resolve" {
 		v["runbook"] = rb.Title + ":\n" + strings.Join(rb.Steps, "\n")

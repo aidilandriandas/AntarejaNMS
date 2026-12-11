@@ -61,7 +61,7 @@ func Single(kind string, p Problem, delay int, base string) Message {
 		m.Event = "problem.open"
 		head := "PROBLEM " + sevLabel[p.Severity]
 		if delay > 0 {
-			head = fmt.Sprintf("ESKALASI %s (belum di-ACK %d menit)", sevLabel[p.Severity], delay)
+			head = fmt.Sprintf("ESKALASI %s (masih aktif %d menit)", sevLabel[p.Severity], delay)
 		}
 		m.Subject = "[ANTAREJA] " + head + ": " + p.Title
 		m.Text = fmt.Sprintf("%s\n%s\n%s\n%s\nMulai %s", head, p.Title, where(p), p.Detail, when(p.StartedAt))
@@ -101,7 +101,7 @@ func Summary(kind string, ps []Problem, delay int, base string) Message {
 	if kind == "resolve" {
 		verb, icon = "problem pulih", "✅"
 	} else if delay > 0 {
-		verb, icon = fmt.Sprintf("problem belum di-ACK %d menit (eskalasi)", delay), "⏫"
+		verb, icon = fmt.Sprintf("problem masih aktif %d menit (eskalasi)", delay), "⏫"
 	}
 	sites := map[string]int{}
 	for _, p := range ps {

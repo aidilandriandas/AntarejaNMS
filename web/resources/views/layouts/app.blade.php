@@ -29,7 +29,7 @@
             <a href="{{ route('dashboard') }}" class="{{ $nav('dashboard') }}"><x-icon name="home"/>Ringkasan</a>
             @if($limited)
             <a href="{{ route('problems.index') }}" class="{{ $nav('problems.*') }}"><x-icon name="alert"/>Problem
-                @if($probCount)<span class="count" title="{{ $probCount }} problem belum di-ACK">{{ $probCount }}</span>@endif</a>
+                @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>
             <a href="{{ route('devices.index') }}" class="{{ $nav('devices.*') }}"><x-icon name="server"/>Perangkat
                 @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</a>
             <a href="{{ route('sensors.index') }}" class="{{ $nav('sensors.*') }}"><x-icon name="gauge"/>Sensor</a>
@@ -40,11 +40,11 @@
             @else
             <a href="{{ route('noc') }}"><x-icon name="monitor"/>Layar NOC</a>
             <a href="{{ route('problems.index') }}" class="{{ $nav('problems.*') }}"><x-icon name="alert"/>Problem
-                @if($probCount)<span class="count" title="{{ $probCount }} problem belum di-ACK">{{ $probCount }}</span>@endif</a>
+                @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>
             <a href="{{ route('incidents.index') }}" class="{{ $nav('incidents.*') }}"><x-icon name="flag"/>Insiden
                 @if($incCount)<span class="count" title="{{ $incCount }} insiden terbuka belum ditangani">{{ $incCount }}</span>@endif</a>
-            <a href="{{ route('impact.index') }}" class="{{ $nav('impact.*') }}"><x-icon name="layers"/>Dampak</a>
-            <a href="{{ route('runbooks.index') }}" class="{{ $nav('runbooks.*') }}"><x-icon name="list"/>Runbook</a>
+            @if(\App\Support\Fitur::dampak())<a href="{{ route('impact.index') }}" class="{{ $nav('impact.*') }}"><x-icon name="layers"/>Dampak</a>@endif
+            @if(\App\Support\Fitur::runbook())<a href="{{ route('runbooks.index') }}" class="{{ $nav('runbooks.*') }}"><x-icon name="list"/>Runbook</a>@endif
             <div class="grp">Pemantauan</div>
             <a href="{{ route('devices.index') }}" class="{{ $nav('devices.*') }}"><x-icon name="server"/>Perangkat
                 @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</a>

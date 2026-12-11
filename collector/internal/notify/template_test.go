@@ -20,7 +20,7 @@ func TestTemplatedKanal(t *testing.T) {
 	p := Problem{Severity: "high", Title: "Core down", Device: "Core", Host: "10.0.0.1", Site: "HO", StartedAt: time.Now().Add(-90 * time.Minute)}
 	c := Channel{TemplateOpen: "{severity} {judul}\n{perangkat} ({host}) {durasi}\n{eskalasi}"}
 	m := Templated(c, "open", p, 15, "https://nms")
-	if m.Subject != "[ANTAREJA] HIGH Core down" || !strings.Contains(m.Text, "Core (10.0.0.1) 1 jam 30 menit") || !strings.Contains(m.Text, "belum di-ACK 15 menit") {
+	if m.Subject != "[ANTAREJA] HIGH Core down" || !strings.Contains(m.Text, "Core (10.0.0.1) 1 jam 30 menit") || !strings.Contains(m.Text, "masih aktif 15 menit") {
 		t.Fatalf("%+v", m)
 	}
 	// templat pulih kosong: format bawaan

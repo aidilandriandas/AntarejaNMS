@@ -12,7 +12,7 @@
     <a href="#status">Status perangkat & warna</a>
     <a href="#problem">Problem & severity</a>
     <a href="#tangani">Saat ada perangkat down</a>
-    <a href="#ack">ACK, eskalasi & notifikasi</a>
+    <a href="#ack">{{ \App\Support\Fitur::ack() ? 'ACK, eskalasi & notifikasi' : 'Eskalasi & notifikasi' }}</a>
     <a href="#insiden">Insiden</a>
     <a href="#layanan">SLA layanan</a>
     <a href="#trigger">Trigger</a>
@@ -26,7 +26,7 @@
     <a href="#api">Integrasi lewat API</a>
     <a href="#diag">Alat diagnosa & down bulanan</a>
     <a href="#daya">Daya menara (Modbus)</a>
-    <a href="#runbook">Runbook</a>
+    @if(\App\Support\Fitur::runbook())<a href="#runbook">Runbook</a>@endif
     <a href="#flow">Flow trafik</a>
     <a href="#cek">Cek layanan</a>
     <a href="#dampak">Peta dampak</a>
@@ -70,7 +70,7 @@
         <tr><td>Trigger custom</td><td>Aturan buatan engineer (lihat <a href="#trigger">Trigger</a>)</td><td>sesuai trigger</td></tr>
         </tbody>
     </table>
-    <p class="muted" style="margin-bottom:0">Urutan severity: Info &lt; Warning &lt; Average &lt; High &lt; Disaster. Alarm merah Layar NOC & bunyi hanya untuk High/Disaster yang belum di-ACK.</p>
+    <p class="muted" style="margin-bottom:0">Urutan severity: Info &lt; Warning &lt; Average &lt; High &lt; Disaster. Alarm merah Layar NOC & bunyi hanya untuk High/Disaster yang {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}.</p>
 </div></section>
 
 <section class="card" id="tangani"><div class="hd"><h2>Saat ada perangkat down</h2></div><div class="bd">

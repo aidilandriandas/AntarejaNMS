@@ -80,8 +80,8 @@ Route::middleware('auth')->group(function () {
 
     Route::get('perangkat', [DeviceController::class, 'index'])->name('devices.index');
     Route::middleware('can:ack-problems')->group(function () {
-        Route::post('problem/{problem}/ack', [ProblemController::class, 'ack'])->name('problems.ack');
-        Route::delete('problem/{problem}/ack', [ProblemController::class, 'unack'])->name('problems.unack');
+        Route::post('problem/{problem}/ack', [ProblemController::class, 'ack'])->name('problems.ack')->middleware('fitur:ack');
+        Route::delete('problem/{problem}/ack', [ProblemController::class, 'unack'])->name('problems.unack')->middleware('fitur:ack');
     });
     Route::middleware('can:manage-devices')->group(function () {
         Route::get('perangkat/tambah', [DeviceController::class, 'create'])->name('devices.create');
@@ -102,7 +102,7 @@ Route::middleware('auth')->group(function () {
         Route::post('perangkat/massal', [DeviceBulkController::class, 'apply'])->name('devices.bulk')->middleware('throttle:20,1');
         Route::get('perangkat/{device}/ubah', [DeviceController::class, 'edit'])->name('devices.edit');
         Route::get('cek-layanan/tambah', [CheckController::class, 'create'])->name('checks.create');
-        Route::get('runbook/tambah', [RunbookController::class, 'create'])->name('runbooks.create');
+        Route::get('runbook/tambah', [RunbookController::class, 'create'])->name('runbooks.create')->middleware('fitur:runbook');
         Route::get('perangkat/{device}/modbus', [ModbusController::class, 'edit'])->name('modbus.edit');
         Route::put('perangkat/{device}/modbus', [ModbusController::class, 'settings'])->name('modbus.settings');
         Route::post('perangkat/{device}/modbus/titik', [ModbusController::class, 'store'])->name('modbus.points.store');
@@ -134,10 +134,10 @@ Route::middleware('auth')->group(function () {
         Route::get('perangkat/{device}/exporter', [ExporterController::class, 'edit'])->name('exporter.edit');
         Route::put('perangkat/{device}/exporter', [ExporterController::class, 'update'])->name('exporter.update');
         Route::post('perangkat/{device}/exporter/uji', [ExporterController::class, 'test'])->name('exporter.test')->middleware('throttle:10,1');
-        Route::post('runbook', [RunbookController::class, 'store'])->name('runbooks.store');
-        Route::get('runbook/{runbook}/ubah', [RunbookController::class, 'edit'])->name('runbooks.edit')->whereNumber('runbook');
-        Route::put('runbook/{runbook}', [RunbookController::class, 'update'])->name('runbooks.update')->whereNumber('runbook');
-        Route::delete('runbook/{runbook}', [RunbookController::class, 'destroy'])->name('runbooks.destroy')->whereNumber('runbook');
+        Route::post('runbook', [RunbookController::class, 'store'])->name('runbooks.store')->middleware('fitur:runbook');
+        Route::get('runbook/{runbook}/ubah', [RunbookController::class, 'edit'])->name('runbooks.edit')->whereNumber('runbook')->middleware('fitur:runbook');
+        Route::put('runbook/{runbook}', [RunbookController::class, 'update'])->name('runbooks.update')->whereNumber('runbook')->middleware('fitur:runbook');
+        Route::delete('runbook/{runbook}', [RunbookController::class, 'destroy'])->name('runbooks.destroy')->whereNumber('runbook')->middleware('fitur:runbook');
         Route::post('cek-layanan', [CheckController::class, 'store'])->name('checks.store');
         Route::get('cek-layanan/{check}/ubah', [CheckController::class, 'edit'])->name('checks.edit')->whereNumber('check');
         Route::put('cek-layanan/{check}', [CheckController::class, 'update'])->name('checks.update')->whereNumber('check');
@@ -214,7 +214,7 @@ Route::middleware('auth')->group(function () {
     Route::post('perangkat/{device}/live', [DeviceController::class, 'live'])->name('devices.live')->middleware('throttle:150,1');
 
     Route::get('site', [SiteController::class, 'index'])->name('sites.index');
-    Route::get('dampak', [ImpactController::class, 'index'])->name('impact.index');
+    Route::get('dampak', [ImpactController::class, 'index'])->name('impact.index')->middleware('fitur:dampak');
     Route::get('cek-layanan', [CheckController::class, 'index'])->name('checks.index');
     Route::get('flow', [FlowController::class, 'index'])->name('flow.index');
     Route::get('flow/data', [FlowController::class, 'data'])->name('flow.data');
@@ -224,8 +224,8 @@ Route::middleware('auth')->group(function () {
     Route::get('link-radio', [\App\Http\Controllers\WirelessController::class, 'index'])->name('wireless.index');
     Route::get('vlan', [VlanController::class, 'index'])->name('vlans.index');
     Route::get('prediksi', [ForecastController::class, 'index'])->name('forecast.index');
-    Route::get('runbook', [RunbookController::class, 'index'])->name('runbooks.index');
-    Route::get('runbook/{runbook}', [RunbookController::class, 'show'])->name('runbooks.show')->whereNumber('runbook');
+    Route::get('runbook', [RunbookController::class, 'index'])->name('runbooks.index')->middleware('fitur:runbook');
+    Route::get('runbook/{runbook}', [RunbookController::class, 'show'])->name('runbooks.show')->whereNumber('runbook')->middleware('fitur:runbook');
     Route::get('kejadian', [EventController::class, 'index'])->name('events.index');
     Route::get('log', [LogController::class, 'index'])->name('logs.index');
     Route::get('peta', [MapController::class, 'index'])->name('map.index');
@@ -284,6 +284,7 @@ Route::middleware('auth')->group(function () {
         Route::post('peta/pengaturan', [MapController::class, 'settings'])->name('map.settings');
         Route::get('tautan-status', [StatusLinkController::class, 'index'])->name('status.links');
         Route::get('sistem', [SystemController::class, 'index'])->name('system.index');
+        Route::put('sistem/fitur', [SystemController::class, 'features'])->name('system.fitur');
         Route::post('langkah-awal/sembunyikan', [SystemController::class, 'hideOnboarding'])->name('onboarding.hide');
         Route::post('langkah-awal/tampilkan', [SystemController::class, 'showOnboarding'])->name('onboarding.show');
         Route::get('ekspor-impor', [ConfigTransferController::class, 'index'])->name('transfer.index');

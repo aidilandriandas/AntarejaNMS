@@ -20,8 +20,8 @@
             <input class="input mono @error('cfg.chat_id') is-err @enderror" id="chat_id" name="cfg[chat_id]" value="{{ old('cfg.chat_id', $config['chat_id'] ?? '') }}" placeholder="-1001234567890">
             <div class="hint">ID grup diawali <code>-100</code>. Cara mudah: masukkan bot ke grup, kirim pesan, lalu buka <code>api.telegram.org/bot&lt;token&gt;/getUpdates</code> dari browser.</div>
             <x-field-error name="cfg.chat_id"/></div>
-        <label class="check"><input type="checkbox" name="cfg[ack_button]" value="1" @checked(old('cfg.ack_button', $config['ack_button'] ?? ($channel->exists ? '' : '1')) === '1')><span>Tombol ACK di pesan problem
-            <small>Engineer/admin yang chat ID-nya terisi di Profil bisa ACK langsung dari Telegram. Collector membaca tombol lewat getUpdates, jadi bot ini jangan dipakai sistem lain yang juga membaca pesannya (webhook atau getUpdates).</small></span></label>
+        @if(\App\Support\Fitur::ack())<label class="check"><input type="checkbox" name="cfg[ack_button]" value="1" @checked(old('cfg.ack_button', $config['ack_button'] ?? ($channel->exists ? '' : '1')) === '1')><span>Tombol ACK di pesan problem
+            <small>Engineer/admin yang chat ID-nya terisi di Profil bisa ACK langsung dari Telegram. Collector membaca tombol lewat getUpdates, jadi bot ini jangan dipakai sistem lain yang juga membaca pesannya (webhook atau getUpdates).</small></span></label>@endif
     @elseif($t === 'email')
         <div class="row r3">
             <div class="field"><label for="host">Server SMTP</label><input class="input @error('cfg.host') is-err @enderror" id="host" name="cfg[host]" value="{{ old('cfg.host', $config['host'] ?? '') }}" placeholder="smtp.perusahaan.co.id"><x-field-error name="cfg.host"/></div>
@@ -47,7 +47,7 @@
     <div class="row r3">
         <div class="field"><label for="min_severity">Severity minimal</label><select class="input" id="min_severity" name="min_severity">
             @foreach(\App\Models\Problem::SEVERITIES as $k => [$label])<option value="{{ $k }}" @selected(old('min_severity', $channel->min_severity) === $k)>{{ $label }} ke atas</option>@endforeach</select></div>
-        <div class="field"><label for="delay_minutes">Jeda (menit)</label><input class="input" type="number" min="0" max="1440" id="delay_minutes" name="delay_minutes" value="{{ old('delay_minutes', $channel->delay_minutes) }}"><div class="hint">0 = segera. &gt; 0 = eskalasi bila belum di-ACK.</div></div>
+        <div class="field"><label for="delay_minutes">Jeda (menit)</label><input class="input" type="number" min="0" max="1440" id="delay_minutes" name="delay_minutes" value="{{ old('delay_minutes', $channel->delay_minutes) }}"><div class="hint">0 = segera. &gt; 0 = eskalasi bila problem masih aktif selama itu{{ \App\Support\Fitur::ack() ? ' dan belum di-ACK' : '' }}.</div></div>
         <div class="field"><label for="site_id">Site</label><select class="input" id="site_id" name="site_id"><option value="">Semua site</option>
             @foreach($sites as $s)<option value="{{ $s->id }}" @selected(old('site_id', $channel->site_id) == $s->id)>{{ $s->code }}</option>@endforeach</select></div>
     </div>
@@ -69,7 +69,7 @@
 <aside class="stack">
     <section class="card"><div class="hd"><h2>Contoh pengaturan</h2></div><div class="bd" style="font-size:13.5px">
         <p style="margin-top:0"><b>Grup NOC</b>: Telegram, severity Warning ke atas, jeda 0.</p>
-        <p><b>Supervisor</b>: Telegram/Email, severity High ke atas, jeda 30 menit (eskalasi bila belum ada yang ACK).</p>
+        <p><b>Supervisor</b>: Telegram/Email, severity High ke atas, jeda 30 menit (eskalasi bila problem belum pulih{{ \App\Support\Fitur::ack() ? ' dan belum ada yang ACK' : '' }}).</p>
         <p style="margin-bottom:0"><b>Manajemen</b>: Email, Disaster, jeda 60 menit.</p>
     </div></section>
     @if($editing)

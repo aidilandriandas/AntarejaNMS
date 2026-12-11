@@ -1,5 +1,6 @@
 {{-- Satu baris problem. $p = Problem, $compact = sembunyikan kolom perangkat --}}
-@php($dim = $p->acked_at || $p->suppressed || $p->resolved_at)
+@php($ackOn = \App\Support\Fitur::ack())
+@php($dim = ($ackOn && $p->acked_at) || $p->suppressed || $p->resolved_at)
 <tr class="{{ $dim ? 'is-off' : ($p->sevTone() === 'crit' ? 'is-down' : '') }}">
     @if($select ?? false)<td class="chk">@if(! $p->resolved_at && $p->incidents->isEmpty())<input type="checkbox" name="problems[]" value="{{ $p->id }}" form="buat-insiden" aria-label="Pilih problem {{ $p->title }}">@endif</td>@endif
     <td><span class="badge plain {{ $p->sevTone() }}">{{ $p->sevLabel() }}</span></td>
@@ -9,13 +10,14 @@
             @if(! ($compact ?? false) && $p->device)<a href="{{ route('devices.show', $p->device) }}">{{ $p->device->name }}</a>@if($p->device->site), {{ $p->device->site->code }}@endif, @endif
             @if($p->relationLoaded('incidents') && ($inc = $p->incidents->first()))<a class="inc-tag" href="{{ route('incidents.show', $inc) }}">Insiden #{{ $inc->id }}</a>, @endif
             @if($p->suppressed)<span style="color:var(--info)">{{ $p->suppressed_note }}</span>@else{{ $p->detail }}@endif
-            @if(! empty($impactLines[$p->device_id]) && $p->kind === 'down')<a class="impact-tag" href="{{ route('impact.index') }}">Dampak: {{ $impactLines[$p->device_id] }}</a>@endif
-            @if(! empty($runbookFor[$p->id]))<a class="runbook-tag" href="{{ route('runbooks.show', $runbookFor[$p->id]) }}"><x-icon name="list"/> Runbook: {{ $runbookFor[$p->id]->title }}</a>@endif
+            @if(\App\Support\Fitur::dampak() && ! empty($impactLines[$p->device_id]) && $p->kind === 'down')<a class="impact-tag" href="{{ route('impact.index') }}">Dampak: {{ $impactLines[$p->device_id] }}</a>@endif
+            @if(\App\Support\Fitur::runbook() && ! empty($runbookFor[$p->id]))<a class="runbook-tag" href="{{ route('runbooks.show', $runbookFor[$p->id]) }}"><x-icon name="list"/> Runbook: {{ $runbookFor[$p->id]->title }}</a>@endif
         </small>
     </td>
     <td class="nowrap" title="Mulai {{ $p->started_at->format('d/m/Y H:i:s') }}">
         {{ $p->durationHuman() }}<div class="muted" style="font-size:12px">{{ $p->resolved_at ? 'selesai ' . $p->resolved_at->format('d/m H:i') : 'sejak ' . ($p->started_at->isToday() ? $p->started_at->format('H:i') : $p->started_at->format('d/m H:i')) }}</div>
     </td>
+    @if($ackOn)
     <td>
         @if($p->acked_at)
             <span class="badge ok plain" title="{{ $p->ack_note }}">ACK {{ $p->acker?->username }}</span>
@@ -43,4 +45,5 @@
         @endif
     </td>
     @endcan
+    @endif
 </tr>

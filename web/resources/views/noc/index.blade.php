@@ -11,7 +11,7 @@
     @vite(['resources/css/app.css', 'resources/css/noc.css', 'resources/js/noc.js'])
 </head>
 <body class="noc-body">
-<div class="noc" data-noc data-url="{{ route('noc.data') }}" data-state-url="{{ route('noc.state') }}" data-topo-url="{{ route('topology.data') }}" data-live-url="{{ route('topology.live') }}" data-login="{{ route('login') }}">
+<div class="noc" data-noc data-url="{{ route('noc.data') }}" data-state-url="{{ route('noc.state') }}" data-topo-url="{{ route('topology.data') }}" data-live-url="{{ route('topology.live') }}" data-login="{{ route('login') }}" data-ack="{{ \App\Support\Fitur::ack() ? '1' : '' }}">
     <header class="n-head n-panel">
         <a class="brand" href="{{ route('dashboard') }}" title="Kembali ke aplikasi"><img class="mark" src="/brand/logo.png" alt="" width="34" height="34"><span><b>ANTAREJA NOC</b><small>Network operations center</small></span></a>
         <div class="n-alarm ok" data-alarm role="status" aria-live="polite"><x-icon name="shield"/><span>Memuat</span></div>
@@ -33,7 +33,7 @@
             <div class="n-panel n-kpi ok" data-k-up><div class="lbl">Online</div><div class="val">?</div></div>
             <div class="n-panel n-kpi" data-k-down><div class="lbl">Down</div><div class="val">?</div></div>
         </div>
-        <div class="n-panel"><h2>Problem belum ACK</h2><ul class="n-sev" data-sev></ul></div>
+        <div class="n-panel"><h2>Problem {{ \App\Support\Fitur::ack() ? 'belum ACK' : 'aktif' }}</h2><ul class="n-sev" data-sev></ul></div>
         <div class="n-panel n-grow"><h2>Port tersibuk</h2><ul class="n-list n-ports" data-ports></ul></div>
     </section>
 

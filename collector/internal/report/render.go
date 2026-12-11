@@ -100,7 +100,7 @@ var tpl = template.Must(template.New("r").Funcs(template.FuncMap{
     <td style="padding:12px;border:1px solid #e5e7eb;border-radius:8px" width="33%">
       <div style="font-size:11px;color:#6b7280;letter-spacing:.08em;text-transform:uppercase">Sekarang</div>
       <div style="font:700 26px Segoe UI,Arial,sans-serif;color:{{if .D.DownNow}}#b91c1c{{else}}#047857{{end}}">{{len .D.DownNow}} down</div>
-      <div style="font-size:12px;color:#6b7280">{{.D.OpenNow}} problem terbuka{{if .D.OpenHigh}}, <b style="color:#b91c1c">{{.D.OpenHigh}} High+ belum ACK</b>{{end}}</div></td>
+      <div style="font-size:12px;color:#6b7280">{{.D.OpenNow}} problem terbuka{{if .D.OpenHigh}}, <b style="color:#b91c1c">{{.D.OpenHigh}} High/Disaster</b>{{end}}</div></td>
   </tr></table>
 </td></tr>
 {{if .D.DownNow}}<tr><td style="padding:14px 24px 0">
@@ -175,7 +175,7 @@ func Text(freq string, d Data) string {
 	fmt.Fprintf(&b, "ANTAREJA NMS: laporan %s %s (%s)\n\n", freqName[freq], d.Period.Label, scope)
 	fmt.Fprintf(&b, "Ketersediaan: %s (target %s), %d perangkat\n", pct(d.Total.Avail), pct(d.Target), d.Total.Devices)
 	fmt.Fprintf(&b, "Gangguan down: %d, total downtime %s, %d perangkat di bawah target\n", d.Total.Incidents, durText(d.Total.Down), d.BelowCount)
-	fmt.Fprintf(&b, "Sekarang: %d down, %d problem terbuka (%d High+ belum ACK)\n", len(d.DownNow), d.OpenNow, d.OpenHigh)
+	fmt.Fprintf(&b, "Sekarang: %d down, %d problem terbuka (%d High/Disaster)\n", len(d.DownNow), d.OpenNow, d.OpenHigh)
 	if len(d.Sites) > 1 {
 		b.WriteString("\nPer site:\n")
 		for _, s := range d.Sites {

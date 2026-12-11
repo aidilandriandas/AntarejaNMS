@@ -203,7 +203,7 @@ func Build(ctx context.Context, db *pgxpool.Pool, p Period, siteID int64) (Data,
 		}
 		rows.Close()
 	}
-	_ = db.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE pr.severity IN ('high', 'disaster') AND pr.acked_at IS NULL)
+	_ = db.QueryRow(ctx, `SELECT count(*), count(*) FILTER (WHERE pr.severity IN ('high', 'disaster'))
 		FROM problems pr JOIN devices dv ON dv.id = pr.device_id WHERE pr.resolved_at IS NULL AND ($1::bigint = 0 OR dv.site_id = $1)`, siteID).Scan(&d.OpenNow, &d.OpenHigh)
 	if rows, err := db.Query(ctx, `SELECT dv.name, dv.host, COALESCE(s.code, ''), COALESCE(pr.started_at, dv.updated_at)
 		FROM devices dv LEFT JOIN sites s ON s.id = dv.site_id

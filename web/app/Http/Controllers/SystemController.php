@@ -47,6 +47,25 @@ class SystemController extends Controller
         ]);
     }
 
+    public function features(\Illuminate\Http\Request $request)
+    {
+        $on = (array) $request->input('fitur', []);
+        $changed = [];
+        foreach (array_keys(\App\Support\Fitur::LIST) as $k) {
+            $v = in_array($k, $on, true);
+            if ((bool) \App\Models\Setting::get("fitur.{$k}", false) !== $v) {
+                $changed[] = \App\Support\Fitur::LIST[$k][0] . ($v ? ' dinyalakan' : ' dimatikan');
+            }
+            \App\Models\Setting::put("fitur.{$k}", $v);
+        }
+        \App\Support\Fitur::forget();
+        if ($changed) {
+            \App\Services\Audit::log('updated', 'Fitur: ' . implode(', ', $changed));
+        }
+
+        return back()->with('ok', 'Pilihan fitur disimpan.');
+    }
+
     public function hideOnboarding()
     {
         \App\Models\Setting::put('onboarding.hidden', true);

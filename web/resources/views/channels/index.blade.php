@@ -2,7 +2,7 @@
 @section('title', 'Notifikasi')
 @section('content')
 <div class="page-head">
-    <div><h1>Notifikasi & eskalasi</h1><p>Kanal dengan jeda 0 menit dikirim segera. Jeda &gt; 0 = eskalasi: dikirim hanya bila problem masih terbuka dan belum di-ACK selama itu.</p></div>
+    <div><h1>Notifikasi & eskalasi</h1><p>Kanal dengan jeda 0 menit dikirim segera. Jeda &gt; 0 = eskalasi: dikirim hanya bila problem masih aktif selama itu{{ \App\Support\Fitur::ack() ? ' dan belum di-ACK' : '' }}.</p></div>
     <div class="actions">
         <a class="btn primary" href="{{ route('channels.create', ['type' => 'telegram']) }}"><x-icon name="plus"/>Telegram</a>
         <a class="btn" href="{{ route('channels.create', ['type' => 'email']) }}"><x-icon name="plus"/>Email</a>

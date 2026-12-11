@@ -2,7 +2,7 @@
 //
 // Aturan per kanal: hanya problem dengan severity ≥ min_severity, tidak ditekan (maintenance/induk down),
 // dan (bila kanal dibatasi) dari site tertentu. delay_minutes > 0 menjadikan kanal sebagai eskalasi:
-// dikirim hanya bila problem masih terbuka DAN belum di-ACK setelah selang itu.
+// dikirim hanya bila problem masih terbuka (dan belum di-ACK, bila fitur ACK dipakai) setelah selang itu.
 // Bila banyak problem muncul sekaligus (mis. listrik site padam), dikirim satu pesan ringkasan.
 package notify
 
@@ -124,6 +124,7 @@ func (d *Dispatcher) rawChannels(ctx context.Context, onlyID int64) ([]Channel, 
 	}
 	defer rows.Close()
 	var out []Channel
+	ack := Feature(ctx, d.DB, "ack")
 	for rows.Next() {
 		var c Channel
 		var enc string
@@ -138,6 +139,9 @@ func (d *Dispatcher) rawChannels(ctx context.Context, onlyID int64) ([]Channel, 
 		if err := json.Unmarshal([]byte(plain), &c.Config); err != nil {
 			d.Log.Error("konfigurasi kanal rusak", "kanal", c.ID)
 			continue
+		}
+		if !ack && c.Config != nil {
+			c.Config["ack_button"] = "0" // fitur ACK mati: tanpa tombol ACK di Telegram
 		}
 		out = append(out, c)
 	}
@@ -203,14 +207,17 @@ func (d *Dispatcher) runChannel(ctx context.Context, c Channel) error {
 	if err != nil {
 		return err
 	}
+	withImpact, withRunbook := Feature(ctx, d.DB, "dampak"), Feature(ctx, d.DB, "runbook")
 	for i := range opens {
 		if len(opens) >= summaryAt {
 			break
 		}
-		if opens[i].Kind == "down" {
+		if withImpact && opens[i].Kind == "down" {
 			opens[i].Impact = ImpactLine(ctx, d.DB, opens[i].DeviceID)
 		}
-		opens[i].Runbook = RunbookFor(ctx, d.DB, opens[i].DeviceID, opens[i].Kind)
+		if withRunbook {
+			opens[i].Runbook = RunbookFor(ctx, d.DB, opens[i].DeviceID, opens[i].Kind)
+		}
 	}
 	var resolves []Problem
 	if c.NotifyResolve {

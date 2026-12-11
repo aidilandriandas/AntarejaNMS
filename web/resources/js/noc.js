@@ -318,7 +318,7 @@ function render(d) {
     $('[data-prob-n]').textContent = d.kpi.problems > d.kpi.shown ? `${d.kpi.shown} dari ${d.kpi.problems}` : (d.kpi.problems || '');
     $('[data-problems]').innerHTML = d.problems.length ? d.problems.map((p) => {
         const isNew = seen && !seen.includes(p.id);
-        const status = p.suppressed ? 'Ditekan' : p.acked ? `ACK ${esc(p.acked_by || '')}` : 'Belum ACK';
+        const status = p.suppressed ? 'Ditekan' : !root.dataset.ack ? '' : p.acked ? `ACK ${esc(p.acked_by || '')}` : 'Belum ACK';
         return `<li class="${isNew ? 'new' : ''} ${p.acked || p.suppressed ? 'dim' : ''}"><a href="${p.url}" target="_blank" rel="noopener">
             <span class="sbar" style="background:${TONE[p.tone]}"></span>
             <span style="min-width:0"><div class="t">${esc(p.title)}</div><div class="m">${esc(p.sev_label)}${p.site ? `, ${esc(p.site)}` : ''}${p.suppressed ? `, ${esc(p.suppressed)}` : ''}</div></span>

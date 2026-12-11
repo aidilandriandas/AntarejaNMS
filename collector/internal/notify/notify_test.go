@@ -65,7 +65,7 @@ func TestWebhookSignature(t *testing.T) {
 
 func TestFormat(t *testing.T) {
 	esc := Single("open", p1, 30, "")
-	if !strings.HasPrefix(esc.Subject, "[ANTAREJA] ESKALASI HIGH (belum di-ACK 30 menit)") {
+	if !strings.HasPrefix(esc.Subject, "[ANTAREJA] ESKALASI HIGH (masih aktif 30 menit)") {
 		t.Fatal(esc.Subject)
 	}
 	r := p1

@@ -2,7 +2,7 @@
 @section('title', 'Problem')
 @section('content')
 <div class="page-head">
-    <div><h1>Problem</h1><p>Dinilai otomatis tiap menit. Problem selesai sendiri saat kondisinya pulih. ACK menghentikan eskalasi.</p></div>
+    <div><h1>Problem</h1><p>Dinilai otomatis tiap menit. Problem selesai sendiri saat kondisinya pulih.@if(\App\Support\Fitur::ack()) ACK menghentikan eskalasi.@endif</p></div>
     <div class="seg" role="tablist">
         <a class="btn sm {{ $history ? '' : 'primary' }}" href="{{ route('problems.index') }}">Aktif ({{ $openCount }})</a>
         <a class="btn sm {{ $history ? 'primary' : '' }}" href="{{ route('problems.index', ['tab' => 'riwayat']) }}">Riwayat</a>
@@ -16,7 +16,7 @@
             @foreach(\App\Models\Problem::SEVERITIES as $k => [$label])<option value="{{ $k }}" @selected(request('severity') === $k)>{{ $label }}</option>@endforeach</select>
         <select class="input" name="site" aria-label="Site"><option value="">Semua site</option>
             @foreach($sites as $s)<option value="{{ $s->id }}" @selected(request('site') == $s->id)>{{ $s->code }}</option>@endforeach</select>
-        @unless($history)<label class="check" style="align-items:center"><input type="checkbox" name="ack" value="belum" @checked(request('ack') === 'belum')><span>Hanya belum ACK</span></label>@endunless
+        @if(! $history && \App\Support\Fitur::ack())<label class="check" style="align-items:center"><input type="checkbox" name="ack" value="belum" @checked(request('ack') === 'belum')><span>Hanya belum ACK</span></label>@endif
         <button class="btn sm">Terapkan</button>
     </form>
     @php($select = ! $history && auth()->user()->can('manage-devices') && $problems->isNotEmpty())

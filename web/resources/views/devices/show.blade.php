@@ -173,7 +173,7 @@
         @endif
         @endcan
         @include('routing._tables', ['showDevice' => false])
-        @if($runbooks->isNotEmpty() || auth()->user()->can('manage-devices'))
+        @if(\App\Support\Fitur::runbook() && ($runbooks->isNotEmpty() || auth()->user()->can('manage-devices')))
         <section class="card"><div class="hd"><h2>Runbook</h2>@can('manage-devices')<a class="sub" href="{{ route('runbooks.create', ['device' => $device->id]) }}">Tambah runbook</a>@endcan</div><div class="bd">
             @if($runbooks->isEmpty())<p class="muted" style="margin:0">Belum ada langkah penanganan untuk perangkat ini.</p>@else
             <ul class="impact-list">@foreach($runbooks as $rb)<li><a href="{{ route('runbooks.show', $rb) }}">{{ $rb->title }}</a> <span class="muted">{{ $rb->problem_kind ? (\App\Models\Problem::KINDS[$rb->problem_kind] ?? $rb->problem_kind) : 'semua problem' }}</span></li>@endforeach</ul>@endif
@@ -192,7 +192,7 @@
             </tbody></table>@endif
         </div></section>
         @endif
-        @if($impact && ($impactLine = \App\Services\Impact::line($impact)) !== '')
+        @if(\App\Support\Fitur::dampak() && $impact && ($impactLine = \App\Services\Impact::line($impact)) !== '')
         <section class="card"><div class="hd"><h2>{{ $device->status === 'down' ? 'Dampak sekarang' : 'Bila perangkat ini mati' }}</h2><a class="sub" href="{{ route('impact.index', ['sim' => [$device->id]]) }}#simulasi">Rincian</a></div><div class="bd">
             <p style="margin:0">{{ ucfirst($impactLine) }}.</p>
             @if($impact['services'])<p class="muted" style="margin:var(--space-2xs) 0 0">Layanan: {{ collect($impact['services'])->map(fn ($s) => $s['service']->name)->implode(', ') }}</p>@endif
