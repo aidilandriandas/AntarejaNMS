@@ -10,19 +10,26 @@
         <div class="filters">
             <input class="input" type="search" placeholder="Cari nama, IP, site, atau profil" aria-label="Cari kamera" data-row-filter style="min-width:240px">
             <select class="input" aria-label="Kondisi gambar" data-row-state style="width:auto">
-                <option value="">Semua kondisi</option><option value="bad">Bermasalah</option><option value="unchecked">Belum dicek</option><option value="off">Nonaktif</option>
+                <option value="">Semua kondisi</option><option value="bad">Bermasalah</option><option value="unchecked">Belum dicek</option><option value="off">Nonaktif</option><option value="orphan">Tanpa perangkat</option>
             </select>
+            <form id="cam-del" method="post" action="{{ route('cctv.bulk-destroy') }}" class="cam-del" data-confirm="Hapus kamera yang dicentang?">@csrf
+                <button type="button" class="btn sm" data-check-visible>Centang yang tampil</button>
+                <button class="btn sm danger" data-check-submit disabled><x-icon name="trash"/>Hapus <span data-check-n>0</span> kamera</button>
+            </form>
         </div>
+        @if($orphans = $cams->whereNull('device_id')->count())<p class="hint txt-warn" style="margin:0;padding:0 var(--space-md) var(--space-sm)">{{ $orphans }} kamera tidak terhubung ke perangkat mana pun (misalnya perangkatnya sudah dihapus). Pilih kondisi <b>Tanpa perangkat</b>, centang yang tampil, lalu hapus bila memang tidak dipakai lagi.</p>@endif
         @endif
         <div class="bd flush">
         @if($cams->isEmpty())<div class="empty">Belum ada kamera.</div>@else
         <div class="table-wrap"><table class="t">
-            <thead><tr><th>Nama</th><th>Sumber</th><th>Site</th><th>Gambar</th><th></th></tr></thead>
+            <thead><tr><th class="chk"><span class="sr-only">Pilih</span></th><th>Nama</th><th>Sumber</th><th>Site</th><th>Gambar</th><th></th></tr></thead>
             <tbody>
             @foreach($cams as $c)
                 <tr class="{{ $c->enabled ? '' : 'is-off' }} {{ $edit?->id === $c->id ? 'is-sel' : '' }}" data-row
                     data-text="{{ mb_strtolower(implode(' ', array_filter([$c->name, $c->host, $c->site?->code, $c->site?->name, $c->device?->name, $c->profile?->name, $c->username]))) }}"
-                    data-state="{{ ! $c->enabled ? 'off' : (! $c->health ? 'unchecked' : ($c->health === 'ok' ? 'ok' : 'bad')) }}">
+                    data-state="{{ ! $c->enabled ? 'off' : (! $c->health ? 'unchecked' : ($c->health === 'ok' ? 'ok' : 'bad')) }}"
+                    data-state2="{{ $c->device_id ? '' : 'orphan' }}">
+                    <td class="chk"><input type="checkbox" name="ids[]" value="{{ $c->id }}" form="cam-del" aria-label="Pilih {{ $c->name }}"></td>
                     <td class="name">{{ $c->name }}<small>{{ $c->device ? ($c->device->name !== $c->name ? $c->device->name : 'perangkat ' . $c->device->host) : 'tanpa perangkat' }}{{ $c->enabled ? '' : ', nonaktif' }}</small></td>
                     <td class="mono" style="font-size:12.5px">{{ $c->host }}:{{ $c->rtsp_port }}, kanal {{ $c->channel }}<div class="muted">{{ $c->profile ? 'profil ' . $c->profile->name : ($c->username ? 'user ' . $c->username : 'tanpa login') }}</div></td>
                     <td>{{ $c->site?->code ?? 'tidak ada' }}</td>

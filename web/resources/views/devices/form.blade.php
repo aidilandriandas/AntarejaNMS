@@ -157,6 +157,6 @@
     </aside>
 </form>
 @if($editing)
-    <form id="del-form" method="post" action="{{ route('devices.destroy', $device) }}" data-confirm="Hapus {{ $device->name }} beserta riwayatnya?">@csrf @method('DELETE')</form>
+    <form id="del-form" method="post" action="{{ route('devices.destroy', $device) }}" data-confirm="Hapus {{ $device->name }} beserta riwayatnya? Kamera CCTV yang terhubung ke perangkat ini ikut dihapus.">@csrf @method('DELETE')</form>
 @endif
 @endsection

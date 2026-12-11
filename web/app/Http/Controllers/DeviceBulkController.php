@@ -61,14 +61,20 @@ class DeviceBulkController extends Controller
             if (trim((string) ($d['confirm'] ?? '')) !== 'HAPUS') {
                 throw ValidationException::withMessages(['confirm' => 'Ketik HAPUS untuk mengonfirmasi penghapusan ' . $devices->count() . ' perangkat.']);
             }
-            DB::transaction(function () use ($devices) {
+            $cams = DB::transaction(function () use ($devices) {
+                $n = \App\Models\Camera::removeForDevices($devices);
                 foreach ($devices as $dev) {
                     $dev->delete();
                     Audit::log('deleted', "Perangkat {$dev->name} ({$dev->host}) dihapus lewat ubah massal", $dev);
                 }
-            });
 
-            return redirect()->route('devices.index')->with('ok', $devices->count() . ' perangkat dihapus.');
+                return $n;
+            });
+            if ($cams) {
+                Audit::log('deleted', "{$cams} kamera CCTV ikut dihapus bersama perangkatnya");
+            }
+
+            return redirect()->route('devices.index')->with('ok', $devices->count() . ' perangkat dihapus.' . ($cams ? " {$cams} kamera CCTV yang terhubung ikut dihapus." : ''));
         }
 
         if ($action === 'snmp') {

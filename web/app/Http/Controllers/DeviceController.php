@@ -140,10 +140,15 @@ class DeviceController extends Controller
 
     public function destroy(Device $device)
     {
-        $device->delete();
-        Audit::log('deleted', "Perangkat {$device->name} ({$device->host}) dihapus beserta riwayat kejadiannya", $device);
+        $cams = \Illuminate\Support\Facades\DB::transaction(function () use ($device) {
+            $n = \App\Models\Camera::removeForDevices([$device]);
+            $device->delete();
 
-        return redirect()->route('devices.index')->with('ok', "{$device->name} dihapus.");
+            return $n;
+        });
+        Audit::log('deleted', "Perangkat {$device->name} ({$device->host}) dihapus beserta riwayat kejadiannya" . ($cams ? " dan {$cams} kamera CCTV-nya" : ''), $device);
+
+        return redirect()->route('devices.index')->with('ok', "{$device->name} dihapus." . ($cams ? " {$cams} kamera CCTV yang terhubung ikut dihapus." : ''));
     }
 
     public function poll(Device $device, Collector $collector)

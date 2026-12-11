@@ -69,4 +69,31 @@ class Camera extends Model
 
         return 'rtsp://' . $auth . $this->host . ':' . $this->rtsp_port . '/' . ltrim($path, '/');
     }
+
+    /**
+     * Hapus kamera yang terkait perangkat yang akan dihapus: terhubung lewat device_id (kamera IP atau semua kanal
+     * NVR), atau tanpa tautan tetapi host-nya sama. Dipanggil SEBELUM perangkatnya dihapus (FK-nya SET NULL).
+     *
+     * @param  iterable<\App\Models\Device>  $devices
+     */
+    public static function removeForDevices(iterable $devices): int
+    {
+        $ids = [];
+        $hosts = [];
+        foreach ($devices as $d) {
+            $ids[] = $d->id;
+            $hosts[] = $d->host;
+        }
+        if (! $ids) {
+            return 0;
+        }
+        $cams = self::whereIn('device_id', $ids)->orWhere(fn ($q) => $q->whereNull('device_id')->whereIn('host', $hosts))->get();
+        $go2rtc = app(\App\Services\Go2rtc::class);
+        foreach ($cams as $c) {
+            $go2rtc->forget($c);
+            $c->delete();
+        }
+
+        return $cams->count();
+    }
 }

@@ -618,3 +618,6 @@ details.tpl[open] > summary { margin-bottom: var(--space-sm); }
 .vl-domain h3 small { font-weight: 400; font-size: var(--text-sm); }
 .vl-total { font-size: var(--text-xs); margin-top: 2px; }
 @media (max-width: 700px) { .vl-list li, .vl-help dl { grid-template-columns: 1fr; } }
+
+.cam-del { display: inline-flex; gap: var(--space-xs); margin-left: auto; align-items: center; }
+th.chk, td.chk { width: 32px; padding-right: 0; }

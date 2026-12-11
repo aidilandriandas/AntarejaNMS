@@ -198,6 +198,20 @@ class CctvController extends Controller
         ], ['path_main.starts_with' => 'Path diawali "/".', 'path_sub.starts_with' => 'Path diawali "/".']);
     }
 
+    public function destroyBulk(Request $request, Go2rtc $go2rtc)
+    {
+        $d = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:2000'], 'ids.*' => ['integer']],
+            ['ids.required' => 'Centang dulu kamera yang mau dihapus.']);
+        $cams = Camera::whereIn('id', $d['ids'])->get();
+        foreach ($cams as $c) {
+            $go2rtc->forget($c);
+            $c->delete();
+        }
+        Audit::log('deleted', $cams->count() . ' kamera dihapus sekaligus: ' . $cams->pluck('name')->take(20)->implode(', ') . ($cams->count() > 20 ? ' dan lainnya' : ''));
+
+        return redirect()->route('cctv.manage')->with('ok', $cams->count() . ' kamera dihapus.');
+    }
+
     public function destroy(Camera $camera, Go2rtc $go2rtc)
     {
         $go2rtc->forget($camera);

@@ -194,6 +194,7 @@ Route::middleware('auth')->group(function () {
         Route::put('cctv/kamera/{camera}', [CctvController::class, 'update'])->name('cctv.update');
         Route::delete('cctv/kamera/{camera}', [CctvController::class, 'destroy'])->name('cctv.destroy');
         Route::post('cctv/kamera-massal', [CctvController::class, 'storeBulk'])->name('cctv.bulk');
+        Route::post('cctv/kamera-hapus', [CctvController::class, 'destroyBulk'])->name('cctv.bulk-destroy');
         Route::post('cctv/profil', [CctvController::class, 'storeProfile'])->name('cctv.profiles.store');
         Route::put('cctv/profil/{profile}', [CctvController::class, 'updateProfile'])->name('cctv.profiles.update')->whereNumber('profile');
         Route::delete('cctv/profil/{profile}', [CctvController::class, 'destroyProfile'])->name('cctv.profiles.destroy')->whereNumber('profile');

@@ -768,7 +768,7 @@ $$('[data-row-filter-card]').forEach((card) => {
         const st = state?.value || '';
         let n = 0;
         rows.forEach((r) => {
-            const ok = words.every((w) => r.dataset.text.includes(w)) && (!st || r.dataset.state === st);
+            const ok = words.every((w) => r.dataset.text.includes(w)) && (!st || r.dataset.state === st || r.dataset.state2 === st);
             r.hidden = !ok;
             if (ok) n++;
         });
@@ -828,3 +828,26 @@ $$('[data-port-src]').forEach((sel) => sel.addEventListener('change', async () =
     window.addEventListener('resize', onMove);
     document.addEventListener('scroll', (e) => { if (!e.target.closest?.('details.ack')) onMove(); }, true);
 }
+
+// Hapus banyak (Kelola kamera): centang baris yang sedang tampil, tombol hapus menunjukkan jumlahnya
+$$('[data-check-visible]').forEach((btn) => {
+    const form = btn.closest('form');
+    const card = btn.closest('[data-row-filter-card]') || document;
+    const boxes = () => $$(`input[type=checkbox][form="${form.id}"]`, card);
+    const sync = () => {
+        const n = boxes().filter((b) => b.checked).length;
+        form.querySelector('[data-check-n]').textContent = n;
+        form.querySelector('[data-check-submit]').disabled = n === 0;
+    };
+    btn.addEventListener('click', () => {
+        const vis = boxes().filter((b) => !b.closest('[data-row]')?.hidden);
+        const all = vis.length > 0 && vis.every((b) => b.checked);
+        vis.forEach((b) => { b.checked = !all; });
+        btn.textContent = all ? 'Centang yang tampil' : 'Batalkan centang';
+        sync();
+    });
+    card.addEventListener('change', sync);
+    // baris yang disembunyikan filter tidak ikut terhapus
+    form.addEventListener('submit', () => { boxes().forEach((b) => { if (b.closest('[data-row]')?.hidden) b.checked = false; }); });
+    sync();
+});
