@@ -85,7 +85,7 @@
         </ul>@endif
     </div></section>
     @if($flowTop->isNotEmpty())
-    <section class="card"><div class="hd"><h2>Pemakai terbesar</h2><a class="sub" href="{{ route('flow.index', ['perangkat' => $device->id, 'port' => $port->if_index]) }}">1 jam, flow</a></div><div class="bd flush">
+    <section class="card"><div class="hd"><h2>Pemakai terbesar</h2>@if(\App\Support\Fitur::on('flow'))<a class="sub" href="{{ route('flow.index', ['perangkat' => $device->id, 'port' => $port->if_index]) }}">1 jam, flow</a>@endif</div><div class="bd flush">
         <table class="t"><tbody>@foreach($flowTop as $f)<tr><td class="mono">{{ $f->ip }} <span class="muted">{{ $f->dir === 'i' ? 'masuk' : 'keluar' }}</span></td><td class="num">{{ \App\Support\Fmt::bytes($f->bytes) }}</td></tr>@endforeach</tbody></table>
     </div></section>
     @endif

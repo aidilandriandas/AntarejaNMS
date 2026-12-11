@@ -18,7 +18,7 @@
     <a href="#trigger">Trigger</a>
     <a href="#kapasitas">Kapasitas port</a>
     <a href="#maintenance">Maintenance & perangkat induk</a>
-    <a href="#piket">Jadwal piket</a>
+    @if(\App\Support\Fitur::on('piket'))<a href="#piket">Jadwal piket</a>@endif
     <a href="#anomali">Anomali</a>
     <a href="#port">Error & naik-turun port</a>
     <a href="#trap">SNMP trap</a>
@@ -27,9 +27,9 @@
     <a href="#diag">Alat diagnosa & down bulanan</a>
     <a href="#daya">Daya menara (Modbus)</a>
     @if(\App\Support\Fitur::runbook())<a href="#runbook">Runbook</a>@endif
-    <a href="#flow">Flow trafik</a>
+    @if(\App\Support\Fitur::on('flow'))<a href="#flow">Flow trafik</a>@endif
     <a href="#cek">Cek layanan</a>
-    <a href="#dampak">Peta dampak</a>
+    @if(\App\Support\Fitur::dampak())<a href="#dampak">Peta dampak</a>@endif
     <a href="#site">Collector site</a>
     <a href="#akun">2FA & login kantor</a>
     <a href="#noc">Layar NOC</a>
@@ -139,6 +139,7 @@
     </ul>
 </div></section>
 
+@if(\App\Support\Fitur::on('piket'))
 <section class="card" id="piket"><div class="hd"><h2>Jadwal piket</h2></div><div class="bd">
     <ul class="help-list">
         <li>Setiap engineer mengisi <b>email</b> dan <b>chat ID Telegram</b> di <i>Profil</i>. Untuk Telegram: kirim /start ke bot notifikasi kantor dulu, karena bot tidak bisa memulai obrolan.</li>
@@ -148,6 +149,7 @@
         <li>Supaya supervisor tetap tahu, biarkan kanal grup NOC atau kanal eskalasi (jeda 30 menit) seperti biasa; kanal piket berjalan di sampingnya.</li>
     </ul>
 </div></section>
+@endif
 
 <section class="card" id="anomali"><div class="hd"><h2>Anomali</h2></div><div class="bd">
     <ul class="help-list">
@@ -204,6 +206,7 @@
     </ul>
 </div></section>
 
+@if(\App\Support\Fitur::runbook())
 <section class="card" id="runbook"><div class="hd"><h2>Runbook</h2></div><div class="bd">
     <ul class="help-list">
         <li>Problem yang punya langkah penanganan menampilkan tautan <b>Runbook</b>. Ikuti langkahnya dari atas; lima langkah pertama juga ada di pesan Telegram.</li>
@@ -211,7 +214,9 @@
         <li>Langkah yang salah atau sudah tidak berlaku? Beri tahu engineer supaya diperbarui. Jangan menulis password di runbook.</li>
     </ul>
 </div></section>
+@endif
 
+@if(\App\Support\Fitur::on('flow'))
 <section class="card" id="flow"><div class="hd"><h2>Flow trafik</h2></div><div class="bd">
     <ul class="help-list">
         <li>Bila link (mis. VSAT atau radio) penuh, buka <b>Flow trafik</b>, pilih router dan port link itu, arah <i>Keluar</i> atau <i>Masuk</i>. Daftar <i>Sumber terbesar</i> dan <i>Aplikasi</i> menunjukkan siapa dan apa yang memakai bandwidth.</li>
@@ -219,6 +224,7 @@
         <li>Hanya router yang dikonfigurasi mengirim flow yang punya data di sini.</li>
     </ul>
 </div></section>
+@endif
 
 <section class="card" id="cek"><div class="hd"><h2>Cek layanan</h2></div><div class="bd">
     <ul class="help-list">
@@ -229,6 +235,7 @@
     </ul>
 </div></section>
 
+@if(\App\Support\Fitur::dampak())
 <section class="card" id="dampak"><div class="hd"><h2>Peta dampak</h2></div><div class="bd">
     <ul class="help-list">
         <li>Menu <b>Dampak</b> menampilkan tiap perangkat down yang menjadi <i>sumber</i> gangguan (induknya sendiri tidak down) dan apa saja yang ikut terganggu: perangkat di bawahnya, kamera, layanan, dan site yang putus total. Tangani sumbernya dulu.</li>
@@ -237,6 +244,7 @@
         <li>Ringkasan dampak juga muncul di daftar Problem dan di pesan Telegram atau email untuk problem down.</li>
     </ul>
 </div></section>
+@endif
 
 <section class="card" id="site"><div class="hd"><h2>Collector site</h2></div><div class="bd">
     <ul class="help-list">

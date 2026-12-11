@@ -31,6 +31,18 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   Peringatan / Tidak memenuhi (ambang per link, bawaan 98% dan 97%), waktu normal dan gangguan, latensi, jitter, loss
   rata-rata, jumlah sampel ping, tren harian, grafik detail dengan pita gangguan, daftar insiden (mulai, pulih, durasi,
   penyebab), tabel per hari, CSV dan cetak. Link diatur engineer (Atur link). Migrasi 0048.
+- **Menu dirampingkan**: VLAN & STP, Flow trafik, Versi & jam, dan Jadwal piket ikut mati secara bawaan (menu,
+  tautan, widget Piket, dan pilihan kanal "kirim ke yang sedang piket"). Bisa dinyalakan lagi di *Sistem, Fitur
+  tambahan*. Collector tidak memakai jadwal piket selama fiturnya mati.
+- **Topologi: tetangga luar disembunyikan**: perangkat yang hanya terlihat lewat LLDP/CDP (tulisan BARU, mis. milik
+  pihak lain) tidak lagi digambar kecuali pilihan *Tetangga luar* dicentang. Klik tetangga luar lalu *Sembunyikan dari
+  peta* untuk membuangnya permanen; *Tampilkan lagi* mengembalikan semuanya.
+- **IPAM tidak lagi membuat subnet otomatis** dari IP interface perangkat (link PTP /30 memenuhi daftar). Subnet
+  otomatis yang belum pernah diberi nama, site, VLAN, atau catatan dihapus; yang sudah diisi menjadi manual. Migrasi 0056.
+- **Hapus backup dari web**: centang backup di Riwayat backup lalu *Hapus N backup*. Berkas dibuang dari disk oleh
+  layanan backup dalam 20 detik (web tetap tidak punya akses tulis ke folder backup). Migrasi 0057.
+- Perbaikan: peta lokasi menampilkan "Access blocked 403" dari OpenStreetMap karena browser tidak mengirim Referer.
+  Tile kini dimuat dengan referrer asal situs sesuai kebijakan pemakaian tile OSM.
 - **Mode pantau saja**: ACK problem, Dampak, dan Runbook kini mati secara bawaan. Menu Dampak dan Runbook hilang,
   halaman Problem tidak lagi punya tombol ACK, kolom status ACK, dan filter belum ACK. Tombol ACK di Telegram tidak
   dikirim. Eskalasi tetap jalan dengan teks "masih aktif N menit". Laporan memakai jumlah problem High/Disaster yang

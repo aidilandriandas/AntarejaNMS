@@ -22,7 +22,7 @@ class TopologyMatchTest extends TestCase
             ['device_id' => $r, 'local_if_index' => 4, 'protocol' => 'lldp', 'remote_name' => 'Belum-Terdaftar', 'remote_ip' => '10.5.9.9'],
         ]);
 
-        $g = app(Topology::class)->graph();
+        $g = app(Topology::class)->graph(null, true);
         $ext = collect($g['nodes'])->where('state', 'external')->pluck('label')->all();
         $this->assertSame(['Belum-Terdaftar'], $ext);
         $pairs = collect($g['edges'])->where('external', '!=', true)->map(fn ($e) => [min($e['from'], $e['to']), max($e['from'], $e['to'])])->all();

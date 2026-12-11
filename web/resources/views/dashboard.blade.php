@@ -1,6 +1,6 @@
 @extends('layouts.app')
 @section('title', 'Ringkasan')
-@php($W = \App\Support\Dashboard::WIDGETS)
+@php($W = \App\Support\Dashboard::widgets())
 @php($shown = collect($layout)->keyBy('k'))
 @php($editList = array_merge($layout, collect($W)->keys()->reject(fn ($k) => $shown->has($k))->map(fn ($k) => ['k' => $k, 'w' => $W[$k][1], 'off' => true])->values()->all()))
 @section('content')

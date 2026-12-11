@@ -52,8 +52,10 @@
             @foreach($sites as $s)<option value="{{ $s->id }}" @selected(old('site_id', $channel->site_id) == $s->id)>{{ $s->code }}</option>@endforeach</select></div>
     </div>
     @if(in_array($channel->type, ['email', 'telegram'], true))
+    @if(\App\Support\Fitur::on('piket'))
     <label class="check"><input type="checkbox" name="to_oncall" value="1" @checked(old('to_oncall', $channel->to_oncall))><span>Kirim ke yang sedang piket
         <small>{{ $channel->type === 'email' ? 'Penerima diganti email semua orang yang sedang piket.' : 'Chat ID diganti chat ID Telegram orang yang sedang piket.' }} Bila tidak ada yang piket atau kontaknya kosong, dikirim ke tujuan di atas. Atur di <a href="{{ route('oncall.index') }}">Jadwal piket</a>.</small></span></label>
+    @elseif($channel->to_oncall)<input type="hidden" name="to_oncall" value="1">@endif
     @endif
     <label class="check"><input type="checkbox" name="notify_resolve" value="1" @checked(old('notify_resolve', $channel->notify_resolve))><span>Kirim juga saat problem pulih</span></label>
     <details class="tpl" @if($channel->template_open || $channel->template_resolve || $errors->has('template_open')) open @endif>

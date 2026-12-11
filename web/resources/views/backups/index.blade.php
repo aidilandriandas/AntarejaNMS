@@ -10,16 +10,24 @@
 @endunless
 <div class="alert info"><x-icon name="key"/><div><b>Simpan juga salinan berkas <code>deploy/.env</code></b> (terutama <code>ANTAREJA_APP_KEY</code>) di tempat aman terpisah. Tanpa kunci yang sama, kredensial SNMP dan notifikasi di dalam backup tidak bisa dibuka setelah pemulihan.</div></div>
 <div class="grid g-main">
-    <section class="card"><div class="hd"><h2>Riwayat backup</h2></div><div class="bd flush">
+    <section class="card"><div class="hd"><h2>Riwayat backup</h2>
+        @if($backups->whereIn('status', ['ok', 'failed'])->isNotEmpty())
+            <form id="bk-del" method="post" action="{{ route('backups.destroy') }}" class="cam-del" data-confirm="Hapus backup yang dicentang dari disk? Berkas yang dihapus tidak bisa dikembalikan.">@csrf
+                <button type="button" class="btn sm" data-check-visible>Centang yang tampil</button>
+                <button class="btn sm danger" data-check-submit disabled><x-icon name="trash"/>Hapus <span data-check-n>0</span> backup</button>
+            </form>
+        @endif
+    </div><div class="bd flush">
         @if($backups->isEmpty())
             <div class="empty">Belum ada backup. Tekan <b>Backup sekarang</b> untuk membuat yang pertama.</div>
         @else
         <div class="table-wrap"><table class="t">
-            <thead><tr><th>Waktu</th><th>Jenis</th><th>Berkas</th><th class="num">Ukuran</th><th>Status</th>@if($offsite['type'] !== 'off')<th>Luar server</th>@endif<th></th></tr></thead>
+            <thead><tr><th class="chk"><span class="sr-only">Pilih</span></th><th>Waktu</th><th>Jenis</th><th>Berkas</th><th class="num">Ukuran</th><th>Status</th>@if($offsite['type'] !== 'off')<th>Luar server</th>@endif<th></th></tr></thead>
             <tbody>
             @foreach($backups as $b)
                 @php($at = \Illuminate\Support\Carbon::parse($b->requested_at))
-                <tr class="{{ $b->status === 'deleted' ? 'is-off' : '' }}">
+                <tr class="{{ $b->status === 'delete' ? 'is-off' : '' }}">
+                    <td class="chk">@if(in_array($b->status, ['ok', 'failed'], true))<input type="checkbox" name="ids[]" value="{{ $b->id }}" form="bk-del" aria-label="Pilih backup {{ $at->format('d/m/Y H:i') }}">@endif</td>
                     <td class="nowrap mono">{{ $at->format('d/m/Y H:i') }}</td>
                     <td>{{ $b->kind === 'manual' ? 'manual' . ($b->username ? ', ' . $b->username : '') : 'terjadwal' }}</td>
                     <td class="mono" style="font-size:12.5px">{{ $b->file ?? 'tidak ada' }}</td>
@@ -27,7 +35,7 @@
                     <td>@switch($b->status)
                         @case('ok')<span class="badge ok">berhasil</span>@break
                         @case('failed')<span class="badge crit" title="{{ $b->error }}">gagal</span><div class="muted" style="font-size:12px;max-width:260px">{{ $b->error }}</div>@break
-                        @case('deleted')<span class="badge plain">terhapus (retensi)</span>@break
+                        @case('delete')<span class="badge plain">sedang dihapus</span>@break
                         @default<span class="badge info">{{ $b->status === 'running' ? 'berjalan' : 'menunggu' }}</span>
                     @endswitch</td>
                     @if($offsite['type'] !== 'off')<td>@if($b->status === 'ok')

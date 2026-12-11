@@ -173,15 +173,17 @@ Route::middleware('auth')->group(function () {
         Route::post('maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
         Route::post('maintenance/{maintenance}/akhiri', [MaintenanceController::class, 'finish'])->name('maintenance.finish');
         Route::delete('maintenance/{maintenance}', [MaintenanceController::class, 'destroy'])->name('maintenance.destroy');
-        Route::post('piket', [OncallController::class, 'store'])->name('oncall.store');
+        Route::post('piket', [OncallController::class, 'store'])->name('oncall.store')->middleware('fitur:piket');
         Route::post('anomali/{anomaly}/wajar', [AnomalyController::class, 'dismiss'])->name('anomalies.dismiss')->whereNumber('anomaly');
         Route::delete('anomali/abaikan', [AnomalyController::class, 'unmute'])->name('anomalies.unmute');
-        Route::post('piket/rotasi', [OncallController::class, 'rotate'])->name('oncall.rotate');
-        Route::delete('piket/{slot}', [OncallController::class, 'destroy'])->name('oncall.destroy')->whereNumber('slot');
+        Route::post('piket/rotasi', [OncallController::class, 'rotate'])->name('oncall.rotate')->middleware('fitur:piket');
+        Route::delete('piket/{slot}', [OncallController::class, 'destroy'])->name('oncall.destroy')->whereNumber('slot')->middleware('fitur:piket');
 
         Route::post('topologi/sambungan', [TopologyController::class, 'storeLink'])->name('topology.links.store');
         Route::delete('topologi/sambungan/{link}', [TopologyController::class, 'destroyLink'])->name('topology.links.destroy')->whereNumber('link');
         Route::post('topologi/posisi', [TopologyController::class, 'savePositions'])->name('topology.positions');
+        Route::post('topologi/sembunyikan', [TopologyController::class, 'hideNeighbor'])->name('topology.hide');
+        Route::delete('topologi/sembunyikan', [TopologyController::class, 'unhideNeighbors'])->name('topology.unhide');
         Route::post('topologi/sinkron', [TopologyController::class, 'sync'])->name('topology.sync')->middleware('throttle:4,1');
 
         Route::get('perangkat/{device}/konfigurasi/{version}', [ConfigController::class, 'show'])->name('devices.config')->whereNumber('version');
@@ -216,13 +218,13 @@ Route::middleware('auth')->group(function () {
     Route::get('site', [SiteController::class, 'index'])->name('sites.index');
     Route::get('dampak', [ImpactController::class, 'index'])->name('impact.index')->middleware('fitur:dampak');
     Route::get('cek-layanan', [CheckController::class, 'index'])->name('checks.index');
-    Route::get('flow', [FlowController::class, 'index'])->name('flow.index');
-    Route::get('flow/data', [FlowController::class, 'data'])->name('flow.data');
-    Route::get('flow/live', [FlowController::class, 'live'])->name('flow.live')->middleware('throttle:30,1');
-    Route::get('versi', [VersionController::class, 'index'])->name('versions.index');
+    Route::get('flow', [FlowController::class, 'index'])->name('flow.index')->middleware('fitur:flow');
+    Route::get('flow/data', [FlowController::class, 'data'])->name('flow.data')->middleware('fitur:flow');
+    Route::get('flow/live', [FlowController::class, 'live'])->name('flow.live')->middleware(['fitur:flow', 'throttle:30,1']);
+    Route::get('versi', [VersionController::class, 'index'])->name('versions.index')->middleware('fitur:versi');
     Route::get('routing', [RoutingController::class, 'index'])->name('routing.index');
     Route::get('link-radio', [\App\Http\Controllers\WirelessController::class, 'index'])->name('wireless.index');
-    Route::get('vlan', [VlanController::class, 'index'])->name('vlans.index');
+    Route::get('vlan', [VlanController::class, 'index'])->name('vlans.index')->middleware('fitur:vlan');
     Route::get('prediksi', [ForecastController::class, 'index'])->name('forecast.index');
     Route::get('runbook', [RunbookController::class, 'index'])->name('runbooks.index')->middleware('fitur:runbook');
     Route::get('runbook/{runbook}', [RunbookController::class, 'show'])->name('runbooks.show')->whereNumber('runbook')->middleware('fitur:runbook');
@@ -237,7 +239,7 @@ Route::middleware('auth')->group(function () {
     Route::get('insiden.csv', [IncidentController::class, 'csv'])->name('incidents.csv');
     Route::get('insiden/{incident}', [IncidentController::class, 'show'])->name('incidents.show')->whereNumber('incident');
     Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
-    Route::get('piket', [OncallController::class, 'index'])->name('oncall.index');
+    Route::get('piket', [OncallController::class, 'index'])->name('oncall.index')->middleware('fitur:piket');
     Route::get('anomali', [AnomalyController::class, 'index'])->name('anomalies.index');
     Route::get('trap', [TrapController::class, 'index'])->name('traps.index');
     Route::get('sensor', [SensorController::class, 'index'])->name('sensors.index');
@@ -341,6 +343,7 @@ Route::middleware('auth')->group(function () {
 
         Route::get('backup', [BackupController::class, 'index'])->name('backups.index');
         Route::post('backup', [BackupController::class, 'store'])->name('backups.store')->middleware('throttle:6,1');
+        Route::post('backup/hapus', [BackupController::class, 'destroy'])->name('backups.destroy');
         Route::put('backup/pengaturan', [BackupController::class, 'settings'])->name('backups.settings');
         Route::put('backup/luar-server', [BackupController::class, 'offsite'])->name('backups.offsite');
         Route::post('backup/luar-server/uji', [BackupController::class, 'offsiteTest'])->name('backups.offsite.test')->middleware('throttle:6,1');

@@ -48,6 +48,18 @@ prune() {
     done
 }
 
+# Backup yang dihapus dari web (status 'delete'): hapus berkas + manifest, lalu tandai 'deleted'.
+# Nama berkas dicek polanya dulu supaya hanya berkas backup ANTAREJA di folder ini yang bisa terhapus.
+delete_requested() {
+    q "SELECT id || ' ' || COALESCE(file, '') FROM backups WHERE status = 'delete' ORDER BY id" | while read -r id b; do
+        case "$b" in
+            antareja-[0-9]*-[0-9]*.dump) rm -f "$DIR/$b" "$DIR/${b%.dump}.json"; log "dihapus dari web: $b" ;;
+            *) ;;
+        esac
+        q "UPDATE backups SET status = 'deleted' WHERE id = $id" >/dev/null
+    done
+}
+
 log "layanan backup berjalan, folder $DIR"
 until pg_isready -q; do sleep 2; done
 last_day=""
@@ -64,6 +76,7 @@ while true; do
     fi
     # Backup yang tertinggal 'running' (layanan sempat mati) ditandai gagal
     q "UPDATE backups SET status = 'failed', error = 'terputus (layanan backup restart)', finished_at = now() WHERE status = 'running' AND started_at < now() - interval '2 hours'" >/dev/null
+    delete_requested
     # Permintaan manual dari web
     for id in $(q "SELECT id FROM backups WHERE status = 'requested' ORDER BY id"); do run_backup "$id"; done
     # Jadwal harian

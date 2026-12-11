@@ -6,7 +6,7 @@
     <div class="actions"><a class="btn" href="{{ route('noc') }}" target="_blank" rel="noopener"><x-icon name="monitor"/>Buka Layar NOC</a></div>
 </div>
 
-<div data-topology data-url="{{ route('topology.data') }}" data-live-url="{{ route('topology.live') }}" data-positions-url="{{ route('topology.positions') }}">
+<div data-topology data-url="{{ route('topology.data') }}" data-live-url="{{ route('topology.live') }}" data-positions-url="{{ route('topology.positions') }}"@can('manage-devices') data-hide-url="{{ route('topology.hide') }}"@endcan>
     <div class="topo-bar">
         <div class="topo-bar-g">
             <select class="input" data-topo-site aria-label="Site">
@@ -14,6 +14,7 @@
                 @foreach($sites as $s)<option value="{{ $s->id }}">{{ $s->code }} ({{ $s->name }})</option>@endforeach
             </select>
             <label class="check"><input type="checkbox" data-topo-live checked><span>Trafik live</span></label>
+            <label class="check" title="Tampilkan perangkat yang terlihat lewat LLDP/CDP tetapi tidak dipantau ANTAREJA, mis. milik pihak lain"><input type="checkbox" data-topo-ext><span>Tetangga luar</span></label>
             <label class="check" title="Warnai sambungan menurut pemakaian dan tampilkan persentase tiap arah"><input type="checkbox" data-topo-load><span>Peta beban</span></label>
             <div class="seg" role="tablist" aria-label="Tampilan">
                 <button type="button" role="tab" class="on" aria-selected="true" data-topo-view="map">Peta</button>
@@ -33,6 +34,11 @@
         </div>
     </div>
 
+    @if($hiddenCount)
+        <p class="alert info"><x-icon name="info"/><span>{{ $hiddenCount }} tetangga luar disembunyikan dari peta.</span>
+            @can('manage-devices')<form method="post" action="{{ route('topology.unhide') }}" class="inline-form">@csrf @method('DELETE')<button class="btn sm">Tampilkan lagi</button></form>@endcan
+        </p>
+    @endif
     <p class="alert info" data-topo-crowded hidden><x-icon name="info"/><span>Posisi yang tersimpan membuat kartu perangkat bertumpuk (tata letak lama), jadi peta disusun ulang otomatis.@can('manage-devices') Tekan <b>Simpan posisi</b> untuk menyimpan susunan baru.@endcan</span></p>
     <section class="topo-wrap" data-topo-panel="map">
         <div class="topo" data-topo-canvas role="application" aria-label="Peta topologi. Seret untuk menggeser, roda tetikus atau tombol plus dan minus untuk zoom, panah untuk menggeser saat peta difokuskan. Versi teks ada di tab Daftar sambungan."></div>

@@ -20,7 +20,7 @@ class BackupController extends Controller
 
         return view('backups.index', [
             'backups' => DB::table('backups as b')->leftJoin('users as u', 'u.id', '=', 'b.requested_by')
-                ->orderByDesc('b.id')->limit(60)->get(['b.*', 'u.username']),
+                ->where('b.status', '<>', 'deleted')->orderByDesc('b.id')->limit(200)->get(['b.*', 'u.username']),
             'settings' => ['time' => Setting::get('backup.time', '01:30'), 'keep' => Setting::get('backup.keep', 14), 'enabled' => Setting::get('backup.enabled', true)],
             'pending' => DB::table('backups')->whereIn('status', ['requested', 'running'])->exists(),
             'dirOk' => $dir !== '' && is_dir($dir) && is_readable($dir),
@@ -38,6 +38,22 @@ class BackupController extends Controller
         Audit::log('created', "Backup manual #{$id} diminta");
 
         return back()->with('ok', 'Backup diminta. Biasanya selesai dalam kurang dari 1 menit, muat ulang halaman.');
+    }
+
+    /** Hapus backup yang dicentang. Folder backup hanya ditulis layanan backup, jadi web menandai 'delete' dan
+     *  layanan backup menghapus berkasnya dalam 20 detik. Backup gagal (tanpa berkas) langsung hilang dari daftar. */
+    public function destroy(Request $request)
+    {
+        $d = $request->validate(['ids' => ['required', 'array', 'max:500'], 'ids.*' => ['integer']]);
+        $rows = DB::table('backups')->whereIn('id', $d['ids'])->whereIn('status', ['ok', 'failed'])->get(['id', 'status', 'file']);
+        DB::table('backups')->whereIn('id', $rows->where('status', 'ok')->pluck('id'))->update(['status' => 'delete']);
+        DB::table('backups')->whereIn('id', $rows->where('status', 'failed')->pluck('id'))->update(['status' => 'deleted']);
+        $n = $rows->count();
+        if ($n) {
+            Audit::log('deleted', "{$n} backup dihapus: " . $rows->pluck('file')->filter()->implode(', '));
+        }
+
+        return back()->with('ok', $n ? "{$n} backup dihapus. Berkasnya dibuang dari disk oleh layanan backup dalam 20 detik." : 'Tidak ada backup yang bisa dihapus.');
     }
 
     /** Rahasia tujuan salinan (dekripsi di server saja; tidak pernah dikirim ke browser). Kembalian: kunci yang terisi. */

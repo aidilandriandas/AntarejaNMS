@@ -51,13 +51,13 @@
             <a href="{{ route('topology.index') }}" class="{{ $nav('topology.*') }}"><x-icon name="share"/>Topologi</a>
             <a href="{{ route('routing.index') }}" class="{{ $nav('routing.*') }}"><x-icon name="layers"/>Routing</a>
             <a href="{{ route('wireless.index') }}" class="{{ $nav('wireless.*') }}"><x-icon name="antenna"/>Link radio</a>
-            <a href="{{ route('vlans.index') }}" class="{{ $nav('vlans.*') }}"><x-icon name="grid"/>VLAN &amp; STP</a>
+            @if(\App\Support\Fitur::on('vlan'))<a href="{{ route('vlans.index') }}" class="{{ $nav('vlans.*') }}"><x-icon name="grid"/>VLAN &amp; STP</a>@endif
             <a href="{{ route('map.index') }}" class="{{ $nav('map.*') }}"><x-icon name="map-pin"/>Peta lokasi</a>
             <a href="{{ route('quality.index') }}" class="{{ $nav('quality.*') }}"><x-icon name="pulse"/>Kualitas jaringan</a>
             <a href="{{ route('checks.index') }}" class="{{ $nav('checks.*') }}"><x-icon name="check"/>Cek layanan</a>
-            <a href="{{ route('flow.index') }}" class="{{ $nav('flow.*') }}"><x-icon name="chart"/>Flow trafik</a>
+            @if(\App\Support\Fitur::on('flow'))<a href="{{ route('flow.index') }}" class="{{ $nav('flow.*') }}"><x-icon name="chart"/>Flow trafik</a>@endif
             <a href="{{ route('sensors.index') }}" class="{{ $nav('sensors.*') }}"><x-icon name="gauge"/>Sensor</a>
-            <a href="{{ route('versions.index') }}" class="{{ $nav('versions.*') }}"><x-icon name="clock"/>Versi &amp; jam</a>
+            @if(\App\Support\Fitur::on('versi'))<a href="{{ route('versions.index') }}" class="{{ $nav('versions.*') }}"><x-icon name="clock"/>Versi &amp; jam</a>@endif
             <a href="{{ route('ipam.index') }}" class="{{ $nav('ipam.*') }}"><x-icon name="grid"/>IPAM</a>
             <a href="{{ route('cctv.index') }}" class="{{ $nav('cctv.*') }}"><x-icon name="camera"/>CCTV</a>
             <a href="{{ route('events.index') }}" class="{{ $nav('events.*') }}"><x-icon name="pulse"/>Kejadian</a>
@@ -68,7 +68,7 @@
             <a href="{{ route('triggers.index') }}" class="{{ $nav('triggers.*') }}"><x-icon name="bell"/>Trigger</a>
             @can('manage-devices')<a href="{{ route('templates.index') }}" class="{{ $nav('templates.*') }}"><x-icon name="layers"/>Templat</a>@endcan
             <a href="{{ route('maintenance.index') }}" class="{{ $nav('maintenance.*') }}"><x-icon name="wrench"/>Maintenance</a>
-            <a href="{{ route('oncall.index') }}" class="{{ $nav('oncall.*') }}"><x-icon name="clock"/>Jadwal piket</a>
+            @if(\App\Support\Fitur::on('piket'))<a href="{{ route('oncall.index') }}" class="{{ $nav('oncall.*') }}"><x-icon name="clock"/>Jadwal piket</a>@endif
             <div class="grp">Laporan</div>
             <a href="{{ route('services.index') }}" class="{{ $nav('services.*') }}"><x-icon name="layers"/>SLA layanan</a>
             <a href="{{ route('reports.sla') }}" class="{{ $nav('reports.sla*') }}"><x-icon name="chart"/>SLA perangkat</a>

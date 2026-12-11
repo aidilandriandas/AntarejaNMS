@@ -392,6 +392,8 @@ const topoRoot = $('[data-topology]');
 if (topoRoot) {
     import('./topology.js').then(({ createTopology, bps, STATE_LABEL }) => {
         const siteSel = $('[data-topo-site]', topoRoot);
+        const extBox = $('[data-topo-ext]', topoRoot);
+        try { if (extBox) extBox.checked = localStorage.getItem('ant-topo-ext') === '1'; } catch (e) { /* abaikan */ }
         try { siteSel.value = localStorage.getItem('ant-topo-site') || ''; } catch (e) { /* abaikan */ }
         const info = $('[data-topo-info]', topoRoot);
         const rowsEl = $('[data-topo-rows]', topoRoot);
@@ -406,7 +408,19 @@ if (topoRoot) {
             rows.forEach(([k, v]) => { const dt = document.createElement('dt'); dt.textContent = k; const dd = document.createElement('dd'); dd.textContent = v; dl.append(dt, dd); });
             info.appendChild(dl);
             if (n.url) { const a = document.createElement('a'); a.href = n.url; a.className = 'btn sm'; a.style.marginTop = '12px'; a.textContent = 'Buka detail perangkat'; info.appendChild(a); }
-            else { const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Terlihat lewat LLDP/CDP tetapi belum didaftarkan. Tambahkan lewat menu Perangkat agar dipantau.'; info.appendChild(p); }
+            else {
+                const p = document.createElement('p'); p.className = 'muted'; p.textContent = 'Terlihat lewat LLDP/CDP tetapi tidak dipantau ANTAREJA. Tambahkan lewat menu Perangkat bila ini milik kita, atau sembunyikan bila milik pihak lain.'; info.appendChild(p);
+                if (topoRoot.dataset.hideUrl) {
+                    const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.style.marginTop = '12px'; b.textContent = 'Sembunyikan dari peta';
+                    b.addEventListener('click', async () => {
+                        b.disabled = true;
+                        const r = await fetch(topoRoot.dataset.hideUrl, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-TOKEN': csrf() }, body: JSON.stringify({ label: n.label }) });
+                        if (r.ok) { info.replaceChildren(); const s = document.createElement('span'); s.className = 'muted'; s.textContent = `${n.label} disembunyikan. Bisa ditampilkan lagi lewat tombol di atas peta setelah halaman dimuat ulang.`; info.appendChild(s); topo.load(); }
+                        else { b.disabled = false; b.textContent = 'Gagal, coba lagi'; }
+                    });
+                    info.appendChild(b);
+                }
+            }
         };
         let topo = null;
         // Daftar sambungan: versi teks dari peta (bisa dibaca pembaca layar & keyboard)
@@ -437,11 +451,11 @@ if (topoRoot) {
             }));
         };
         topo = createTopology($('[data-topo-canvas]', topoRoot), {
-            dataUrl: () => `${topoRoot.dataset.url}?site=${siteSel.value}`,
+            dataUrl: () => `${topoRoot.dataset.url}?site=${siteSel.value}${extBox?.checked ? '&ext=1' : ''}`,
             liveUrl: topoRoot.dataset.liveUrl,
             positionsUrl: topoRoot.dataset.positionsUrl,
             live: true,
-            onStats: (s) => { $('[data-topo-stats]', topoRoot).textContent = `${s.devices} perangkat, ${s.links} sambungan, ${s.down} down${s.unknown_neighbors ? `, ${s.unknown_neighbors} tetangga belum terdaftar` : ''}`; },
+            onStats: (s) => { $('[data-topo-stats]', topoRoot).textContent = `${s.devices} perangkat, ${s.links} sambungan, ${s.down} down${s.unknown_neighbors ? `, ${s.unknown_neighbors} tetangga luar${extBox?.checked ? '' : ' (tidak ditampilkan)'}` : ''}`; },
             onData: renderRows,
             onCrowded: (c) => { $('[data-topo-crowded]', topoRoot).hidden = !c; },
             onSelect: showInfo,
@@ -458,6 +472,7 @@ if (topoRoot) {
         topo.load().then(() => topo.startLive(5)).catch(() => {});
         topo.every(30);
         siteSel.addEventListener('change', () => { try { localStorage.setItem('ant-topo-site', siteSel.value); } catch (e) { /* abaikan */ } topo.load().then(() => topo.fit()); });
+        extBox?.addEventListener('change', () => { try { localStorage.setItem('ant-topo-ext', extBox.checked ? '1' : '0'); } catch (e) { /* abaikan */ } topo.load().then(() => topo.fit()); });
         $('[data-topo-live]', topoRoot).addEventListener('change', (e) => (e.target.checked ? topo.startLive(5) : topo.stopLive()));
         const loadBox = $('[data-topo-load]', topoRoot);
         const loadScale = $('[data-topo-load-scale]', topoRoot);

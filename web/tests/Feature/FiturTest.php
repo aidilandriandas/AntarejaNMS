@@ -24,6 +24,10 @@ class FiturTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('>Dampak<', false)->assertDontSee('>Runbook<', false);
         $this->get('/dampak')->assertNotFound();
         $this->get('/runbook')->assertNotFound();
+        foreach (['/vlan', '/flow', '/versi', '/piket'] as $u) {
+            $this->get($u)->assertNotFound();
+        }
+        $this->get('/')->assertDontSee('VLAN &amp; STP', false)->assertDontSee('Flow trafik')->assertDontSee('Versi &amp; jam', false)->assertDontSee('Jadwal piket');
         $this->post("/problem/{$pid}/ack", ['note' => 'x'])->assertNotFound();
         DB::table('system_status')->updateOrInsert(['key' => 'collector'], ['value' => '{}', 'updated_at' => now()]);
         $this->get('/noc/data')->assertOk()->assertJsonPath('alarm.text', '1 problem aktif');
@@ -34,6 +38,11 @@ class FiturTest extends TestCase
         $this->get('/problem')->assertSee('belum ACK');
         $this->get('/runbook')->assertOk();
         $this->get('/dampak')->assertNotFound();
+        $this->get('/vlan')->assertNotFound();
+        $this->put('/sistem/fitur', ['fitur' => ['vlan', 'piket']]);
+        Fitur::forget();
+        $this->get('/vlan')->assertOk();
+        $this->get('/piket')->assertOk();
         $this->actingAs($this->user('viewer'))->put('/sistem/fitur', ['fitur' => ['dampak']]);
         Fitur::forget();
         $this->assertFalse(Fitur::dampak());

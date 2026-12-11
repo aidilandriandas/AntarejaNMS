@@ -92,8 +92,9 @@ func (d *Dispatcher) channels(ctx context.Context, onlyID int64) ([]Channel, err
 	}
 	var oc []OncallPerson
 	loaded := false
+	piket := Feature(ctx, d.DB, "piket") // jadwal piket dimatikan di web: kirim ke tujuan tetap kanal
 	for i := range out {
-		if !out[i].ToOncall {
+		if !out[i].ToOncall || !piket {
 			continue
 		}
 		if !loaded {

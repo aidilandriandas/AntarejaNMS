@@ -20,7 +20,7 @@ abstract class TestCase extends BaseTestCase
         parent::setUp();
         $this->withoutVite();
         // Tes lama menguji ACK, dampak, dan runbook: nyalakan semua; FiturTest menguji keadaan bawaan (mati)
-        \App\Support\Fitur::$force = ['ack' => true, 'dampak' => true, 'runbook' => true];
+        \App\Support\Fitur::$force = array_fill_keys(array_keys(\App\Support\Fitur::LIST), true);
         \App\Support\Fitur::forget();
         if (! self::$schemaReady) {
             $db = (string) config('database.connections.pgsql.database');

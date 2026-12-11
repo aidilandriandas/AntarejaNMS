@@ -6,7 +6,7 @@ use App\Models\Setting;
 
 /**
  * Fitur opsional yang bisa dimatikan di Sistem (settings "fitur.<nama>"). Bawaan mati: ANTAREJA dipakai untuk
- * memantau saja, tanpa alur ACK, halaman dampak, dan runbook. Collector membaca saklar yang sama (notify.Feature).
+ * memantau saja, tanpa alur ACK, dampak, runbook, VLAN & STP, flow, versi & jam, dan jadwal piket. Collector membaca saklar yang sama (notify.Feature).
  */
 class Fitur
 {
@@ -14,6 +14,10 @@ class Fitur
         'ack' => ['ACK problem', 'Tombol ACK di Problem dan Telegram, status belum ACK, dan eskalasi berhenti saat di-ACK.'],
         'dampak' => ['Dampak', 'Menu Dampak, simulasi bila perangkat mati, dan baris dampak di problem dan notifikasi.'],
         'runbook' => ['Runbook', 'Menu Runbook, langkah penanganan di halaman perangkat, problem, dan notifikasi.'],
+        'vlan' => ['VLAN & STP', 'Menu VLAN & STP: VLAN per switch, port akses, root bridge, port terblokir.'],
+        'flow' => ['Flow trafik', 'Menu Flow trafik dari NetFlow/sFlow/IPFIX (biasanya hanya MikroTik yang mengirim).'],
+        'versi' => ['Versi & jam', 'Menu Versi & jam: firmware per model dan jam perangkat yang meleset.'],
+        'piket' => ['Jadwal piket', 'Menu Jadwal piket, widget Piket di Ringkasan, dan pilihan kanal "kirim ke yang sedang piket".'],
     ];
 
     private static array $cache = [];

@@ -19,6 +19,7 @@ class TopologyController extends Controller
     {
         return view('topology.index', [
             'sites' => Site::orderBy('code')->get(),
+            'hiddenCount' => count((array) Setting::get('topology.hidden', [])),
             'devices' => Device::where('enabled', true)->orderBy('name')->get(['id', 'name', 'host']),
             'links' => DB::table('device_links as l')->join('devices as a', 'a.id', '=', 'l.a_device_id')->join('devices as b', 'b.id', '=', 'l.b_device_id')
                 ->leftJoin('interfaces as ia', fn ($j) => $j->on('ia.device_id', '=', 'l.a_device_id')->on('ia.if_index', '=', 'l.a_if_index'))
@@ -29,7 +30,7 @@ class TopologyController extends Controller
 
     public function data(Request $request, Topology $topology): JsonResponse
     {
-        return response()->json($topology->graph($request->integer('site') ?: null));
+        return response()->json($topology->graph($request->integer('site') ?: null, $request->boolean('ext')));
     }
 
     /** Trafik live: counter port saat ini dari collector (browser menghitung laju dari dua pembacaan). */
@@ -92,6 +93,30 @@ class TopologyController extends Controller
         Audit::log('updated', 'Tata letak peta topologi disimpan (' . count($pos) . ' perangkat)');
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Sembunyikan satu tetangga LLDP/CDP yang bukan milik kita (mis. perangkat pihak lain) dari peta. */
+    public function hideNeighbor(Request $request): JsonResponse
+    {
+        $d = $request->validate(['label' => ['required', 'string', 'max:255']]);
+        $list = (array) Setting::get('topology.hidden', []);
+        if (! in_array(strtolower($d['label']), array_map('strtolower', $list), true)) {
+            $list[] = $d['label'];
+            Setting::put('topology.hidden', array_values($list));
+            Audit::log('updated', "Tetangga {$d['label']} disembunyikan dari topologi");
+        }
+
+        return response()->json(['ok' => true, 'hidden' => count($list)]);
+    }
+
+    /** Tampilkan lagi semua tetangga yang disembunyikan. */
+    public function unhideNeighbors()
+    {
+        $n = count((array) Setting::get('topology.hidden', []));
+        Setting::put('topology.hidden', []);
+        Audit::log('updated', "{$n} tetangga topologi ditampilkan lagi");
+
+        return back()->with('ok', "{$n} tetangga yang disembunyikan ditampilkan lagi.");
     }
 
     /** Tombol "Sinkron LLDP sekarang": baca ulang tetangga LLDP/CDP semua perangkat SNMP tanpa menunggu jadwal. */

@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"github.com/jackc/pgx/v5/pgconn"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -426,13 +425,7 @@ func (s Store) SaveIPs(ctx context.Context, deviceID int64, ips []IPRow) error {
 			deviceID, ip.IP, ip.IfIndex, ip.Prefix); err != nil {
 			return err
 		}
-		// Subnet otomatis: /8–/30, bukan loopback / link-local
-		if ip.Prefix >= 8 && ip.Prefix <= 30 && !strings.HasPrefix(ip.IP, "127.") && !strings.HasPrefix(ip.IP, "169.254.") {
-			if _, err := tx.Exec(ctx, `INSERT INTO subnets (cidr, source) VALUES (network(($1 || '/' || $2)::inet)::cidr, 'auto') ON CONFLICT (cidr) DO NOTHING`,
-				ip.IP, strconv.Itoa(ip.Prefix)); err != nil {
-				return err
-			}
-		}
+		// Subnet tidak dibuat otomatis dari IP interface (link PTP /30 memenuhi daftar); engineer menambah subnet sendiri di IPAM.
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM device_ips WHERE device_id = $1 AND NOT (host(ip) = ANY($2))`, deviceID, keep); err != nil {
 		return err

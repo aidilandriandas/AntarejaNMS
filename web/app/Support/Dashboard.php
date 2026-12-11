@@ -29,14 +29,26 @@ class Dashboard
         ['k' => 'slow', 'w' => 'half'], ['k' => 'sensors', 'w' => 'half'], ['k' => 'oncall', 'w' => 'half'], ['k' => 'sites', 'w' => 'full'],
     ];
 
+    /** Widget yang tersedia (widget fitur yang dimatikan disembunyikan). */
+    public static function widgets(): array
+    {
+        $w = self::WIDGETS;
+        if (! Fitur::on('piket')) {
+            unset($w['oncall']);
+        }
+
+        return $w;
+    }
+
     /** Bersihkan susunan tersimpan: kunci dikenal, tanpa duplikat, ukuran valid. */
     public static function normalize(?array $layout): array
     {
         $out = [];
         $seen = [];
+        $avail = self::widgets();
         foreach ($layout ?? self::DEFAULT as $w) {
             $k = $w['k'] ?? null;
-            if (! is_string($k) || ! isset(self::WIDGETS[$k]) || isset($seen[$k])) {
+            if (! is_string($k) || ! isset($avail[$k]) || isset($seen[$k])) {
                 continue;
             }
             $seen[$k] = true;

@@ -21,7 +21,7 @@
 <div class="grid g-main">
     <section class="card"><div class="hd"><h2>Subnet</h2></div><div class="bd flush">
         @if(empty($subnets))
-            <div class="empty">Belum ada subnet. Subnet muncul otomatis dari IP interface perangkat ber-SNMP, atau tambahkan manual.</div>
+            <div class="empty">Belum ada subnet. Tambahkan subnet yang ingin dipantau pemakaiannya, mis. subnet kantor, CCTV, atau Wi-Fi. Subnet tidak dibuat otomatis dari port perangkat.</div>
         @else
         <div class="table-wrap"><table class="t">
             <thead><tr><th>Subnet</th><th>Site</th><th class="num">VLAN</th><th>Pemakaian</th><th class="num">Terpakai</th></tr></thead>

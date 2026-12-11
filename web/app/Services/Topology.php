@@ -13,8 +13,10 @@ use Illuminate\Support\Facades\DB;
  */
 class Topology
 {
-    public function graph(?int $siteId = null): array
+    public function graph(?int $siteId = null, bool $external = false): array
     {
+        // Tetangga luar yang disembunyikan engineer (label huruf kecil), mis. perangkat milik pihak lain
+        $hidden = array_flip(array_map('strtolower', (array) Setting::get('topology.hidden', [])));
         $devices = Device::query()->where('enabled', true)->with('site:id,code')
             ->when($siteId, fn ($q) => $q->where('site_id', $siteId))
             ->get(['id', 'name', 'host', 'site_id', 'category', 'status', 'parent_id', 'last_rtt_ms', 'snmp_enabled', 'status_reason', 'sys_name']);
@@ -181,11 +183,16 @@ class Topology
         }
         unset($e);
 
-        // Tetangga yang belum terdaftar → node abu-abu
+        // Tetangga yang belum terdaftar → node abu-abu (hanya bila diminta dan tidak disembunyikan)
         $nodeIds = array_flip(array_map(fn ($n) => (string) $n['id'], $nodes));
+        $extCount = [];
         foreach ($unknown as $n) {
             $label = $n->remote_name ?: $n->remote_ip;
-            if (! $label) {
+            if (! $label || isset($hidden[strtolower($label)])) {
+                continue;
+            }
+            $extCount[strtolower($label)] = true;
+            if (! $external) {
                 continue;
             }
             $nid = 'x:' . strtolower($label);
@@ -207,7 +214,8 @@ class Topology
                 'devices' => $devices->count(),
                 'links' => collect($edges)->where('logical', false)->where('external', '!=', true)->count(),
                 'down' => $devices->where('status', 'down')->count(),
-                'unknown_neighbors' => collect($nodes)->where('state', 'external')->count(),
+                'unknown_neighbors' => count($extCount),
+                'hidden_neighbors' => count($hidden),
             ],
         ];
     }
