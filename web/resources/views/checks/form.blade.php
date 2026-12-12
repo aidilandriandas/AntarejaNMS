@@ -9,13 +9,9 @@
 <form method="post" action="{{ $editing ? route('checks.update', $c) : route('checks.store') }}" class="form" style="max-width:760px">@csrf @if($editing) @method('PUT') @endif
     <div class="row">
         <div class="field"><label for="name">Nama</label><input class="input @error('name') is-err @enderror" id="name" name="name" value="{{ old('name', $c->name) }}" maxlength="128" required placeholder="mis. Login FMS Dispatch"><x-field-error name="name"/></div>
-        <div class="field"><label for="device_id">Perangkat atau server</label><select class="input @error('device_id') is-err @enderror" id="device_id" name="device_id" required>
-            <option value="">Pilih perangkat</option>
-            @foreach($devices as $d)<option value="{{ $d->id }}" @selected(old('device_id', $c->device_id) == $d->id)>{{ $d->name }} ({{ $d->host }})</option>@endforeach</select>
-            <div class="hint">Yang menjalankan layanan ini. Problem cek ikut maintenance dan perangkat induknya.</div><x-field-error name="device_id"/></div>
+        <div class="field"><label for="type">Jenis</label><select class="input" id="type" name="type">
+            @foreach(\App\Models\ServiceCheck::TYPES as $k => $v)<option value="{{ $k }}" @selected(old('type', $c->type) === $k)>{{ $v }}</option>@endforeach</select></div>
     </div>
-    <div class="field"><label for="type">Jenis</label><select class="input" id="type" name="type">
-        @foreach(\App\Models\ServiceCheck::TYPES as $k => $v)<option value="{{ $k }}" @selected(old('type', $c->type) === $k)>{{ $v }}</option>@endforeach</select></div>
 
     <div class="stack-sm" data-show-if="type=http">
         <div class="field"><label for="url">Alamat</label><input class="input mono @error('url') is-err @enderror" id="url" name="url" value="{{ old('url', $c->url) }}" maxlength="500" placeholder="https://fms.tambang.local/login"><x-field-error name="url"/></div>
@@ -29,7 +25,11 @@
             <div class="field"><label for="cert_warn_days">Peringatkan sertifikat habis (hari sebelumnya)</label><input class="input" type="number" id="cert_warn_days" name="cert_warn_days" min="1" max="365" value="{{ old('cert_warn_days', $c->cert_warn_days) }}" placeholder="kosong = tidak"></div>
         </div>
     </div>
-    <div class="field" data-show-if="type=tcp,dns"><label for="port">Port</label><input class="input @error('port') is-err @enderror" type="number" id="port" name="port" min="1" max="65535" value="{{ old('port', $c->port) }}" placeholder="TCP: mis. 3306, 1433, 22. DNS: kosong = 53"><x-field-error name="port"/></div>
+    <div class="row" data-show-if="type=tcp,dns">
+    <div class="field"><label for="host">Server</label><input class="input mono @error('host') is-err @enderror" id="host" name="host" value="{{ old('host', $c->host ?: ($c->type !== 'http' ? $c->device?->host : null)) }}" maxlength="255" placeholder="IP atau nama host, mis. 10.17.0.20">
+        <div class="hint">DNS: server DNS yang ditanya.</div><x-field-error name="host"/></div>
+    <div class="field"><label for="port">Port</label><input class="input @error('port') is-err @enderror" type="number" id="port" name="port" min="1" max="65535" value="{{ old('port', $c->port) }}" placeholder="TCP: mis. 3306, 1433, 22. DNS: kosong = 53"><x-field-error name="port"/></div>
+    </div>
     <div class="row" data-show-if="type=dns">
         <div class="field"><label for="query">Nama yang ditanyakan</label><input class="input mono @error('query') is-err @enderror" id="query" name="query" value="{{ old('query', $c->query) }}" maxlength="255" placeholder="fms.tambang.local"><x-field-error name="query"/></div>
         <div class="field"><label for="expect_answer">IP yang diharapkan <span class="muted">(opsional)</span></label><input class="input mono @error('expect_answer') is-err @enderror" id="expect_answer" name="expect_answer" value="{{ old('expect_answer', $c->expect_answer) }}" placeholder="10.1.0.20"><x-field-error name="expect_answer"/></div>

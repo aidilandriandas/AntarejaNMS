@@ -87,3 +87,31 @@ func TestRunnerSimpanDanKejadian(t *testing.T) {
 		t.Fatalf("pulih: %s, kejadian %d", s, n)
 	}
 }
+
+// Kolom host pada cek mengalahkan host perangkat (cek TCP/DNS tanpa pilih perangkat).
+func TestRunnerPakaiHostCek(t *testing.T) {
+	db := dbtest.Open(t)
+	ctx := context.Background()
+	ln, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer ln.Close()
+	go func() {
+		for {
+			c, err := ln.Accept()
+			if err != nil {
+				return
+			}
+			c.Close()
+		}
+	}()
+	dev := dbtest.ID(t, db, `INSERT INTO devices (name, host) VALUES ('lain', 'host-tidak-ada.invalid') RETURNING id`)
+	id := dbtest.ID(t, db, `INSERT INTO service_checks (name, device_id, type, host, port, timeout_s) VALUES ('db', $1, 'tcp', '127.0.0.1', $2, 2) RETURNING id`,
+		dev, ln.Addr().(*net.TCPAddr).Port)
+	r := &Runner{DB: db, Log: slog.New(slog.NewTextHandler(io.Discard, nil))}
+	res, err := r.RunOne(ctx, id)
+	if err != nil || !res.OK {
+		t.Fatalf("%+v %v", res, err)
+	}
+}

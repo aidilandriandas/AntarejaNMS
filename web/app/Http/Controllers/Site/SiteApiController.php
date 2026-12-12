@@ -48,7 +48,7 @@ class SiteApiController extends Controller
         $checks = \App\Models\ServiceCheck::with('device:id,host')->where('enabled', true)
             ->whereHas('device', fn ($q) => $q->where('collector_id', $c->id)->where('enabled', true))->get()
             ->map(fn ($k) => array_filter([
-                'id' => $k->id, 'type' => $k->type, 'host' => $k->device->host, 'url' => $k->url, 'port' => $k->port, 'query' => $k->query,
+                'id' => $k->id, 'type' => $k->type, 'host' => $k->targetHost(), 'url' => $k->url, 'port' => $k->port, 'query' => $k->query,
                 'expect_status' => $k->expect_status, 'expect_text' => $k->expect_text, 'expect_answer' => $k->expect_answer,
                 'verify_tls' => (bool) $k->verify_tls, 'timeout_s' => $k->timeout_s, 'interval_s' => $k->interval_s,
             ], fn ($v) => $v !== null))->values();

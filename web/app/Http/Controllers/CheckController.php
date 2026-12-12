@@ -22,7 +22,7 @@ class CheckController extends Controller
         if ($term = trim((string) $request->query('q'))) {
             $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
             $q->where(fn ($w) => $w->where('name', 'ilike', $like)->orWhere('url', 'ilike', $like)
-                ->orWhereHas('device', fn ($d) => $d->where('name', 'ilike', $like)->orWhere('host', 'ilike', $like)));
+                ->orWhere('host', 'ilike', $like)->orWhereHas('device', fn ($d) => $d->where('name', 'ilike', $like)->orWhere('host', 'ilike', $like)));
         }
         $checks = $q->get();
         $sel = $checks->firstWhere('id', $request->integer('cek')) ?? $checks->first();
@@ -56,7 +56,7 @@ class CheckController extends Controller
     public function create(Request $request)
     {
         return $this->form(new ServiceCheck(['type' => 'http', 'interval_s' => 60, 'timeout_s' => 10, 'severity' => 'high', 'verify_tls' => true,
-            'enabled' => true, 'cert_warn_days' => 14, 'device_id' => $request->integer('device') ?: null]));
+            'enabled' => true, 'cert_warn_days' => 14, 'host' => Device::find($request->integer('device'))?->host]));
     }
 
     public function edit(ServiceCheck $check)
@@ -66,14 +66,15 @@ class CheckController extends Controller
 
     private function form(ServiceCheck $c)
     {
-        return view('checks.form', ['c' => $c, 'devices' => Device::orderBy('name')->get(['id', 'name', 'host'])]);
+        return view('checks.form', ['c' => $c]);
     }
 
     public function store(Request $request)
     {
         $c = new ServiceCheck($this->validated($request));
+        $c->device_id = $this->deviceFor($c);
         $c->save();
-        Audit::log('created', "Cek layanan {$c->name} ({$c->typeLabel()}) dibuat untuk {$c->device->name}", $c);
+        Audit::log('created', "Cek layanan {$c->name} ({$c->typeLabel()}) dibuat untuk {$c->target()}", $c);
 
         return redirect()->route('checks.index', ['cek' => $c->id])->with('ok', "Cek {$c->name} dibuat. Hasil pertama muncul dalam 15 detik, atau klik Uji sekarang.");
     }
@@ -81,8 +82,11 @@ class CheckController extends Controller
     public function update(Request $request, ServiceCheck $check)
     {
         $check->fill($this->validated($request));
+        if (! $check->template_check_id) {
+            $check->device_id = $this->deviceFor($check);
+        }
         $changes = Audit::diff($check);
-        if ($check->isDirty(['type', 'url', 'port', 'query', 'device_id'])) {
+        if ($check->isDirty(['type', 'host', 'url', 'port', 'query', 'device_id'])) {
             $check->forceFill(['status' => 'unknown', 'fail_streak' => 0, 'cert_expires_at' => null, 'last_at' => null]);
         }
         $check->save();
@@ -111,13 +115,30 @@ class CheckController extends Controller
         return back()->with($r['ok'] ? 'ok' : 'error', $r['ok'] ? "Cek {$check->name} berhasil, {$ms} ms." : "Cek {$check->name} gagal: {$r['error']}");
     }
 
+    /**
+     * Perangkat untuk cek ini dicari dari alamat yang dicek. Bila alamat itu belum terdaftar, ANTAREJA menambahkannya
+     * sebagai perangkat baru (ping saja, tanpa SNMP) supaya problem, maintenance, dan notifikasi cek tetap punya induk.
+     */
+    private function deviceFor(ServiceCheck $c): int
+    {
+        $host = $c->targetHost();
+        $dev = Device::withoutGlobalScopes()->whereRaw('lower(host) = ?', [$host])->orderBy('id')->first();
+        if (! $dev) {
+            $dev = new Device(['name' => $host, 'host' => $host, 'category' => 'server', 'enabled' => true, 'ping_enabled' => true, 'snmp_enabled' => false]);
+            $dev->save();
+            Audit::log('created', "Perangkat {$host} ditambahkan otomatis untuk cek layanan {$c->name}", $dev);
+        }
+
+        return $dev->id;
+    }
+
     private function validated(Request $r): array
     {
         $d = $r->validate([
             'name' => ['required', 'string', 'max:128'],
-            'device_id' => ['required', 'integer', 'exists:devices,id'],
             'type' => ['required', Rule::in(array_keys(ServiceCheck::TYPES))],
             'url' => ['nullable', 'required_if:type,http', 'string', 'max:500', 'regex:#^https?://[^\s]+$#i'],
+            'host' => ['nullable', 'required_if:type,tcp,dns', 'string', 'max:255', 'regex:/^[A-Za-z0-9._:-]+$/'],
             'port' => ['nullable', 'required_if:type,tcp', 'integer', 'between:1,65535'],
             'query' => ['nullable', 'required_if:type,dns', 'string', 'max:255', 'regex:/^[A-Za-z0-9._-]+$/'],
             'expect_status' => ['nullable', 'string', 'max:32', 'regex:/^\s*\d{3}(\s*-\s*\d{3})?(\s*,\s*\d{3}(\s*-\s*\d{3})?)*\s*$/'],
@@ -131,6 +152,8 @@ class CheckController extends Controller
         ], [
             'url.regex' => 'Isi alamat lengkap yang diawali http:// atau https://.',
             'url.required_if' => 'Isi alamat yang dicek.',
+            'host.required_if' => 'Isi IP atau nama host server.',
+            'host.regex' => 'Isi IP atau nama host saja, mis. 10.17.0.20 atau db.tambang.local.',
             'port.required_if' => 'Isi port TCP.',
             'query.required_if' => 'Isi nama yang ditanyakan ke server DNS.',
             'query.regex' => 'Isi nama domain saja, mis. fms.tambang.local.',
@@ -139,11 +162,17 @@ class CheckController extends Controller
         $d['verify_tls'] = $r->boolean('verify_tls');
         $d['enabled'] = $r->boolean('enabled');
         // hanya kolom milik jenis cek ini yang disimpan
-        $keep = ['http' => ['url', 'expect_status', 'expect_text', 'cert_warn_days'], 'tcp' => ['port'], 'dns' => ['query', 'expect_answer', 'port']][$d['type']];
-        foreach (['url', 'port', 'query', 'expect_status', 'expect_text', 'expect_answer', 'cert_warn_days'] as $k) {
+        $keep = ['http' => ['url', 'expect_status', 'expect_text', 'cert_warn_days'], 'tcp' => ['host', 'port'], 'dns' => ['host', 'query', 'expect_answer', 'port']][$d['type']];
+        foreach (['host', 'url', 'port', 'query', 'expect_status', 'expect_text', 'expect_answer', 'cert_warn_days'] as $k) {
             if (! in_array($k, $keep, true)) {
                 $d[$k] = null;
             }
+        }
+        if (isset($d['host'])) {
+            $d['host'] = strtolower(trim($d['host']));
+        }
+        if ($d['type'] === 'http' && ! parse_url($d['url'], PHP_URL_HOST)) {
+            throw ValidationException::withMessages(['url' => 'Alamat ini tidak punya nama host atau IP.']);
         }
         if ($d['type'] === 'dns' && empty($d['port'])) {
             $d['port'] = null;

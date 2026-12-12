@@ -13,7 +13,7 @@ class ServiceCheck extends Model
 
     public const STATES = ['up' => ['Normal', 'ok'], 'slow' => ['Lambat', 'warn'], 'down' => ['Gagal', 'crit'], 'unknown' => ['Menunggu', '']];
 
-    protected $fillable = ['name', 'device_id', 'type', 'url', 'port', 'query', 'expect_status', 'expect_text', 'expect_answer', 'verify_tls',
+    protected $fillable = ['name', 'device_id', 'type', 'host', 'url', 'port', 'query', 'expect_status', 'expect_text', 'expect_answer', 'verify_tls',
         'interval_s', 'timeout_s', 'slow_ms', 'cert_warn_days', 'severity', 'enabled'];
 
     protected function casts(): array
@@ -37,10 +37,20 @@ class ServiceCheck extends Model
     {
         return match ($this->type) {
             'http' => (string) $this->url,
-            'tcp' => ($this->device?->host ?? '') . ' port ' . $this->port,
-            'dns' => $this->query . ' ke ' . ($this->device?->host ?? '') . ($this->port ? ':' . $this->port : ''),
+            'tcp' => $this->targetHost() . ' port ' . $this->port,
+            'dns' => $this->query . ' ke ' . $this->targetHost() . ($this->port ? ':' . $this->port : ''),
             default => '',
         };
+    }
+
+    /** Host yang dicek: dari URL (HTTP), kolom host (TCP/DNS), atau host perangkat untuk cek dari templat. */
+    public function targetHost(): string
+    {
+        if ($this->type === 'http') {
+            return strtolower((string) parse_url((string) $this->url, PHP_URL_HOST));
+        }
+
+        return strtolower((string) ($this->host ?: $this->device?->host));
     }
 
     public function certDaysLeft(): ?int

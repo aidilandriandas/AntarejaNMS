@@ -36,12 +36,14 @@ class CheckTest extends TestCase
     {
         $dev = $this->dev();
         $eng = $this->user('engineer');
-        $base = ['device_id' => $dev, 'interval_s' => 60, 'timeout_s' => 5, 'severity' => 'average', 'enabled' => '1'];
+        $base = ['host' => '10.80.0.5', 'interval_s' => 60, 'timeout_s' => 5, 'severity' => 'average', 'enabled' => '1'];
         $this->actingAs($eng)->post('/cek-layanan', $base + ['name' => 'DB', 'type' => 'tcp'])->assertSessionHasErrors('port');
+        $this->actingAs($eng)->post('/cek-layanan', ['host' => ''] + $base + ['name' => 'DB', 'type' => 'tcp', 'port' => 3306])->assertSessionHasErrors('host');
         $this->actingAs($eng)->post('/cek-layanan', $base + ['name' => 'DB', 'type' => 'tcp', 'port' => 3306])->assertRedirect();
         $this->actingAs($eng)->post('/cek-layanan', $base + ['name' => 'DNS', 'type' => 'dns', 'query' => 'fms tambang'])->assertSessionHasErrors('query');
         $this->actingAs($eng)->post('/cek-layanan', $base + ['name' => 'DNS', 'type' => 'dns', 'query' => 'fms.tambang.local', 'expect_answer' => '10.80.0.5'])->assertRedirect();
         $this->assertSame('10.80.0.5 port 3306', ServiceCheck::firstWhere('name', 'DB')->target());
+        $this->assertSame($dev, ServiceCheck::firstWhere('name', 'DB')->device_id, 'perangkat dicari dari host');
         $this->flushSession();
         $viewer = $this->user('viewer');
         $this->actingAs($viewer)->get('/cek-layanan')->assertOk()->assertSee('fms.tambang.local')->assertDontSee('Tambah cek');
@@ -61,6 +63,23 @@ class CheckTest extends TestCase
             }
         });
         $this->actingAs($this->user('engineer'))->post("/cek-layanan/{$id}/uji")->assertSessionHas('error', 'Cek Web gagal: kode HTTP 503 (diharapkan 200-399)');
+    }
+
+    public function test_perangkat_otomatis_dari_alamat(): void
+    {
+        $dev = $this->dev();
+        $eng = $this->user('engineer');
+        $base = ['type' => 'http', 'interval_s' => 60, 'timeout_s' => 10, 'severity' => 'average', 'enabled' => '1'];
+        $this->actingAs($eng)->post('/cek-layanan', $base + ['name' => 'FMS', 'url' => 'https://10.80.0.5/login'])->assertRedirect();
+        $this->assertSame($dev, ServiceCheck::firstWhere('name', 'FMS')->device_id);
+        // alamat belum terdaftar: perangkat baru dibuat, ping saja
+        $this->actingAs($eng)->post('/cek-layanan', $base + ['name' => 'UNIFI', 'url' => 'https://10.17.0.20:8443/'])->assertRedirect();
+        $c = ServiceCheck::firstWhere('name', 'UNIFI');
+        $this->assertSame(['10.17.0.20', '10.17.0.20', false], [$c->device->name, $c->device->host, (bool) $c->device->snmp_enabled]);
+        // ubah alamat: pindah ke perangkat yang cocok, tidak membuat perangkat dobel
+        $this->actingAs($eng)->put("/cek-layanan/{$c->id}", $base + ['name' => 'UNIFI', 'url' => 'https://10.80.0.5:8443/'])->assertRedirect();
+        $this->assertSame($dev, $c->fresh()->device_id);
+        $this->actingAs($eng)->get('/cek-layanan/tambah')->assertOk()->assertDontSee('Perangkat atau server');
     }
 
     public function test_tampilan_detail_dan_petunjuk_https(): void

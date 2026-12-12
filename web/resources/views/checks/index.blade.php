@@ -50,8 +50,7 @@
             <div>
                 <h2>{{ $sel->name }} @if(! $sel->enabled)<span class="badge">nonaktif</span>@else<span class="badge {{ $tone }}">{{ $lbl }}</span>@endif</h2>
                 <p><span class="badge plain">{{ $sel->typeLabel() }}</span>
-                    @if($sel->type === 'http' && $sel->url)<a class="mono" href="{{ $sel->url }}" target="_blank" rel="noopener noreferrer">{{ $sel->url }}</a>@else<span class="mono">{{ $sel->target() }}</span>@endif
-                    <span class="muted">di <a href="{{ route('devices.show', $sel->device) }}">{{ $sel->device->name }}</a>{{ $sel->device->site ? ', ' . $sel->device->site->code : '' }}</span></p>
+                    @if($sel->type === 'http' && $sel->url)<a class="mono" href="{{ $sel->url }}" target="_blank" rel="noopener noreferrer">{{ $sel->url }}</a>@else<span class="mono">{{ $sel->target() }}</span>@endif</p>
             </div>
             @can('manage-devices')
             <div class="row-actions">
@@ -83,7 +82,7 @@
             <div><span class="lbl">Uptime</span><b class="txt-{{ $upTone($detail['up30']) }}">{{ $pctTxt($detail['up30']) }}</b><small>30 hari</small></div>
             <div><span class="lbl">Sertifikat</span>
                 @if($sel->cert_expires_at)@php($left = $sel->certDaysLeft())<b class="{{ $left < ($sel->cert_warn_days ?? 14) ? 'txt-warn' : '' }}">{{ $left < 0 ? 'habis' : $left . ' hari' }}</b><small>sampai {{ $sel->cert_expires_at->format('d/m/Y') }}</small>
-                @else<b class="muted">tidak ada</b><small>{{ $sel->type === 'http' ? 'bukan HTTPS' : 'bukan HTTP' }}</small>@endif</div>
+                @else<b class="muted">tidak ada</b><small>{{ $sel->type !== 'http' ? 'bukan HTTP' : (str_starts_with(strtolower((string) $sel->url), 'https://') ? ($sel->verify_tls ? 'belum terbaca' : 'tidak diperiksa') : 'bukan HTTPS') }}</small>@endif</div>
         </div>
 
         <div class="card mon-card">

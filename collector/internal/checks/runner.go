@@ -36,7 +36,7 @@ type row struct {
 	SlowMS       *int
 }
 
-const selectCols = `c.id, c.type, d.host, COALESCE(c.url, ''), COALESCE(c.port, 0), COALESCE(c.query, ''), COALESCE(c.expect_status, ''),
+const selectCols = `c.id, c.type, COALESCE(NULLIF(c.host, ''), d.host), COALESCE(c.url, ''), COALESCE(c.port, 0), COALESCE(c.query, ''), COALESCE(c.expect_status, ''),
 	COALESCE(c.expect_text, ''), COALESCE(c.expect_answer, ''), c.verify_tls, c.timeout_s, c.name, d.name, d.id, c.status, c.fail_streak, c.slow_ms`
 
 func scan(r interface{ Scan(...any) error }) (row, error) {

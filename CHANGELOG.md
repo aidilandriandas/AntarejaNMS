@@ -5,6 +5,10 @@
 Pembaruan dari 0.4.0: ganti image lalu jalankan ulang; migrasi 0030 sampai 0032 otomatis. Tidak ada port baru di
 server pusat. Collector site memakai image collector yang sama (lihat `deploy/site`).
 
+- **Cek layanan tanpa pilih perangkat**: kolom *Perangkat atau server* dihapus dari form. Cek TCP dan DNS punya
+  kolom *Server* sendiri. Perangkat dicari otomatis dari alamat yang dicek; bila belum terdaftar, ANTAREJA
+  menambahkannya sebagai perangkat ping saja. Migrasi 0059 mengisi kolom server cek lama dan memindahkan cek HTTP
+  ke perangkat yang host-nya sama dengan alamat URL.
 - **Cek layanan, tampilan baru**: daftar cek di kiri dengan persen uptime 24 jam dan bar detak 30 cek terakhir,
   detail cek terpilih di kanan: bar detak 90 cek, respons terakhir, rata-rata respons, uptime 24 jam dan 30 hari,
   sisa umur sertifikat, grafik waktu respons 24 jam dengan garis ambang lambat, dan riwayat perubahan status. Bisa
