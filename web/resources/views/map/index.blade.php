@@ -24,9 +24,7 @@
             <span><i class="dot up"></i>Normal</span><span><i class="dot problem"></i>Ada problem</span><span><i class="dot down"></i>Ada yang down</span>
             <span><i class="dot maintenance"></i>Maintenance</span><span><i class="dot idle"></i>Tanpa perangkat</span>
         </div>
-        @if($sites->whereNotNull('lat')->isEmpty())
-        <div class="map-empty">{{ $plan ? 'Belum ada site di denah ini.' : 'Belum ada site berkoordinat.' }} @can('manage-devices')Tekan <b>Atur posisi</b>, pilih site, lalu klik lokasinya di peta.@else Minta engineer mengisi posisi site.@endcan</div>
-        @endif
+        <div class="map-empty" @unless($sites->whereNotNull('lat')->isEmpty() && $devices->whereNotNull('lat')->isEmpty()) hidden @endunless>{{ $plan ? 'Belum ada site atau perangkat di denah ini.' : 'Belum ada site atau perangkat berkoordinat.' }} @can('manage-devices')Tekan <b>Atur posisi</b>, pilih site atau perangkat, lalu klik lokasinya di peta.@else Minta engineer mengisi posisi site.@endcan</div>
     </section>
 
     @can('manage-devices')

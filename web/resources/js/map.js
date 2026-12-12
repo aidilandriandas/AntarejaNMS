@@ -141,6 +141,8 @@ export function createMap(el, { csrf, onSelect }) {
             if (l.util != null && !l.down) line.bindTooltip(`Pemakaian ${Math.round(l.util)}%`, { sticky: true });
         });
         allPts = pts;
+        const empty = document.querySelector('.map-empty');
+        if (empty) empty.hidden = pts.length > 0;
         renderJump(j.sites);
         if (!fitted && pts.length && !plan) {
             fitted = true;
