@@ -205,6 +205,7 @@ Route::middleware('auth')->group(function () {
         Route::put('ipam/subnet/{subnet}', [IpamController::class, 'update'])->name('ipam.update')->whereNumber('subnet');
         Route::delete('ipam/subnet/{subnet}', [IpamController::class, 'destroy'])->name('ipam.destroy')->whereNumber('subnet');
         Route::post('ipam/subnet/{subnet}/range', [\App\Http\Controllers\IpamRecordController::class, 'storeRange'])->name('ipam.ranges.store')->whereNumber('subnet');
+        Route::put('ipam/range/{range}', [\App\Http\Controllers\IpamRecordController::class, 'updateRange'])->name('ipam.ranges.update')->whereNumber('range');
         Route::delete('ipam/range/{range}', [\App\Http\Controllers\IpamRecordController::class, 'destroyRange'])->name('ipam.ranges.destroy')->whereNumber('range');
         Route::post('ipam/catatan', [\App\Http\Controllers\IpamRecordController::class, 'store'])->name('ipam.records.store');
         Route::delete('ipam/catatan/{record}', [\App\Http\Controllers\IpamRecordController::class, 'destroy'])->name('ipam.records.destroy')->whereNumber('record');

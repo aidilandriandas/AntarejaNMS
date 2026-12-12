@@ -40,7 +40,7 @@
                         <small>{{ $r['kind'] ? ($kinds[$r['kind']] ?? $r['kind']) : '' }}{{ $rec?->model ? ', ' . $rec->model : '' }}{{ $rec?->location ? ', ' . $rec->location : '' }}@if($r['device'])@if($r['kind'] || $rec?->model || $rec?->location), @endif<a href="{{ route('devices.show', $r['device']->id) }}">dipantau</a>@elseif($r['iface'])@if($r['kind']), @endif interface {{ $r['iface']->name }}@endif</small></td>
                     <td class="mono nowrap" style="font-size:12.5px">{{ $r['mac'] ?? $r['arp_mac'] ?? '' }}@if($r['state'] === 'mac')<div class="txt-crit">terlihat {{ $r['arp_mac'] }}</div>@endif</td>
                     <td>@if($r['subnet'])<a class="mono" href="{{ route('ipam.show', $r['subnet']->id) }}">{{ $r['subnet']->cidr }}</a>@else<span class="muted">di luar subnet</span>@endif
-                        <small>{{ $r['subnet']?->vlan ? 'VLAN ' . $r['subnet']->vlan : '' }}{{ $r['subnet']?->vlan && $r['purpose'] ? ', ' : '' }}{{ $r['purpose'] }}</small></td>
+                        <small>{{ $r['purpose'] }}</small></td>
                     <td><span class="badge plain {{ $tone[$r['state']] }}">{{ $states[$r['state']] }}</span></td>
                     <td class="nowrap">{{ $r['seen'] ? \Illuminate\Support\Carbon::parse($r['seen'])->diffForHumans() : 'tidak terlihat' }}</td>
                     @can('manage-devices')<td class="right nowrap">

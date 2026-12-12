@@ -28,7 +28,7 @@ class IpamController extends Controller
                 (SELECT string_agg(r.purpose, ', ' ORDER BY r.start_ip) FROM ip_ranges r WHERE r.subnet_id = s.id) AS purposes
             FROM subnets s LEFT JOIN sites st ON st.id = s.site_id
             WHERE family(s.cidr) = 4
-            ORDER BY s.vlan NULLS FIRST, s.cidr
+            ORDER BY s.cidr
         SQL);
 
         return view('ipam.index', [
@@ -52,7 +52,7 @@ class IpamController extends Controller
         ]);
     }
 
-    public function show(int $subnet)
+    public function show(Request $request, int $subnet)
     {
         $s = DB::selectOne('SELECT s.*, s.cidr::text AS cidr_text, host(s.gateway) AS gateway_text, masklen(s.cidr) AS bits, host(network(s.cidr)) AS net, st.code AS site
             FROM subnets s LEFT JOIN sites st ON st.id = s.site_id WHERE s.id = ?', [$subnet]);
@@ -152,6 +152,7 @@ class IpamController extends Controller
         $conflictIps = Problem::open()->where('kind', 'ip_conflict')->pluck('sensor_key')->map(fn ($k) => substr($k, 3))->flip();
 
         return view('ipam.show', ['s' => $s, 'ips' => collect($ips)->values(), 'grid' => $grid, 'free' => $free, 'big' => $big, 'conflictIps' => $conflictIps, 'ranges' => $ranges,
+            'edit' => $ranges->firstWhere('id', (int) $request->query('range')),
             'sites' => Site::orderBy('code')->get()]);
     }
 
@@ -216,8 +217,7 @@ class IpamController extends Controller
         abort_unless($cidr, 404);
         $d = $request->validate([
             'name' => ['nullable', 'string', 'max:128'], 'site_id' => ['nullable', 'integer', 'exists:sites,id'],
-            'vlan' => ['nullable', 'integer', 'between:1,4094'], 'note' => ['nullable', 'string', 'max:1000'],
-            'gateway' => ['nullable', 'ip'], 'vlan_name' => ['nullable', 'string', 'max:64'],
+            'note' => ['nullable', 'string', 'max:1000'], 'gateway' => ['nullable', 'ip'],
         ]);
         $this->checkGateway($d, $cidr);
         DB::table('subnets')->where('id', $subnet)->update($d + ['updated_at' => now()]);
@@ -241,8 +241,7 @@ class IpamController extends Controller
         $d = $r->validate([
             'cidr' => ['required', 'string', 'max:43', 'regex:/^\d{1,3}(\.\d{1,3}){3}\/([8-9]|[12]\d|3[0-2])$/'],
             'name' => ['nullable', 'string', 'max:128'], 'site_id' => ['nullable', 'integer', 'exists:sites,id'],
-            'vlan' => ['nullable', 'integer', 'between:1,4094'], 'note' => ['nullable', 'string', 'max:1000'],
-            'gateway' => ['nullable', 'ip'], 'vlan_name' => ['nullable', 'string', 'max:64'],
+            'note' => ['nullable', 'string', 'max:1000'], 'gateway' => ['nullable', 'ip'],
         ], ['cidr.regex' => 'Format CIDR IPv4, mis. 10.10.5.0/24.']);
         [$ip, $bits] = explode('/', $d['cidr']);
         if (ip2long($ip) === false) {

@@ -31,6 +31,9 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   Peringatan / Tidak memenuhi (ambang per link, bawaan 98% dan 97%), waktu normal dan gangguan, latensi, jitter, loss
   rata-rata, jumlah sampel ping, tren harian, grafik detail dengan pita gangguan, daftar insiden (mulai, pulih, durasi,
   penyebab), tabel per hari, CSV dan cetak. Link diatur engineer (Atur link). Migrasi 0048.
+- **IPAM disederhanakan**: kolom dan isian VLAN tidak ditampilkan lagi (data lama tetap tersimpan). Range peruntukan
+  sekarang bisa diubah dari halaman subnet lewat tombol pensil, dan teks peruntukan di daftar subnet langsung
+  membuka bagian Peruntukan.
 - **IPAM mengikuti mapping IP di Excel** (migrasi 0058): subnet sekarang punya gateway, nama VLAN, dan interface,
   plus range peruntukan di dalamnya (mis. Printer, PC SH, CCTV) lengkap dengan IP kosong berikutnya per range.
   Ada catatan IP per perangkat (nama, jenis, MAC, merk, lokasi, keterangan) dan halaman Daftar IP yang

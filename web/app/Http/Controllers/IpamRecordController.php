@@ -42,11 +42,11 @@ class IpamRecordController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['IP', 'Nama', 'Jenis', 'MAC tercatat', 'MAC terlihat', 'Subnet', 'VLAN', 'Peruntukan', 'Lokasi', 'Model', 'Keterangan', 'Status', 'Terakhir terlihat', 'Dipantau ANTAREJA']);
+            fputcsv($out, ['IP', 'Nama', 'Jenis', 'MAC tercatat', 'MAC terlihat', 'Subnet', 'Peruntukan', 'Lokasi', 'Model', 'Keterangan', 'Status', 'Terakhir terlihat', 'Dipantau ANTAREJA']);
             foreach ($rows as $r) {
                 fputcsv($out, [
                     $r['ip'], $r['name'], $r['kind'] ? (IpamImport::KINDS[$r['kind']] ?? $r['kind']) : '', $r['mac'], $r['arp_mac'],
-                    $r['subnet']?->cidr, $r['subnet']?->vlan, $r['purpose'], $r['record']?->location, $r['record']?->model, $r['record']?->note,
+                    $r['subnet']?->cidr, $r['purpose'], $r['record']?->location, $r['record']?->model, $r['record']?->note,
                     IpamList::STATES[$r['state']], $r['seen'] ? \Illuminate\Support\Carbon::parse($r['seen'])->format('Y-m-d H:i') : '', $r['device'] ? 'ya' : '',
                 ]);
             }
@@ -91,22 +91,42 @@ class IpamRecordController extends Controller
     {
         $s = DB::selectOne('SELECT id, cidr::text AS cidr FROM subnets WHERE id = ?', [$subnet]);
         abort_unless($s, 404);
+        $d = $this->rangeData($request, $s->cidr);
+        DB::table('ip_ranges')->insert($d + ['subnet_id' => $subnet]);
+        Audit::log('created', "Range {$d['start_ip']} sampai {$d['end_ip']} ({$d['purpose']}) di subnet {$s->cidr}");
+
+        return back()->with('ok', "Range {$d['purpose']} ditambahkan.");
+    }
+
+    public function updateRange(Request $request, int $range)
+    {
+        $r = DB::table('ip_ranges')->where('id', $range)->first();
+        abort_unless($r, 404);
+        $cidr = DB::table('subnets')->where('id', $r->subnet_id)->value(DB::raw('cidr::text'));
+        $d = $this->rangeData($request, $cidr);
+        DB::table('ip_ranges')->where('id', $range)->update($d);
+        Audit::log('updated', "Range {$r->purpose} di subnet {$cidr} diubah jadi {$d['start_ip']} sampai {$d['end_ip']} ({$d['purpose']})");
+
+        return redirect()->route('ipam.show', $r->subnet_id)->with('ok', "Range {$d['purpose']} disimpan.");
+    }
+
+    private function rangeData(Request $request, string $cidr): array
+    {
         $d = $request->validate([
             'start_ip' => ['required', 'ip'], 'end_ip' => ['required', 'ip'],
             'purpose' => ['required', 'string', 'max:64'], 'note' => ['nullable', 'string', 'max:255'],
         ], [], ['start_ip' => 'IP awal', 'end_ip' => 'IP akhir', 'purpose' => 'peruntukan']);
         foreach (['start_ip', 'end_ip'] as $k) {
-            if (! IpamImport::ip($d[$k]) || ! IpamImport::inCidr($d[$k], $s->cidr)) {
-                throw ValidationException::withMessages([$k => "Harus di dalam {$s->cidr}."]);
+            if (! IpamImport::ip($d[$k]) || ! IpamImport::inCidr($d[$k], $cidr)) {
+                throw ValidationException::withMessages([$k => "Harus di dalam {$cidr}."]);
             }
         }
         if (ip2long($d['start_ip']) > ip2long($d['end_ip'])) {
             throw ValidationException::withMessages(['end_ip' => 'IP akhir harus sesudah IP awal.']);
         }
-        DB::table('ip_ranges')->insert($d + ['subnet_id' => $subnet]);
-        Audit::log('created', "Range {$d['start_ip']} sampai {$d['end_ip']} ({$d['purpose']}) di subnet {$s->cidr}");
+        $d += ['note' => null];
 
-        return back()->with('ok', "Range {$d['purpose']} ditambahkan.");
+        return $d;
     }
 
     public function destroyRange(int $range)

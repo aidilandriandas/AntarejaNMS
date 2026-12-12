@@ -188,6 +188,10 @@ class IpamExcelTest extends TestCase
         $this->post("/ipam/subnet/{$sid}/range", ['start_ip' => '10.67.2.1', 'end_ip' => '10.67.2.9', 'purpose' => 'x'])->assertSessionHasErrors('start_ip');
         $this->post("/ipam/subnet/{$sid}/range", ['start_ip' => '10.67.1.30', 'end_ip' => '10.67.1.40', 'purpose' => 'CCTV'])->assertSessionHas('ok');
         $rid = DB::table('ip_ranges')->where('purpose', 'CCTV')->value('id');
+        $this->get("/ipam/subnet/{$sid}?range={$rid}")->assertOk()->assertSee('Ubah range CCTV')->assertSee('Ubah range Printer')->assertSee('Simpan range');
+        $this->put("/ipam/range/{$rid}", ['start_ip' => '10.67.1.30', 'end_ip' => '10.67.2.40', 'purpose' => 'CCTV'])->assertSessionHasErrors('end_ip');
+        $this->put("/ipam/range/{$rid}", ['start_ip' => '10.67.1.31', 'end_ip' => '10.67.1.50', 'purpose' => 'CCTV Pit'])->assertRedirect("/ipam/subnet/{$sid}");
+        $this->assertSame(['10.67.1.31', '10.67.1.50', 'CCTV Pit'], array_values((array) DB::table('ip_ranges')->where('id', $rid)->first(['start_ip', 'end_ip', 'purpose'])));
         $this->delete("/ipam/range/{$rid}")->assertSessionHas('ok');
         $this->put("/ipam/subnet/{$sid}", ['gateway' => '10.99.0.1'])->assertSessionHasErrors('gateway');
     }
