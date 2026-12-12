@@ -34,7 +34,8 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
 - **Halaman Grafik trafik** (menu baru): grid grafik trafik semua perangkat SNMP dalam satu layar, 24 per halaman,
   dengan rentang 6 jam sampai 30 hari dan filter site, kategori, dan pencarian. Tiap kartu menjumlahkan port fisik
   saja (ethernet, wifi, radio; bridge, VLAN, dan LAG tidak dihitung dua kali), masuk di atas garis nol dan keluar
-  di bawahnya. Grafik trafik port dan trafik live di halaman perangkat ikut model cermin yang sama.
+  di bawahnya. Grafik riwayat trafik port di halaman perangkat ikut model cermin; trafik live memakai dua garis
+  biasa di atas nol (masuk dan keluar), tanpa isian, dengan skala di kanan.
 - **Grafik perangkat diperbarui**: grafik latensi tidak lagi memakai dua sumbu. RTT dan pita sebaran min sampai maks
   ada di grafik utama, packet loss di strip terpisah di bawahnya. Grafik trafik (riwayat dan live) memakai warna
   biru untuk masuk dan oranye untuk keluar (lolos cek buta warna, terang dan gelap), garis halus tanpa titik, dan

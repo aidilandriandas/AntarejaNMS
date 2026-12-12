@@ -73,7 +73,22 @@ export function initLive() {
     const draw = () => {
         plot?.destroy();
         el.replaceChildren();
-        plot = ck.mirror(el, data[0], data[1], data[2], { uPlot, height: 240, withSec: true, smooth: true });
+        // Garis biasa: masuk dan keluar sama-sama di atas nol, tanpa isian, grid mendatar saja, skala di kanan.
+        const cin = ck.color('series-in'); const cout = ck.color('series-out');
+        plot = new uPlot({
+            ...ck.base(el.clientWidth, 260),
+            padding: [12, 0, 0, 8],
+            scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max((max || 0) * 1.2, 1000)] } },
+            axes: [
+                ck.axis({ values: ck.timeTicks(true), space: 90, grid: { show: false } }),
+                ck.axis({ side: 1, values: (u, vals) => vals.map((x) => (x === 0 ? '' : ck.bps(x))), size: 84, space: 40 }),
+            ],
+            series: [{}, ck.line('Masuk', cin, { width: 2.5 }), ck.line('Keluar', cout, { width: 2.5 })],
+            plugins: [ck.tooltip((u, i) => ({ title: ck.fmtTime(u.data[0][i], true), rows: [
+                { label: 'Masuk', value: ck.bps(u.data[1][i]), color: cin },
+                { label: 'Keluar', value: ck.bps(u.data[2][i]), color: cout }] }))],
+        }, data, el);
+        ck.quiet(plot);
     };
 
     const stats = () => {
@@ -113,7 +128,7 @@ export function initLive() {
             if (r) {
                 data[0].push(s.at); data[1].push(r.in); data[2].push(r.out);
                 if (data[0].length > MAX_POINTS) data = data.map((a) => a.slice(-MAX_POINTS));
-                plot.setData([data[0], data[1], data[2].map((x) => (x == null ? null : -x))]);
+                plot.setData(data);
                 stats();
             }
             prev = s;
@@ -178,7 +193,7 @@ export function initLive() {
         if (!port) return;
         if (document.hidden && !paused) stop('Dijeda karena tab tidak terlihat.');
     });
-    window.addEventListener('resize', () => plot && plot.setSize({ width: el.clientWidth, height: 240 }));
+    window.addEventListener('resize', () => plot && plot.setSize({ width: el.clientWidth, height: 260 }));
     window.addEventListener('ant-theme', () => { if (port) { draw(); } });
 
     initLiveAll(url);
