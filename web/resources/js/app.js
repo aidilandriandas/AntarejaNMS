@@ -3,7 +3,7 @@ import '@fontsource/ibm-plex-sans/400.css';
 import '@fontsource/ibm-plex-sans/600.css';
 import '@fontsource/ibm-plex-mono/400.css';
 import uPlot from 'uplot';
-import { tokenKeys } from './chartkeys.js';
+import * as chartkit from './chartkit.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -218,54 +218,92 @@ if (card) {
     });
     const xLegend = (u, ts) => (ts == null ? '' : `${dm(new Date(ts * 1000))} ${hm(new Date(ts * 1000))}`);
 
+    const ck = chartkit;
+    let strip = null;
+    const H = 240;
+    const AX = 68; // lebar sumbu Y sama untuk grafik utama dan strip loss agar sumbu waktu sejajar
+    const ms = (v) => (v == null ? 'tidak ada' : `${v < 10 ? v.toFixed(2) : v < 100 ? v.toFixed(1) : Math.round(v)} ms`.replace('.', ','));
+    const pct = (v) => (v == null ? 'tidak ada' : `${Math.round(v)}%`);
+
     const draw = (data) => {
         last = data;
-        if (plot) plot.destroy();
-        el.querySelector('.empty')?.remove();
-        const axis = { stroke: css('--muted'), grid: { stroke: css('--line'), width: 1 }, ticks: { stroke: css('--line') } };
-        const isPort = port !== null;
+        plot?.destroy(); strip?.destroy(); plot = strip = null;
+        el.replaceChildren();
         const s = data.series;
+        const w = el.clientWidth;
+        const xAxis = ck.axis({ values: ck.timeTicks(), space: 70 });
+        const main = document.createElement('div');
+        el.append(main);
+        const empty = (cols) => {
+            if (!cols.every((c) => c.every((v) => v == null))) return;
+            const n = document.createElement('div'); n.className = 'empty'; n.textContent = 'Belum ada data untuk rentang ini.'; el.prepend(n);
+        };
+
         if (sensor) {
             const unit = sensor.unit ? ` ${sensor.unit}` : '';
+            const f = (v) => (v == null ? 'tidak ada' : `${String(+v.toFixed(2)).replace('.', ',')}${unit}`);
+            const c = ck.color('accent');
             plot = new uPlot({
-                width: el.clientWidth, height: 240, scales: { x: { time: true } },
-                axes: [{ ...axis, values: xValues }, { ...axis, values: (u, vals) => vals.map((v) => `${v}${unit}`), size: 70 }],
-                series: [{ label: 'Waktu', value: xLegend }, { label: sensor.label, stroke: css('--accent'), width: 1.6, spanGaps: true, points: { show: true, size: 4, fill: css('--accent') }, value: (u, v) => (v == null ? '' : `${String(v).replace('.', ',')}${unit}`) }],
-                legend: { live: true }, cursor: { drag: { x: false, y: false } },
-            }, [data.t, s.value], el);
-            plot.root.querySelectorAll('canvas').forEach((c) => c.setAttribute('aria-hidden', 'true')); // nilai terbaca dari legenda
-            tokenKeys(plot);
-            if (s.value.every((v) => v == null)) { const n = document.createElement('div'); n.className = 'empty'; n.textContent = 'Belum ada data untuk rentang ini.'; el.prepend(n); }
+                ...ck.base(w, H), scales: { x: { time: true } },
+                axes: [xAxis, ck.axis({ values: (u, vals) => vals.map((v) => `${String(v).replace('.', ',')}${unit}`), size: AX })],
+                series: [{}, ck.line(sensor.label, c, { fill: ck.gradient(c, 0.18), spanGaps: true })],
+                plugins: [ck.tooltip((u, i) => ({ title: ck.fmtDateTime(u.data[0][i]), rows: [{ label: sensor.label, value: f(u.data[1][i]), color: c }] }))],
+            }, [data.t, s.value], main);
+            ck.quiet(plot);
+            empty([s.value]);
             return;
         }
-        const opts = {
-            width: el.clientWidth, height: 240,
-            scales: { x: { time: true }, y2: { range: [0, 100] } },
-            axes: isPort
-                ? [{ ...axis, values: xValues }, { ...axis, values: (u, vals) => vals.map(bps), size: 70 }]
-                : [{ ...axis, values: xValues }, { ...axis, values: (u, vals) => vals.map((v) => `${v} ms`), size: 60 }, { ...axis, scale: 'y2', side: 1, values: (u, vals) => vals.map((v) => `${v}%`), grid: { show: false } }],
-            series: isPort
-                ? [{ label: 'Waktu', value: xLegend }, { label: 'Masuk', stroke: css('--accent'), fill: `${css('--accent')}22`, width: 1.5, value: (u, v) => bps(v) },
-                    { label: 'Keluar', stroke: css('--info'), width: 1.5, value: (u, v) => bps(v) }]
-                : [{ label: 'Waktu', value: xLegend }, { label: 'RTT', stroke: css('--accent'), width: 1.5, value: (u, v) => (v == null ? '' : `${v.toFixed(2)} ms`) },
-                    { label: 'Loss', scale: 'y2', stroke: css('--crit'), fill: `${css('--crit')}33`, width: 1, paths: uPlot.paths.stepped({ align: 1 }), value: (u, v) => (v == null ? '' : `${Math.round(v)}%`) },
-                    { label: 'Min', stroke: `${css('--accent')}55`, width: 1, value: (u, v) => (v == null ? '' : `${v.toFixed(2)} ms`) },
-                    { label: 'Maks', stroke: `${css('--accent')}55`, width: 1, value: (u, v) => (v == null ? '' : `${v.toFixed(2)} ms`) }],
-            // pita min–maks (sebaran latensi, gaya SmokePing)
-            bands: isPort ? [] : [{ series: [4, 3], fill: `${css('--accent')}22` }],
-            legend: { live: true },
-            cursor: { drag: { x: false, y: false } },
-        };
-        const cols = isPort ? [data.t, s.in, s.out] : [data.t, s.rtt, s.loss, s.min || s.rtt.map(() => null), s.max || s.rtt.map(() => null)];
-        plot = new uPlot(opts, cols, el);
-        plot.root.querySelectorAll('canvas').forEach((c) => c.setAttribute('aria-hidden', 'true')); // nilai terbaca dari legenda
-        tokenKeys(plot);
-        if (cols.slice(1).every((c) => c.every((v) => v == null))) {
-            const n = document.createElement('div');
-            n.className = 'empty';
-            n.textContent = 'Belum ada data untuk rentang ini.';
-            el.prepend(n);
+
+        if (port !== null) {
+            const cin = ck.color('series-in'); const cout = ck.color('series-out');
+            ck.legend(el, [{ label: 'Masuk', color: cin, kind: 'area' }, { label: 'Keluar', color: cout }]);
+            plot = new uPlot({
+                ...ck.base(w, H), scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max(max * 1.1, 1000)] } },
+                axes: [xAxis, ck.axis({ values: (u, vals) => vals.map(bps), size: AX })],
+                series: [{}, ck.line('Masuk', cin, { fill: ck.gradient(cin) }), ck.line('Keluar', cout)],
+                plugins: [ck.tooltip((u, i) => ({ title: ck.fmtDateTime(u.data[0][i]), rows: [
+                    { label: 'Masuk', value: bps(u.data[1][i]) || 'tidak ada', color: cin },
+                    { label: 'Keluar', value: bps(u.data[2][i]) || 'tidak ada', color: cout }] }))],
+            }, [data.t, s.in, s.out], main);
+            ck.quiet(plot);
+            empty([s.in, s.out]);
+            return;
         }
+
+        // Latensi: garis RTT + pita sebaran min sampai maks. Packet loss di strip terpisah di bawahnya (bukan sumbu kedua).
+        const c = ck.color('accent'); const cl = ck.color('crit');
+        const mins = s.min || s.rtt.map(() => null); const maxs = s.max || s.rtt.map(() => null);
+        const hasBand = maxs.some((v) => v != null);
+        ck.legend(el, [{ label: 'RTT rata-rata', color: c }, ...(hasBand ? [{ label: 'Sebaran min sampai maks', color: c, kind: 'band' }] : []), { label: 'Packet loss', color: cl, kind: 'bar' }]);
+        const sync = uPlot.sync(`dev-${card.dataset.url}`);
+        const cursor = { ...ck.base(w, H).cursor, sync: { key: sync.key } };
+        plot = new uPlot({
+            ...ck.base(w, H - 50), cursor, padding: [8, 8, 10, 0],
+            scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max((max || 1) * 1.1, 1)] } },
+            axes: [{ ...xAxis, show: false }, ck.axis({ values: (u, vals) => vals.map((v) => `${v} ms`), size: AX })],
+            series: [{}, ck.line('RTT', c, { spanGaps: false }),
+                { label: 'Min', stroke: 'transparent', width: 0, points: { show: false } },
+                { label: 'Maks', stroke: ck.alpha(c, 0.25), width: 1, points: { show: false } }],
+            bands: hasBand ? [{ series: [3, 2], fill: ck.alpha(c, 0.22) }] : [],
+            plugins: [ck.tooltip((u, i) => {
+                const rows = [{ label: 'RTT', value: ms(u.data[1][i]), color: c }];
+                if (u.data[3][i] != null) rows.push({ label: 'Min sampai maks', value: `${ms(u.data[2][i])} sampai ${ms(u.data[3][i])}` });
+                rows.push({ label: 'Packet loss', value: pct(s.loss[i]), color: cl });
+                return { title: ck.fmtDateTime(u.data[0][i]), rows };
+            })],
+        }, [data.t, s.rtt, mins, maxs], main);
+        ck.quiet(plot);
+        const sd = document.createElement('div');
+        sd.className = 'ck-strip';
+        el.append(sd);
+        strip = new uPlot({
+            ...ck.base(w, 74), cursor: { ...cursor, points: { show: false } },
+            scales: { x: { time: true }, y: { range: [0, 100] } },
+            axes: [xAxis, ck.axis({ values: () => ['Loss'], splits: () => [50], size: AX, grid: { show: false } })],
+            series: [{}, { label: 'Loss', stroke: cl, fill: ck.alpha(cl, 0.85), width: 0, points: { show: false }, paths: uPlot.paths.bars({ size: [1, 12], align: 0 }) }],
+        }, [data.t, s.loss.map((v) => (v ? v : null))], sd);
+        ck.quiet(strip);
+        empty([s.rtt]);
     };
 
     const load = async () => {
@@ -315,7 +353,8 @@ if (card) {
         row.addEventListener('click', pick);
         row.addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(); });
     });
-    window.addEventListener('resize', () => plot && plot.setSize({ width: el.clientWidth, height: 240 }));
+    let rz;
+    window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => last && draw(last), 150); });
     window.addEventListener('ant-theme', () => last && draw(last));
     load();
     setInterval(() => { if (!document.hidden) load(); }, 60000);

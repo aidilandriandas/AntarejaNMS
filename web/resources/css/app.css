@@ -210,6 +210,22 @@ textarea.input { height: auto; min-height: 80px; padding: var(--space-xs) var(--
 .u-cursor-pt { position: absolute; top: 0; left: 0; border-radius: 50%; border: 0 solid; pointer-events: none; will-change: transform; background-clip: padding-box !important; }
 .u-axis.u-off, .u-select.u-off, .u-cursor-x.u-off, .u-cursor-y.u-off, .u-cursor-pt.u-off { display: none; }
 
+/* Grafik bersama (chartkit.js): keterangan statis + tooltip kursor */
+.ck-legend { display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-md); font-size: var(--text-xs); color: var(--color-ink-2); margin-bottom: var(--space-xs); }
+.ck-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.ck-key { display: inline-block; width: 14px; height: 3px; border-radius: 2px; background: var(--k); }
+.ck-key.k-area { height: 10px; border-radius: 2px; background: linear-gradient(var(--k) 0 2px, color-mix(in oklab, var(--k) 25%, transparent) 2px); }
+.ck-key.k-band { height: 10px; background: color-mix(in oklab, var(--k) 22%, transparent); }
+.ck-key.k-bar { width: 6px; height: 10px; }
+.ck-strip { margin-top: 2px; }
+.ck-tip { position: absolute; left: 0; top: 0; z-index: 5; pointer-events: none; min-width: 150px; padding: 8px 10px; border-radius: 8px;
+  background: var(--color-surface); border: 1px solid var(--color-rule-strong); box-shadow: var(--shadow-pop); font-size: 12.5px; line-height: 1.5; white-space: nowrap; }
+.ck-tip b { display: block; font-weight: 600; margin-bottom: 2px; color: var(--color-ink); font-variant-numeric: tabular-nums; }
+.ck-tip div { display: flex; align-items: center; gap: 6px; color: var(--color-ink-2); }
+.ck-tip div i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.ck-tip em { font-style: normal; margin-left: auto; padding-left: 12px; color: var(--color-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.u-hz .u-cursor-x { border-right: 1px solid color-mix(in oklab, var(--color-ink) 30%, transparent); }
+
 /* ---------- Detail ---------- */
 .facts { display: grid; grid-template-columns: max-content 1fr; gap: 6px 18px; margin: 0; }
 .facts dt { color: var(--color-muted); }
@@ -475,8 +491,8 @@ table.t.logs td:nth-child(4) { font-size: var(--text-xs); white-space: nowrap; }
 .live-stats > div { flex: 1 1 160px; padding: 0 var(--space-md) var(--space-sm) 0; min-width: 0; }
 .live-stats > div + div { padding-left: var(--space-md); border-left: 1px solid var(--color-rule); }
 .live-stats .lbl { display: block; font-size: var(--text-xs); font-weight: 600; color: var(--color-ink-2); }
-.live-stats .lbl.in::before, .live-stats .lbl.out::before { content: ''; display: inline-block; width: 10px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--color-accent); }
-.live-stats .lbl.out::before { background: var(--color-info); }
+.live-stats .lbl.in::before, .live-stats .lbl.out::before { content: ''; display: inline-block; width: 12px; height: 3px; border-radius: 2px; margin-right: 6px; vertical-align: middle; background: var(--color-series-in); }
+.live-stats .lbl.out::before { background: var(--color-series-out); }
 .live-stats b { display: block; font-size: var(--text-xl); font-variant-numeric: tabular-nums; margin: var(--space-3xs) 0; }
 .live-stats small { color: var(--color-muted); font-size: var(--text-xs); }
 .live-note { font-size: var(--text-xs); margin: var(--space-xs) 0 var(--space-sm); }

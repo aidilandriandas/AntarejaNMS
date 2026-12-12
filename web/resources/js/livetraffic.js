@@ -1,7 +1,7 @@
 // Trafik live port (gaya grafik "realtime"): counter oktet dibaca langsung dari perangkat lewat collector,
 // laju = selisih dua pembacaan ÷ selisih waktu. Berhenti saat tab disembunyikan dan setelah 15 menit.
 import uPlot from 'uplot';
-import { tokenKeys } from './chartkeys.js';
+import * as ck from './chartkit.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
@@ -71,21 +71,21 @@ export function initLive() {
     let plot = null;
 
     const draw = () => {
-        if (plot) plot.destroy();
-        const axis = { stroke: css('--muted'), grid: { stroke: css('--line'), width: 1 }, ticks: { stroke: css('--line') } };
-        const two = (n) => String(n).padStart(2, '0');
-        const hms = (ts) => { const d = new Date(ts * 1000); return `${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`; };
+        plot?.destroy();
+        el.replaceChildren();
+        const cin = ck.color('series-in'); const cout = ck.color('series-out');
         plot = new uPlot({
-            width: el.clientWidth, height: 240,
-            scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max(max * 1.15, 1000)] } },
-            axes: [{ ...axis, values: (u, splits) => splits.map(hms) }, { ...axis, values: (u, vals) => vals.map(bps), size: 78 }],
-            series: [{ label: 'Waktu', value: (u, ts) => (ts == null ? '' : hms(ts)) },
-                { label: 'Masuk', stroke: css('--accent'), fill: `${css('--accent')}26`, width: 1.6, value: (u, x) => bps(x) },
-                { label: 'Keluar', stroke: css('--info'), width: 1.6, value: (u, x) => bps(x) }],
-            legend: { live: true }, cursor: { drag: { x: false, y: false } },
+            ...ck.base(el.clientWidth, 240),
+            scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max((max || 0) * 1.15, 1000)] } },
+            axes: [ck.axis({ values: ck.timeTicks(true), space: 80 }), ck.axis({ values: (u, vals) => vals.map(bps), size: 78 })],
+            series: [{},
+                ck.line('Masuk', cin, { fill: ck.gradient(cin), paths: uPlot.paths.spline() }),
+                ck.line('Keluar', cout, { paths: uPlot.paths.spline() })],
+            plugins: [ck.tooltip((u, i) => ({ title: ck.fmtTime(u.data[0][i], true), rows: [
+                { label: 'Masuk', value: bps(u.data[1][i]), color: cin },
+                { label: 'Keluar', value: bps(u.data[2][i]), color: cout }] }))],
         }, data, el);
-        plot.root.querySelectorAll('canvas').forEach((c) => c.setAttribute('aria-hidden', 'true')); // nilai terbaca dari legenda
-        tokenKeys(plot);
+        ck.quiet(plot);
     };
 
     const stats = () => {
@@ -191,7 +191,7 @@ export function initLive() {
         if (document.hidden && !paused) stop('Dijeda karena tab tidak terlihat.');
     });
     window.addEventListener('resize', () => plot && plot.setSize({ width: el.clientWidth, height: 240 }));
-    window.addEventListener('ant-theme', () => port && draw());
+    window.addEventListener('ant-theme', () => { if (port) { draw(); } });
 
     initLiveAll(url);
 }

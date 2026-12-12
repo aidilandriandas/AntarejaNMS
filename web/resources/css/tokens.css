@@ -47,6 +47,7 @@
   --color-warn: #8a5a00; --color-warn-soft: #fbf0d9;
   --color-crit: #c4232f; --color-crit-soft: #fbe5e6; --color-crit-fill: #c4232f;
   --color-info: #1f5aa6; --color-info-soft: #e3ecf8;
+  --color-series-in: #257de0; --color-series-out: #f47230; /* grafik masuk/keluar, lolos cek buta warna */
   --color-off: #5c6874;  --color-off-soft: #edf0f2;
 
   /* pita sidebar (selalu gelap) */
@@ -89,6 +90,7 @@
   --color-warn: #e7b24c; --color-warn-soft: #2c2210;
   --color-crit: #ff7a83; --color-crit-soft: #351519; --color-crit-fill: #ff7a83;
   --color-info: #79acf2; --color-info-soft: #13253b;
+  --color-series-in: #338ced; --color-series-out: #e76624;
   --color-off: #8593a0;  --color-off-soft: #18222b;
   --color-side: #070b0f;
   --color-side-2: #131c25;

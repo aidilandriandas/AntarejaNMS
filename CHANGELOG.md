@@ -31,6 +31,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   Peringatan / Tidak memenuhi (ambang per link, bawaan 98% dan 97%), waktu normal dan gangguan, latensi, jitter, loss
   rata-rata, jumlah sampel ping, tren harian, grafik detail dengan pita gangguan, daftar insiden (mulai, pulih, durasi,
   penyebab), tabel per hari, CSV dan cetak. Link diatur engineer (Atur link). Migrasi 0048.
+- **Grafik perangkat diperbarui**: grafik latensi tidak lagi memakai dua sumbu. RTT dan pita sebaran min sampai maks
+  ada di grafik utama, packet loss di strip terpisah di bawahnya. Grafik trafik (riwayat dan live) memakai warna
+  biru untuk masuk dan oranye untuk keluar (lolos cek buta warna, terang dan gelap), garis halus tanpa titik, dan
+  nilai muncul di tooltip saat kursor diarahkan. Legenda kosong "Waktu: RTT: Loss:" diganti keterangan warna statis.
 - **Form IPAM jadi popup**: Catat IP, Tambah subnet, Tambah/Ubah range, dan Ubah subnet sekarang dibuka lewat tombol,
   jadi tabel Daftar IP dan Subnet memakai lebar penuh. Popup bisa ditutup dengan Esc atau klik di luar.
 - **IPAM disederhanakan**: kolom dan isian VLAN tidak ditampilkan lagi (data lama tetap tersimpan). Range peruntukan
