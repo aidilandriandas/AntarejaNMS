@@ -31,6 +31,12 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   Peringatan / Tidak memenuhi (ambang per link, bawaan 98% dan 97%), waktu normal dan gangguan, latensi, jitter, loss
   rata-rata, jumlah sampel ping, tren harian, grafik detail dengan pita gangguan, daftar insiden (mulai, pulih, durasi,
   penyebab), tabel per hari, CSV dan cetak. Link diatur engineer (Atur link). Migrasi 0048.
+- **IPAM mengikuti mapping IP di Excel** (migrasi 0058): subnet sekarang punya gateway, nama VLAN, dan interface,
+  plus range peruntukan di dalamnya (mis. Printer, PC SH, CCTV) lengkap dengan IP kosong berikutnya per range.
+  Ada catatan IP per perangkat (nama, jenis, MAC, merk, lokasi, keterangan) dan halaman Daftar IP yang
+  membandingkan catatan dengan kenyataan di jaringan (tercatat dan aktif, MAC beda, tercatat tapi tidak terlihat,
+  belum tercatat), bisa diunduh CSV. Impor Excel (.xlsx) dengan pratinjau dulu sebelum disimpan; kolom user,
+  password, SSID, dan sejenisnya tidak pernah dibaca. Peta alamat subnet besar dipecah per blok /24.
 - **Menu dirampingkan**: VLAN & STP, Flow trafik, Versi & jam, dan Jadwal piket ikut mati secara bawaan (menu,
   tautan, widget Piket, dan pilihan kanal "kirim ke yang sedang piket"). Bisa dinyalakan lagi di *Sistem, Fitur
   tambahan*. Collector tidak memakai jadwal piket selama fiturnya mati.

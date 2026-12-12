@@ -204,6 +204,14 @@ Route::middleware('auth')->group(function () {
         Route::post('ipam/subnet', [IpamController::class, 'store'])->name('ipam.store');
         Route::put('ipam/subnet/{subnet}', [IpamController::class, 'update'])->name('ipam.update')->whereNumber('subnet');
         Route::delete('ipam/subnet/{subnet}', [IpamController::class, 'destroy'])->name('ipam.destroy')->whereNumber('subnet');
+        Route::post('ipam/subnet/{subnet}/range', [\App\Http\Controllers\IpamRecordController::class, 'storeRange'])->name('ipam.ranges.store')->whereNumber('subnet');
+        Route::delete('ipam/range/{range}', [\App\Http\Controllers\IpamRecordController::class, 'destroyRange'])->name('ipam.ranges.destroy')->whereNumber('range');
+        Route::post('ipam/catatan', [\App\Http\Controllers\IpamRecordController::class, 'store'])->name('ipam.records.store');
+        Route::delete('ipam/catatan/{record}', [\App\Http\Controllers\IpamRecordController::class, 'destroy'])->name('ipam.records.destroy')->whereNumber('record');
+        Route::get('ipam/impor', [\App\Http\Controllers\IpamRecordController::class, 'importForm'])->name('ipam.import');
+        Route::post('ipam/impor', [\App\Http\Controllers\IpamRecordController::class, 'preview'])->name('ipam.import.preview')->middleware('throttle:20,1');
+        Route::post('ipam/impor/terapkan', [\App\Http\Controllers\IpamRecordController::class, 'apply'])->name('ipam.import.apply');
+        Route::post('ipam/impor/batal', [\App\Http\Controllers\IpamRecordController::class, 'cancel'])->name('ipam.import.cancel');
 
         Route::post('site', [SiteController::class, 'store'])->name('sites.store');
         Route::put('site/{site}', [SiteController::class, 'update'])->name('sites.update');
@@ -248,6 +256,8 @@ Route::middleware('auth')->group(function () {
     Route::post('cctv/{camera}/live', [CctvController::class, 'live'])->name('cctv.live')->middleware('throttle:60,1');
     Route::get('ipam', [IpamController::class, 'index'])->name('ipam.index');
     Route::get('ipam/cari', [IpamController::class, 'search'])->name('ipam.search');
+    Route::get('ipam/daftar-ip', [\App\Http\Controllers\IpamRecordController::class, 'index'])->name('ipam.list');
+    Route::get('ipam/daftar-ip.csv', [\App\Http\Controllers\IpamRecordController::class, 'csv'])->name('ipam.list.csv');
     Route::get('ipam/subnet/{subnet}', [IpamController::class, 'show'])->name('ipam.show')->whereNumber('subnet');
     Route::get('trigger', [TriggerController::class, 'index'])->name('triggers.index');
     Route::get('kapasitas', [CapacityController::class, 'index'])->name('capacity.index');

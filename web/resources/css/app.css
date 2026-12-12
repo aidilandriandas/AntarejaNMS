@@ -388,6 +388,20 @@ tr.sensor-row.sel td { background: var(--color-accent-soft) !important; }
 .ipgrid .ip.stale { background: var(--color-warn-soft); border: 1px solid var(--color-warn); color: var(--color-warn); }
 .ipgrid .ip.conflict { background: var(--color-crit-fill); border: 0; color: var(--color-on-fill); }
 .ipgrid .ip.reserved { border-style: solid; background: var(--color-off-soft); }
+/* IPAM: catatan tanpa terlihat, gateway, dan garis warna range peruntukan */
+.ipgrid, .rg-dot { --rg-0: #2f7fd8; --rg-1: #8a5cd6; --rg-2: #0f9d8a; --rg-3: #d9822b; --rg-4: #c2417f; --rg-5: #6b8e23; }
+.ipgrid .ip.recorded, .legend i.rec { background: var(--color-info-soft, var(--color-off-soft)); border: 1px solid var(--color-info); color: var(--color-info); }
+.ipgrid .ip.gateway { border: 1px solid var(--color-ink-2); color: var(--color-ink); font-weight: 600; }
+.ipgrid .ip.in { box-shadow: inset 0 -3px 0 var(--rg); }
+.ipgrid .ip.r0, .rg-dot.r0 { --rg: var(--rg-0); } .ipgrid .ip.r1, .rg-dot.r1 { --rg: var(--rg-1); } .ipgrid .ip.r2, .rg-dot.r2 { --rg: var(--rg-2); }
+.ipgrid .ip.r3, .rg-dot.r3 { --rg: var(--rg-3); } .ipgrid .ip.r4, .rg-dot.r4 { --rg: var(--rg-4); } .ipgrid .ip.r5, .rg-dot.r5 { --rg: var(--rg-5); }
+.rg-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--rg); margin-right: 8px; vertical-align: 0; }
+.ipgrid.dense { grid-template-columns: repeat(32, minmax(0, 1fr)); gap: 2px; }
+.ipgrid.dense .ip { font-size: 10px; padding: 1px 0; }
+.ipblock-hd { display: flex; gap: var(--space-xs); align-items: baseline; font-size: 13px; font-weight: 600; margin: var(--space-sm) 0 var(--space-2xs); }
+.ipblock-hd:first-child { margin-top: 0; }
+@media (max-width: 1100px) { .ipgrid.dense { grid-template-columns: repeat(16, minmax(0, 1fr)); } }
+.plain-list { margin: 0; padding-left: 18px; font-size: 13.5px; line-height: 1.6; }
 
 /* ---------- CCTV ---------- */
 .cams { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: var(--space-sm); }
