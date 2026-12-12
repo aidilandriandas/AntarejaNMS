@@ -7,39 +7,40 @@
   --dur-micro: 120ms; --dur-short: 220ms;
   --container: 1440px; --gutter: 32px; --gap-columns: 32px;
   --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500;
-  --radius-card: 6px; --radius-ctl: 6px; --radius-pill: 999px; --rule-hair: 1px;
-  --tracking-display: -0.01em;
+  --radius-card: 10px; --radius-ctl: 7px; --radius-pill: 999px; --rule-hair: 1px;
+  --tracking-display: -0.02em;
 
-  /* huruf (merek proyek: IBM Plex) */
-  --font-display: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-body: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  /* huruf: Plus Jakarta Sans (dirancang untuk Jakarta) untuk semua teks; Plex Mono hanya untuk IP dan kode */
+  --font-display: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-body: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
   --font-outlier: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
-  --display-weight: 600;
+  --display-weight: 700;
 
-  /* kertas & tinta: abu netral sedikit dingin */
-  --color-paper: #f7f8f9;      /* latar halaman */
+  /* batu kapur & batubara: latar abu kehijauan, tinta hampir hitam */
+  --color-paper: #eef0ed;      /* latar halaman */
   --color-qr-bg: #ffffff;      /* latar kode QR: tetap putih di tema gelap supaya bisa dipindai */
-  --color-paper-2: #eef1f3;    /* baris disorot, sumur */
-  --color-paper-3: #e3e8ec;    /* tombol saat ditekan */
+  --color-paper-2: #f4f6f3;    /* baris disorot, sumur */
+  --color-paper-3: #e2e6e1;    /* tombol saat ditekan */
   --color-surface: #ffffff;    /* lapisan mengambang: popover, modal, menu */
-  --color-ink: #121c25;
-  --color-ink-2: #3f4c58;
-  --color-muted: #5d6a76;      /* 5,3:1 di atas kertas */
-  --color-rule: #dde3e8;
-  --color-rule-strong: #b9c3cc;
+  --color-ink: #15181b;
+  --color-ink-2: #3b444b;
+  --color-muted: #5a646b;      /* 5,3:1 di atas kertas */
+  --color-rule: #dde1dc;
+  --color-rule-strong: #bcc3bc;
   /* skala beban link (peta beban): sepi ke penuh, berurutan terang ke pekat lalu hangat */
   /* palet kategori grafik (urutan tetap, divalidasi CVD): flow per aplikasi / IP */
   --color-cat-1: #2a78d6; --color-cat-2: #eb6834; --color-cat-3: #1baf7a; --color-cat-4: #eda100;
   --color-cat-5: #e87ba4; --color-cat-6: #008300; --color-cat-7: #6250d6; --color-cat-8: #e34948;
   --color-load-1: #8fc3bc; --color-load-2: #0b6b63; --color-load-3: #b07a00; --color-load-4: #c9561c; --color-load-5: #c4232f;
-  --color-field: #7d8995;      /* tepi field 3,5:1 di atas putih */
+  --color-field: #828b85;      /* tepi field 3,5:1 di atas putih */
 
-  /* merek & aksen */
+  /* merek & aksen: warna rambu keselamatan ISO 7010. Biru = tindakan, kuning hi-vis = penanda pilihan */
   --color-brand: #c8102e;      /* merah ANTAREJA: logo & penanda menu aktif saja */
-  --color-accent: #0b6b63;     /* teal: tindakan utama & pilihan (5,9:1) */
+  --color-accent: #1d5a99;     /* biru rambu wajib: tindakan utama & tautan (7,0:1) */
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e2f1ef;
-  --color-focus: #0b6b63;
+  --color-accent-soft: #e4edf7;
+  --color-hivis: #f5b800;      /* kuning hi-vis: penanda menu aktif & fokus, bukan teks */
+  --color-focus: #1d5a99;
   --color-on-fill: #ffffff;    /* teks di atas isian berwarna */
 
   /* status */
@@ -51,12 +52,12 @@
   --color-off: #5c6874;  --color-off-soft: #edf0f2;
 
   /* pita sidebar (selalu gelap) */
-  --color-side: #0f1720;
-  --color-side-2: #1b2631;
-  --color-side-ink: #d3dbe3;
-  --color-side-muted: #93a1ae;  /* 6,4:1 di atas sidebar */
-  --color-side-rule: #22303c;
-  --color-side-focus: #7fd6cc;
+  --color-side: #15181b;
+  --color-side-2: #22272b;
+  --color-side-ink: #dfe3de;
+  --color-side-muted: #9aa39c;  /* 6,4:1 di atas sidebar */
+  --color-side-rule: #262c30;
+  --color-side-focus: #f5b800;
 
   /* bayangan hanya untuk lapisan mengambang */
   --shadow-pop: 0 4px 12px rgb(16 24 32 / 0.14);
@@ -68,33 +69,33 @@
 }
 
 :root[data-theme="dark"] {
-  --color-paper: #0c1217;
-  --color-paper-2: #141d25;
-  --color-paper-3: #1c2832;
-  --color-surface: #131c24;
-  --color-ink: #e6ecf1;
-  --color-ink-2: #bcc7d1;
-  --color-muted: #93a2b0;
-  --color-rule: #1f2b35;
-  --color-rule-strong: #34434f;
+  --color-paper: #101315;
+  --color-paper-2: #1a1e21;
+  --color-paper-3: #23282c;
+  --color-surface: #16191c;
+  --color-ink: #e8ebe7;
+  --color-ink-2: #c0c7c1;
+  --color-muted: #959e97;
+  --color-rule: #252a2e;
+  --color-rule-strong: #3a4146;
   --color-cat-1: #3987e5; --color-cat-2: #d95926; --color-cat-3: #199e70; --color-cat-4: #c98500;
   --color-cat-5: #d55181; --color-cat-6: #0ca30c; --color-cat-7: #9085e9; --color-cat-8: #e66767;
   --color-load-1: #2c6b64; --color-load-2: #4fc7b9; --color-load-3: #e7b24c; --color-load-4: #f08a4b; --color-load-5: #ff7a83;
-  --color-field: #66757f;
-  --color-accent: #4fc7b9;
-  --color-accent-ink: #062320;
-  --color-accent-soft: #10302c;
-  --color-focus: #7fd6cc;
-  --color-on-fill: #08110f;
+  --color-field: #687069;
+  --color-accent: #7fb2ec;
+  --color-accent-ink: #0b1a2b;
+  --color-accent-soft: #172638;
+  --color-focus: #f5b800;
+  --color-on-fill: #0f1214;
   --color-ok: #45c991;   --color-ok-soft: #0f2a1f;
   --color-warn: #e7b24c; --color-warn-soft: #2c2210;
   --color-crit: #ff7a83; --color-crit-soft: #351519; --color-crit-fill: #ff7a83;
   --color-info: #79acf2; --color-info-soft: #13253b;
   --color-series-in: #338ced; --color-series-out: #e76624;
   --color-off: #8593a0;  --color-off-soft: #18222b;
-  --color-side: #070b0f;
-  --color-side-2: #131c25;
-  --color-side-rule: #18232d;
+  --color-side: #0b0d0f;
+  --color-side-2: #1b1f22;
+  --color-side-rule: #1d2226;
   --shadow-pop: 0 4px 14px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }

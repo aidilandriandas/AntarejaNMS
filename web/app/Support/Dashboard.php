@@ -7,7 +7,7 @@ class Dashboard
 {
     /** kunci => [judul, ukuran bawaan (half|full), keterangan, boleh setengah?] */
     public const WIDGETS = [
-        'kpi' => ['Angka utama', 'full', 'Ketersediaan, online, down, SNMP gagal, menunggu', false],
+        'kpi' => ['Kondisi jaringan', 'full', 'Berapa perangkat online, down, dan menunggu, dengan ketersediaan saat ini', false],
         'problems' => ['Problem aktif', 'half', '15 problem terpenting yang masih terbuka', true],
         'events' => ['Kejadian 24 jam', 'half', 'Down, pulih, reboot, perubahan konfigurasi, syslog kritis', true],
         'slow' => ['Latensi & loss tertinggi', 'half', 'Dari ping terakhir', true],
@@ -23,9 +23,9 @@ class Dashboard
         'oncall' => ['Piket', 'half', 'Siapa yang sedang piket dan siapa berikutnya', true],
     ];
 
-    /** Susunan bawaan: antrean problem di depan, angka sesudahnya. */
+    /** Susunan bawaan: papan kondisi jaringan di depan, antrean problem sesudahnya. */
     public const DEFAULT = [
-        ['k' => 'problems', 'w' => 'full'], ['k' => 'kpi', 'w' => 'full'], ['k' => 'events', 'w' => 'half'],
+        ['k' => 'kpi', 'w' => 'full'], ['k' => 'problems', 'w' => 'full'], ['k' => 'events', 'w' => 'half'],
         ['k' => 'slow', 'w' => 'half'], ['k' => 'sensors', 'w' => 'half'], ['k' => 'oncall', 'w' => 'half'], ['k' => 'sites', 'w' => 'full'],
     ];
 

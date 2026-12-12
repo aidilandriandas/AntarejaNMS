@@ -154,11 +154,11 @@ export function createTopology(el, opt) {
                 const tag = STATE_TAG[st];
                 ctx.textBaseline = 'alphabetic';
                 ctx.fillStyle = ext ? P.muted : P.ink;
-                ctx.font = '600 12.5px "IBM Plex Sans", sans-serif';
+                ctx.font = '600 12.5px "Plus Jakarta Sans", sans-serif';
                 ctx.fillText(short(ctx, n.label || '', right - tx - (tag ? 0 : 12)), tx, y - 2);
                 let hostMax = right - tx;
                 if (tag) {
-                    ctx.font = '600 9.5px "IBM Plex Sans", sans-serif';
+                    ctx.font = '600 9.5px "Plus Jakarta Sans", sans-serif';
                     const w = ctx.measureText(tag).width;
                     hostMax -= w + 8;
                     ctx.fillStyle = st === 'down' ? P.down : st === 'problem' ? P.problem : st === 'maintenance' ? P.maintenance : P.muted;

@@ -5,6 +5,11 @@
 Pembaruan dari 0.4.0: ganti image lalu jalankan ulang; migrasi 0030 sampai 0032 otomatis. Tidak ada port baru di
 server pusat. Collector site memakai image collector yang sama (lihat `deploy/site`).
 
+- **Tampilan baru**: warna mengikuti rambu keselamatan tambang (biru untuk tindakan, hijau aman, kuning waspada,
+  merah bahaya), huruf Plus Jakarta Sans, panel putih bertepi tipis, tabel berkepala abu muda. Sidebar batubara
+  dengan penanda kuning hi-vis dan menu dikelompokkan (Jaringan, Layanan & aset, Catatan, Pengaturan pantauan,
+  Laporan, Administrasi) yang bisa dilipat. Ringkasan dibuka dengan papan kondisi jaringan: satu kalimat status,
+  bar proporsi online/down/menunggu, dan rincian yang bisa diklik. Halaman login baru dengan gambar kontur pit.
 - **Cek layanan tanpa pilih perangkat**: kolom *Perangkat atau server* dihapus dari form. Cek TCP dan DNS punya
   kolom *Server* sendiri. Perangkat dicari otomatis dari alamat yang dicek; bila belum terdaftar, ANTAREJA
   menambahkannya sebagai perangkat ping saja. Migrasi 0059 mengisi kolom server cek lama dan memindahkan cek HTTP
