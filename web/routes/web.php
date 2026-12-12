@@ -255,6 +255,8 @@ Route::middleware('auth')->group(function () {
     Route::get('kualitas', [QualityController::class, 'index'])->name('quality.index');
     Route::get('cctv', [CctvController::class, 'index'])->name('cctv.index');
     Route::post('cctv/{camera}/live', [CctvController::class, 'live'])->name('cctv.live')->middleware('throttle:60,1');
+    Route::get('grafik', [\App\Http\Controllers\GraphController::class, 'index'])->name('graphs.index');
+    Route::get('grafik/data', [\App\Http\Controllers\GraphController::class, 'data'])->name('graphs.data')->middleware('throttle:60,1');
     Route::get('ipam', [IpamController::class, 'index'])->name('ipam.index');
     Route::get('ipam/cari', [IpamController::class, 'search'])->name('ipam.search');
     Route::get('ipam/daftar-ip', [\App\Http\Controllers\IpamRecordController::class, 'index'])->name('ipam.list');

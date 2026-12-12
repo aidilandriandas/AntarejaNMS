@@ -127,3 +127,72 @@ export const line = (label, stroke, extra = {}) => ({ label, stroke, width: 2, p
 
 /** Kanvas tidak dibacakan pembaca layar: nilai terbaca dari angka di kartu dan tooltip. */
 export const quiet = (plot) => plot.root.querySelectorAll('canvas').forEach((c) => c.setAttribute('aria-hidden', 'true'));
+
+/** Laju bit, gaya Indonesia (koma desimal). */
+export const bps = (v) => {
+    if (v == null || Number.isNaN(v)) return 'tidak ada';
+    const a = Math.abs(v);
+    const u = [['Gbps', 1e9], ['Mbps', 1e6], ['Kbps', 1e3]].find(([, d]) => a >= d);
+    return (u ? `${(a / u[1]).toFixed(a / u[1] >= 100 ? 0 : 1)} ${u[0]}` : `${Math.round(a)} bps`).replace('.', ',');
+};
+const bpsAxis = (v) => {
+    const a = Math.abs(v);
+    if (a === 0) return '0';
+    const u = [['G', 1e9], ['M', 1e6], ['K', 1e3]].find(([, d]) => a >= d);
+    return u ? `${String(+(a / u[1]).toFixed(1)).replace('.', ',')} ${u[0]}` : String(Math.round(a));
+};
+
+/** Garis nol tegas di tengah grafik cermin. */
+const zeroLine = () => ({
+    hooks: {
+        draw: (u) => {
+            const y = Math.round(u.valToPos(0, 'y', true)) + 0.5;
+            const { ctx } = u;
+            ctx.save();
+            ctx.strokeStyle = alpha(color('ink') || '#222222', 0.55);
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(u.bbox.left, y);
+            ctx.lineTo(u.bbox.left + u.bbox.width, y);
+            ctx.stroke();
+            ctx.restore();
+        },
+    },
+});
+
+/**
+ * Grafik cermin trafik: masuk di atas garis nol, keluar di bawah, skala simetris.
+ * @param {HTMLElement} el
+ * @param {number[]} t unix detik
+ * @param {(number|null)[]} ins
+ * @param {(number|null)[]} outs
+ * @param {{height?:number, compact?:boolean, withSec?:boolean, smooth?:boolean, uPlot:any}} o
+ */
+export function mirror(el, t, ins, outs, o) {
+    const { uPlot } = o;
+    const cin = color('series-in');
+    const cout = color('series-out');
+    const neg = outs.map((v) => (v == null ? null : -v));
+    const paths = o.smooth ? uPlot.paths.spline() : undefined;
+    const compact = !!o.compact;
+    const area = (c) => ({ stroke: c, width: compact ? 1.25 : 1.75, fill: alpha(c, compact ? 0.45 : 0.3), fillTo: 0, points: { show: false }, paths });
+    const plot = new uPlot({
+        ...base(el.clientWidth, o.height || 240),
+        padding: compact ? [4, 4, 0, 0] : [8, 8, 0, 0],
+        scales: {
+            x: { time: true },
+            y: { range: (u) => { let m = 1000; u.data[1].forEach((v) => { if (v > m) m = v; }); u.data[2].forEach((v) => { if (v != null && -v > m) m = -v; }); m *= 1.1; return [-m, m]; } },
+        },
+        axes: [
+            axis({ values: timeTicks(o.withSec), space: compact ? 60 : 80, size: compact ? 26 : 34, font: `${compact ? 11 : 12}px ${css('--font-body') || 'sans-serif'}` }),
+            axis({ values: (u, vals) => vals.map(bpsAxis), size: compact ? 44 : 60, space: compact ? 24 : 34, font: `${compact ? 11 : 12}px ${css('--font-body') || 'sans-serif'}` }),
+        ],
+        series: [{}, { label: 'Masuk', ...area(cin) }, { label: 'Keluar', ...area(cout) }],
+        plugins: [zeroLine(), tooltip((u, i) => ({
+            title: o.withSec ? fmtTime(u.data[0][i], true) : fmtDateTime(u.data[0][i]),
+            rows: [{ label: 'Masuk', value: bps(u.data[1][i]), color: cin }, { label: 'Keluar', value: bps(u.data[2][i]), color: cout }],
+        }))],
+    }, [t, ins, neg], el);
+    quiet(plot);
+    return plot;
+}

@@ -32,6 +32,7 @@
                 @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>
             <a href="{{ route('devices.index') }}" class="{{ $nav('devices.*') }}"><x-icon name="server"/>Perangkat
                 @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</a>
+            <a href="{{ route('graphs.index') }}" class="{{ $nav('graphs.*') }}"><x-icon name="chart"/>Grafik trafik</a>
             <a href="{{ route('sensors.index') }}" class="{{ $nav('sensors.*') }}"><x-icon name="gauge"/>Sensor</a>
             <a href="{{ route('events.index') }}" class="{{ $nav('events.*') }}"><x-icon name="pulse"/>Kejadian</a>
             <a href="{{ route('help') }}" class="{{ $nav('help') }}"><x-icon name="info"/>Panduan</a>
@@ -48,6 +49,7 @@
             <div class="grp">Pemantauan</div>
             <a href="{{ route('devices.index') }}" class="{{ $nav('devices.*') }}"><x-icon name="server"/>Perangkat
                 @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</a>
+            <a href="{{ route('graphs.index') }}" class="{{ $nav('graphs.*') }}"><x-icon name="chart"/>Grafik trafik</a>
             <a href="{{ route('topology.index') }}" class="{{ $nav('topology.*') }}"><x-icon name="share"/>Topologi</a>
             <a href="{{ route('routing.index') }}" class="{{ $nav('routing.*') }}"><x-icon name="layers"/>Routing</a>
             <a href="{{ route('wireless.index') }}" class="{{ $nav('wireless.*') }}"><x-icon name="antenna"/>Link radio</a>

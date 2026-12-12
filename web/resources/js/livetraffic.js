@@ -73,19 +73,7 @@ export function initLive() {
     const draw = () => {
         plot?.destroy();
         el.replaceChildren();
-        const cin = ck.color('series-in'); const cout = ck.color('series-out');
-        plot = new uPlot({
-            ...ck.base(el.clientWidth, 240),
-            scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max((max || 0) * 1.15, 1000)] } },
-            axes: [ck.axis({ values: ck.timeTicks(true), space: 80 }), ck.axis({ values: (u, vals) => vals.map(bps), size: 78 })],
-            series: [{},
-                ck.line('Masuk', cin, { fill: ck.gradient(cin), paths: uPlot.paths.spline() }),
-                ck.line('Keluar', cout, { paths: uPlot.paths.spline() })],
-            plugins: [ck.tooltip((u, i) => ({ title: ck.fmtTime(u.data[0][i], true), rows: [
-                { label: 'Masuk', value: bps(u.data[1][i]), color: cin },
-                { label: 'Keluar', value: bps(u.data[2][i]), color: cout }] }))],
-        }, data, el);
-        ck.quiet(plot);
+        plot = ck.mirror(el, data[0], data[1], data[2], { uPlot, height: 240, withSec: true, smooth: true });
     };
 
     const stats = () => {
@@ -125,7 +113,7 @@ export function initLive() {
             if (r) {
                 data[0].push(s.at); data[1].push(r.in); data[2].push(r.out);
                 if (data[0].length > MAX_POINTS) data = data.map((a) => a.slice(-MAX_POINTS));
-                plot.setData(data);
+                plot.setData([data[0], data[1], data[2].map((x) => (x == null ? null : -x))]);
                 stats();
             }
             prev = s;

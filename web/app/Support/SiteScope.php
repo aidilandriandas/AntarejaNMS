@@ -14,7 +14,7 @@ class SiteScope
 {
     /** Halaman yang boleh dibuka akun terbatas; semuanya sudah difilter lewat scope model. */
     public const ALLOWED_ROUTES = [
-        'dashboard', 'dashboard.layout', 'devices.index', 'devices.show', 'devices.metrics', 'ports.show', 'ports.data',
+        'dashboard', 'dashboard.layout', 'devices.index', 'devices.show', 'devices.metrics', 'graphs.index', 'graphs.data', 'ports.show', 'ports.data',
         'problems.index', 'problems.ack', 'problems.unack', 'sensors.index', 'events.index', 'help',
         'profile', 'profile.contact', 'profile.password', 'profile.2fa.start', 'profile.2fa.enable', 'profile.2fa.disable', 'profile.2fa.recovery',
         'logout', 'login.2fa', 'login.2fa.store',

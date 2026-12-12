@@ -31,6 +31,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   Peringatan / Tidak memenuhi (ambang per link, bawaan 98% dan 97%), waktu normal dan gangguan, latensi, jitter, loss
   rata-rata, jumlah sampel ping, tren harian, grafik detail dengan pita gangguan, daftar insiden (mulai, pulih, durasi,
   penyebab), tabel per hari, CSV dan cetak. Link diatur engineer (Atur link). Migrasi 0048.
+- **Halaman Grafik trafik** (menu baru): grid grafik trafik semua perangkat SNMP dalam satu layar, 24 per halaman,
+  dengan rentang 6 jam sampai 30 hari dan filter site, kategori, dan pencarian. Tiap kartu menjumlahkan port fisik
+  saja (ethernet, wifi, radio; bridge, VLAN, dan LAG tidak dihitung dua kali), masuk di atas garis nol dan keluar
+  di bawahnya. Grafik trafik port dan trafik live di halaman perangkat ikut model cermin yang sama.
 - **Grafik perangkat diperbarui**: grafik latensi tidak lagi memakai dua sumbu. RTT dan pita sebaran min sampai maks
   ada di grafik utama, packet loss di strip terpisah di bawahnya. Grafik trafik (riwayat dan live) memakai warna
   biru untuk masuk dan oranye untuk keluar (lolos cek buta warna, terang dan gelap), garis halus tanpa titik, dan

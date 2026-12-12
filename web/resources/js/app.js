@@ -255,17 +255,8 @@ if (card) {
         }
 
         if (port !== null) {
-            const cin = ck.color('series-in'); const cout = ck.color('series-out');
-            ck.legend(el, [{ label: 'Masuk', color: cin, kind: 'area' }, { label: 'Keluar', color: cout }]);
-            plot = new uPlot({
-                ...ck.base(w, H), scales: { x: { time: true }, y: { range: (u, min, max) => [0, Math.max(max * 1.1, 1000)] } },
-                axes: [xAxis, ck.axis({ values: (u, vals) => vals.map(bps), size: AX })],
-                series: [{}, ck.line('Masuk', cin, { fill: ck.gradient(cin) }), ck.line('Keluar', cout)],
-                plugins: [ck.tooltip((u, i) => ({ title: ck.fmtDateTime(u.data[0][i]), rows: [
-                    { label: 'Masuk', value: bps(u.data[1][i]) || 'tidak ada', color: cin },
-                    { label: 'Keluar', value: bps(u.data[2][i]) || 'tidak ada', color: cout }] }))],
-            }, [data.t, s.in, s.out], main);
-            ck.quiet(plot);
+            ck.legend(el, [{ label: 'Masuk, di atas nol', color: ck.color('series-in'), kind: 'area' }, { label: 'Keluar, di bawah nol', color: ck.color('series-out'), kind: 'area' }]);
+            plot = ck.mirror(main, data.t, s.in, s.out, { uPlot, height: H });
             empty([s.in, s.out]);
             return;
         }
@@ -363,6 +354,9 @@ if (card) {
 // ---------- Trafik live port (halaman perangkat) ----------
 if (document.querySelector('[data-live-card]')) {
     import('./livetraffic.js').then(({ initLive }) => initLive());
+}
+if (document.querySelector('[data-graphs]')) {
+    import('./graphs.js').then(({ initGraphs }) => initGraphs());
 }
 if (document.querySelector('[data-port-graphs]')) {
     import('./portgraphs.js').then(({ initPortGraphs }) => initPortGraphs());
