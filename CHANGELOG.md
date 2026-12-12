@@ -5,6 +5,11 @@
 Pembaruan dari 0.4.0: ganti image lalu jalankan ulang; migrasi 0030 sampai 0032 otomatis. Tidak ada port baru di
 server pusat. Collector site memakai image collector yang sama (lihat `deploy/site`).
 
+- **Cek layanan, tampilan baru**: daftar cek di kiri dengan persen uptime 24 jam dan bar detak 30 cek terakhir,
+  detail cek terpilih di kanan: bar detak 90 cek, respons terakhir, rata-rata respons, uptime 24 jam dan 30 hari,
+  sisa umur sertifikat, grafik waktu respons 24 jam dengan garis ambang lambat, dan riwayat perubahan status. Bisa
+  disaring per status dan dicari. Riwayat diambil dari VictoriaMetrics, tanpa tabel baru. Cek HTTP yang gagal dengan
+  kode 400 pada alamat `http://` diberi petunjuk untuk pindah ke `https://`. Halaman memuat ulang sendiri tiap menit.
 - **Collector site**: collector kecil di site tambang mengukur ping dan SNMP perangkat lokal lalu mengirim ke pusat
   lewat HTTPS. Saat jalur ke pusat putus, hasil diantrekan di disk site dan dikirim berurutan saat pulih, jadi
   kejadian down/up tetap tercatat dengan jam aslinya dan perangkat site tidak ikut dinyatakan down karena jalurnya.

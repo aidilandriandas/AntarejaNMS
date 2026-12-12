@@ -26,7 +26,7 @@ class CheckTest extends TestCase
         $this->actingAs($eng)->post('/cek-layanan', $base + ['url' => 'https://fms.local/login', 'expect_status' => '2xx'])->assertSessionHasErrors('expect_status');
         $this->actingAs($eng)->post('/cek-layanan', $base + ['url' => 'https://fms.local/login', 'slow_ms' => 20000])->assertSessionHasErrors('slow_ms');
         $this->actingAs($eng)->post('/cek-layanan', $base + ['url' => 'https://fms.local/login', 'expect_status' => '200,302', 'port' => 22, 'query' => 'x.local'])
-            ->assertRedirect(route('checks.index'));
+            ->assertRedirect();
         $c = ServiceCheck::firstWhere('name', 'Login FMS');
         $this->assertSame(['https://fms.local/login', null, null, 'unknown'], [$c->url, $c->port, $c->query, $c->status], 'kolom jenis lain dikosongkan');
         $this->assertTrue(DB::table('audit_logs')->where('subject_id', $c->id)->where('description', 'like', 'Cek layanan Login FMS%')->exists());
@@ -46,6 +46,7 @@ class CheckTest extends TestCase
         $viewer = $this->user('viewer');
         $this->actingAs($viewer)->get('/cek-layanan')->assertOk()->assertSee('fms.tambang.local')->assertDontSee('Tambah cek');
         $this->actingAs($viewer)->get('/cek-layanan/tambah')->assertForbidden();
+        $this->actingAs($viewer)->get('/cek-layanan?status=down')->assertOk()->assertSee('Tidak ada cek yang cocok');
         $this->actingAs($viewer)->get('/perangkat/' . $dev)->assertOk()->assertSee('Cek layanan');
     }
 
@@ -60,5 +61,15 @@ class CheckTest extends TestCase
             }
         });
         $this->actingAs($this->user('engineer'))->post("/cek-layanan/{$id}/uji")->assertSessionHas('error', 'Cek Web gagal: kode HTTP 503 (diharapkan 200-399)');
+    }
+
+    public function test_tampilan_detail_dan_petunjuk_https(): void
+    {
+        \Illuminate\Support\Facades\Http::fake(['*' => \Illuminate\Support\Facades\Http::response(['status' => 'success', 'data' => ['resultType' => 'vector', 'result' => []]])]);
+        $dev = $this->dev();
+        $id = DB::table('service_checks')->insertGetId(['name' => 'UNIFI', 'device_id' => $dev, 'type' => 'http', 'url' => 'http://10.17.0.20:8443/', 'interval_s' => 60, 'timeout_s' => 10,
+            'severity' => 'average', 'enabled' => true, 'status' => 'down', 'last_error' => 'kode HTTP 400 (diharapkan 200-399)']);
+        $this->actingAs($this->user('viewer'))->get('/cek-layanan?cek=' . $id)->assertOk()
+            ->assertSee('UNIFI')->assertSee('Uptime')->assertSee('Riwayat status')->assertSee('https://10.17.0.20:8443/');
     }
 }

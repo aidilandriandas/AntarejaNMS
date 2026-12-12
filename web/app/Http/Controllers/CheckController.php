@@ -13,15 +13,41 @@ use Illuminate\Validation\ValidationException;
 /** Cek layanan HTTP(S), TCP, DNS. Lihat: semua peran; tambah/ubah/hapus/uji: engineer & admin. */
 class CheckController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, \App\Services\CheckBeats $beats, \App\Services\Metrics $metrics)
     {
-        $q = ServiceCheck::with('device.site')->orderByRaw("CASE status WHEN 'down' THEN 0 WHEN 'slow' THEN 1 WHEN 'unknown' THEN 2 ELSE 3 END")->orderBy('name');
+        $q = ServiceCheck::with('device.site')->orderByRaw("CASE WHEN NOT enabled THEN 4 WHEN status = 'down' THEN 0 WHEN status = 'slow' THEN 1 WHEN status = 'unknown' THEN 2 ELSE 3 END")->orderBy('name');
         if (in_array($s = $request->query('status'), ['up', 'slow', 'down', 'unknown'], true)) {
-            $q->where('status', $s);
+            $q->where('status', $s)->where('enabled', true);
+        }
+        if ($term = trim((string) $request->query('q'))) {
+            $like = '%' . str_replace(['%', '_'], ['\%', '\_'], $term) . '%';
+            $q->where(fn ($w) => $w->where('name', 'ilike', $like)->orWhere('url', 'ilike', $like)
+                ->orWhereHas('device', fn ($d) => $d->where('name', 'ilike', $like)->orWhere('host', 'ilike', $like)));
+        }
+        $checks = $q->get();
+        $sel = $checks->firstWhere('id', $request->integer('cek')) ?? $checks->first();
+        $ids = $checks->pluck('id');
+
+        $detail = null;
+        if ($sel) {
+            $one = collect([$sel]);
+            $detail = [
+                'beats' => $beats->beats($one, 90)[$sel->id] ?? [],
+                'up24' => $beats->uptime($one->pluck('id'), '24h')[$sel->id] ?? null,
+                'up30' => $beats->uptime($one->pluck('id'), '30d')[$sel->id] ?? null,
+                'avg24' => $beats->avgMs($one->pluck('id'), '24h')[$sel->id] ?? null,
+                'chart' => $metrics->range(['ms' => "avg_over_time(antareja_check_ms{check_id=\"{$sel->id}\"}[" . max(60, intdiv(86400, 360)) . 's])'], 86400),
+                'events' => \App\Models\DeviceEvent::where('device_id', $sel->device_id)->whereIn('kind', ['check_down', 'check_up', 'check_slow'])
+                    ->where('message', 'like', 'Cek ' . str_replace(['%', '_'], ['\%', '\_'], $sel->name) . ' (%')->orderByDesc('at')->limit(15)->get(),
+            ];
         }
 
         return view('checks.index', [
-            'checks' => $q->get(),
+            'checks' => $checks,
+            'sel' => $sel,
+            'detail' => $detail,
+            'beats' => $beats->beats($checks->where('enabled', true), 30),
+            'up24' => $beats->uptime($ids, '24h'),
             'counts' => ServiceCheck::where('enabled', true)->selectRaw('status, count(*) n')->groupBy('status')->pluck('n', 'status'),
             'certSoon' => ServiceCheck::where('enabled', true)->whereNotNull('cert_expires_at')->where('cert_expires_at', '<', now()->addDays(30))->count(),
         ]);
@@ -49,7 +75,7 @@ class CheckController extends Controller
         $c->save();
         Audit::log('created', "Cek layanan {$c->name} ({$c->typeLabel()}) dibuat untuk {$c->device->name}", $c);
 
-        return redirect()->route('checks.index')->with('ok', "Cek {$c->name} dibuat. Hasil pertama muncul dalam 15 detik, atau klik Uji sekarang.");
+        return redirect()->route('checks.index', ['cek' => $c->id])->with('ok', "Cek {$c->name} dibuat. Hasil pertama muncul dalam 15 detik, atau klik Uji sekarang.");
     }
 
     public function update(Request $request, ServiceCheck $check)
@@ -62,7 +88,7 @@ class CheckController extends Controller
         $check->save();
         Audit::log('updated', "Cek layanan {$check->name} diubah", $check, $changes);
 
-        return redirect()->route('checks.index')->with('ok', "Cek {$check->name} disimpan.");
+        return redirect()->route('checks.index', ['cek' => $check->id])->with('ok', "Cek {$check->name} disimpan.");
     }
 
     public function destroy(ServiceCheck $check)

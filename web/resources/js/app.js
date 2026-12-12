@@ -355,6 +355,9 @@ if (card) {
 if (document.querySelector('[data-live-card]')) {
     import('./livetraffic.js').then(({ initLive }) => initLive());
 }
+if (document.querySelector('[data-mon]')) {
+    import('./monitors.js').then(({ initMonitors }) => initMonitors());
+}
 if (document.querySelector('[data-graphs]')) {
     import('./graphs.js').then(({ initGraphs }) => initGraphs());
 }
