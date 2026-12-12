@@ -275,6 +275,13 @@ details.ack summary::-webkit-details-marker { display: none; }
 .ack-pop.card > .hd, .ack-pop.card > .bd { padding: 0; border: 0; }
 .modal { position: fixed; inset: 0; z-index: var(--z-modal); background: var(--color-scrim); display: grid; place-items: center; padding: var(--space-md); }
 .modal-box { background: var(--color-surface); border-radius: var(--radius-card); box-shadow: var(--shadow-pop); overflow: hidden; }
+.modal-form { display: flex; flex-direction: column; max-height: 92vh; }
+.modal-hd { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); border-bottom: 1px solid var(--color-rule-strong); }
+.modal-hd h2 { margin: 0; font-size: 17px; }
+.modal-bd { padding: var(--space-md); overflow: auto; }
+.card > .hd .hd-actions { display: flex; gap: var(--space-2xs); margin-left: auto; }
+.help-details summary { cursor: pointer; font-weight: 600; padding: var(--space-sm) var(--space-md); }
+.help-details > div { padding: 0 var(--space-md) var(--space-sm); font-size: 13.5px; }
 .modal-box .card > .hd { padding: var(--space-sm) var(--space-md); }
 .tabs { display: flex; gap: var(--space-3xs); border-bottom: 1px solid var(--color-rule-strong); overflow-x: auto; overflow-y: hidden; margin-bottom: var(--space-lg); }
 .tabs a { padding: 10px var(--space-sm); color: var(--color-ink-2); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; font-weight: 600; }

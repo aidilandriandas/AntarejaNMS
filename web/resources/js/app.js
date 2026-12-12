@@ -79,6 +79,32 @@ $$('form[data-confirm]').forEach((f) => f.addEventListener('submit', (e) => {
     if (!confirm(f.dataset.confirm)) e.preventDefault();
 }));
 
+// Popup form (komponen x-modal)
+const focusModal = (m) => $('input:not([type=hidden]):not([readonly]), select, textarea', m)?.focus();
+$$('[data-modal]').forEach((m) => {
+    const close = $('[data-modal-close]', m);
+    const hide = (e) => {
+        if (close?.getAttribute('href') !== '#') return; // dibuka server: tautan membersihkan alamat
+        e.preventDefault();
+        m.hidden = true;
+    };
+    close?.addEventListener('click', hide);
+    $$('[data-modal-cancel]', m).forEach((c) => c.addEventListener('click', hide));
+    m.addEventListener('click', (e) => { if (e.target === m) close?.click(); });
+    if (!m.hidden) focusModal(m);
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    $$('[data-modal]').forEach((m) => { if (!m.hidden) $('[data-modal-close]', m)?.click(); });
+});
+$$('[data-modal-open]').forEach((b) => b.addEventListener('click', (e) => {
+    const m = document.getElementById(b.dataset.modalOpen);
+    if (!m) return;
+    e.preventDefault();
+    m.hidden = false;
+    focusModal(m);
+}));
+
 // Klik tombol di dalam baris port tidak ikut memilih grafik port
 $$('form[data-stop]').forEach((f) => f.addEventListener('click', (e) => e.stopPropagation()));
 $$('[data-stop-row]').forEach((a) => a.addEventListener('click', (e) => e.stopPropagation()));

@@ -31,6 +31,8 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   Peringatan / Tidak memenuhi (ambang per link, bawaan 98% dan 97%), waktu normal dan gangguan, latensi, jitter, loss
   rata-rata, jumlah sampel ping, tren harian, grafik detail dengan pita gangguan, daftar insiden (mulai, pulih, durasi,
   penyebab), tabel per hari, CSV dan cetak. Link diatur engineer (Atur link). Migrasi 0048.
+- **Form IPAM jadi popup**: Catat IP, Tambah subnet, Tambah/Ubah range, dan Ubah subnet sekarang dibuka lewat tombol,
+  jadi tabel Daftar IP dan Subnet memakai lebar penuh. Popup bisa ditutup dengan Esc atau klik di luar.
 - **IPAM disederhanakan**: kolom dan isian VLAN tidak ditampilkan lagi (data lama tetap tersimpan). Range peruntukan
   sekarang bisa diubah dari halaman subnet lewat tombol pensil, dan teks peruntukan di daftar subnet langsung
   membuka bagian Peruntukan.
