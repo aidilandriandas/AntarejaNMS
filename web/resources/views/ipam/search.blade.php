@@ -3,7 +3,7 @@
 @section('content')
 <div class="crumbs"><a href="{{ route('ipam.index') }}">IPAM</a> / Cari</div>
 @include('ipam._nav', ['q' => $q])
-<section class="card"><div class="hd"><h2>Hasil untuk "{{ $q }}"</h2><span class="sub">{{ $results->count() }} entri ARP</span></div><div class="bd flush">
+<section class="card"><div class="hd"><h2>{{ $q === "" ? "Lacak IP atau MAC" : "Hasil untuk " . $q }}</h2><span class="sub">{{ $results->count() }} entri ARP</span></div><div class="bd flush">
     @if($q === '')<div class="empty">Ketik alamat IP (boleh sebagian, mis. 10.10.5.) atau MAC (format apa pun).</div>
     @elseif($results->isEmpty())<div class="empty">Tidak ditemukan di tabel ARP router mana pun.</div>
     @else
