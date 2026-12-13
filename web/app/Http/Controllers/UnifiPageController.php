@@ -53,6 +53,7 @@ class UnifiPageController extends Controller
     {
         $c = new UnifiController($this->validated($request, true));
         $c->setPassword($request->input('password'));
+        $c->setSnmpCommunity($request->input('snmp_community'));
         $c->save();
         Audit::log('created', "UniFi Controller {$c->name} ditambahkan ({$c->url})", $c);
 
@@ -68,10 +69,19 @@ class UnifiPageController extends Controller
     {
         $controller->fill($this->validated($request, false));
         $controller->setPassword($request->input('password'));
+        $controller->setSnmpCommunity($request->input('snmp_community'));
+        if ($request->boolean('snmp_clear')) {
+            $controller->snmp_community_enc = null;
+        }
         $controller->save();
         Audit::log('updated', "UniFi Controller {$controller->name} diubah", $controller);
+        $msg = "Controller {$controller->name} disimpan.";
+        if ($request->boolean('snmp_apply') && $controller->snmp_community_enc) {
+            $n = $this->applySnmp($controller);
+            $msg .= $n ? " SNMP v2c dinyalakan di {$n} perangkat UniFi." : ' Semua perangkat UniFi controller ini sudah memakai SNMP.';
+        }
 
-        return redirect()->route('unifi.index')->with('ok', "Controller {$controller->name} disimpan.");
+        return redirect()->route('unifi.index')->with('ok', $msg);
     }
 
     public function destroy(UnifiController $controller)
@@ -97,6 +107,23 @@ class UnifiPageController extends Controller
         return back()->with('ok', $msg . (($r['added'] ?? 0) ? ", {$r['added']} ditambahkan ke ANTAREJA." : '.'));
     }
 
+    /**
+     * Nyalakan SNMP v2c (community dari controller) di perangkat ANTAREJA yang tertaut ke perangkat UniFi controller ini
+     * dan belum memakai SNMP. Perangkat yang sudah diatur SNMP-nya tidak disentuh. Hanya setelan pantauan di ANTAREJA,
+     * tidak ada yang dikirim ke perangkat.
+     */
+    private function applySnmp(UnifiController $c): int
+    {
+        $ids = UnifiDevice::where('controller_id', $c->id)->whereNotNull('device_id')->pluck('device_id');
+        $n = \App\Models\Device::withoutGlobalScopes()->whereIn('id', $ids)->where('snmp_enabled', false)
+            ->update(['snmp_enabled' => true, 'snmp_version' => '2c', 'snmp_community_enc' => $c->snmp_community_enc]);
+        if ($n) {
+            Audit::log('updated', "SNMP v2c dinyalakan di {$n} perangkat dari UniFi Controller {$c->name}", $c);
+        }
+
+        return $n;
+    }
+
     private function validated(Request $r, bool $creating): array
     {
         $d = $r->validate([
@@ -105,12 +132,13 @@ class UnifiPageController extends Controller
             'site' => ['required', 'string', 'max:64', 'regex:/^[A-Za-z0-9_-]+$/'],
             'username' => ['required', 'string', 'max:128'],
             'password' => [$creating ? 'required' : 'nullable', 'string', 'max:256'],
+            'snmp_community' => ['nullable', 'string', 'max:128'],
             'site_id' => ['nullable', 'integer', 'exists:sites,id'],
         ], [
             'url.regex' => 'Isi alamat dasar controller saja, mis. https://10.17.0.20:8443 (tanpa /manage atau path lain).',
             'site.regex' => 'Nama site di controller: huruf, angka, garis bawah. Bawaan "default".',
         ]);
-        unset($d['password']);
+        unset($d['password'], $d['snmp_community']);
         $d['url'] = rtrim($d['url'], '/');
         foreach (['verify_tls', 'enabled', 'auto_add'] as $b) {
             $d[$b] = $r->boolean($b);

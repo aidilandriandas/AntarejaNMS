@@ -5,6 +5,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/aidilandriandas/antarejanms/collector/internal/dbtest"
@@ -41,6 +42,27 @@ func TestRunnerSimpanTautkanDanKejadian(t *testing.T) {
 	}
 	if apSite != site || cat != "wireless" || snmp {
 		t.Fatalf("AP otomatis: site %d kategori %s snmp %v", apSite, cat, snmp)
+	}
+
+	// Dengan community SNMP di controller, perangkat baru langsung memakai SNMP v2c
+	comm, _ := box.Encrypt("antareja-ro")
+	dbtest.Exec(t, db, `UPDATE unifi_controllers SET snmp_community_enc = $1 WHERE id = $2`, comm, ctl)
+	f.devices = strings.Replace(twoDevices, `"mac":"aa:bb:cc:00:00:02"`, `"mac":"aa:bb:cc:00:00:03"`, 1)
+	f.devices = strings.Replace(f.devices, `"10.9.0.12"`, `"10.9.0.13"`, 1)
+	if err := r.Run(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var ver, commEnc string
+	if err := db.QueryRow(ctx, `SELECT d.snmp_enabled, d.snmp_version, d.snmp_community_enc FROM unifi_devices u JOIN devices d ON d.id = u.device_id WHERE u.mac = 'aa:bb:cc:00:00:03'`).Scan(&snmp, &ver, &commEnc); err != nil {
+		t.Fatal(err)
+	}
+	if plain, _ := box.Decrypt(commEnc); !snmp || ver != "2c" || plain != "antareja-ro" {
+		t.Fatalf("snmp %v %s %q", snmp, ver, plain)
+	}
+	dbtest.Exec(t, db, `UPDATE unifi_controllers SET snmp_community_enc = NULL WHERE id = $1`, ctl)
+	f.devices = twoDevices
+	if err := r.Run(ctx); err != nil {
+		t.Fatal(err)
 	}
 	var swLink int64
 	var clients *int

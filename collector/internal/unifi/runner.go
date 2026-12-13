@@ -41,6 +41,7 @@ type controller struct {
 	PassEnc               *string
 	VerifyTLS, AutoAdd    bool
 	SiteID                *int64
+	SNMPEnc               *string // community SNMP v2c terenkripsi untuk perangkat yang ditambahkan otomatis
 }
 
 // Result ringkasan satu kali baca controller (untuk tombol "Uji sekarang").
@@ -53,11 +54,11 @@ type Result struct {
 	UnifiOS bool   `json:"unifi_os"`
 }
 
-const ctlCols = `id, name, url, site, username, password_enc, verify_tls, auto_add, site_id`
+const ctlCols = `id, name, url, site, username, password_enc, verify_tls, auto_add, site_id, snmp_community_enc`
 
 func scanCtl(r pgx.Row) (controller, error) {
 	var k controller
-	err := r.Scan(&k.ID, &k.Name, &k.URL, &k.Site, &k.User, &k.PassEnc, &k.VerifyTLS, &k.AutoAdd, &k.SiteID)
+	err := r.Scan(&k.ID, &k.Name, &k.URL, &k.Site, &k.User, &k.PassEnc, &k.VerifyTLS, &k.AutoAdd, &k.SiteID, &k.SNMPEnc)
 	return k, err
 }
 
@@ -215,8 +216,10 @@ func (r *Runner) save(ctx context.Context, k controller, d Device, now time.Time
 			devID = &found
 		case errors.Is(e, pgx.ErrNoRows) && k.AutoAdd && d.Adopted:
 			note := fmt.Sprintf("Ditambahkan otomatis dari UniFi Controller %s (MAC %s, model %s).", k.Name, d.MAC, d.Model)
-			if e2 := r.DB.QueryRow(ctx, `INSERT INTO devices (name, host, site_id, category, ping_enabled, snmp_enabled, notes)
-				VALUES ($1, $2, $3, $4, true, false, $5) RETURNING id`, trim(name, 128), ip, k.SiteID, Category(d.Type), note).Scan(&found); e2 != nil {
+			// Community disalin apa adanya (sudah terenkripsi dengan kunci yang sama dengan kolom perangkat)
+			snmp := k.SNMPEnc != nil && *k.SNMPEnc != ""
+			if e2 := r.DB.QueryRow(ctx, `INSERT INTO devices (name, host, site_id, category, ping_enabled, snmp_enabled, snmp_version, snmp_community_enc, notes)
+				VALUES ($1, $2, $3, $4, true, $5, '2c', $6, $7) RETURNING id`, trim(name, 128), ip, k.SiteID, Category(d.Type), snmp, k.SNMPEnc, note).Scan(&found); e2 != nil {
 				return false, e2
 			}
 			devID, added = &found, true

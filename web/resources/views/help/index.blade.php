@@ -240,7 +240,7 @@
     <ul class="help-list">
         <li>AP, switch, dan gateway UniFi bisa dipantau tanpa SNMP: ANTAREJA membaca statusnya langsung dari <b>UniFi Controller</b> tiap menit. Hanya membaca, tidak ada setelan yang diubah.</li>
         <li>Siapkan akun lokal di controller dengan peran <b>View Only</b> dan tanpa MFA. Admin ANTAREJA menambahkannya di menu <b>UniFi</b>, <i>Tambah controller</i>. Password disimpan terenkripsi.</li>
-        <li>Perangkat UniFi yang IP-nya sudah terdaftar ditautkan. Yang belum, ditambahkan otomatis sebagai perangkat ping saja (bisa dimatikan per controller).</li>
+        <li>Perangkat UniFi yang IP-nya sudah terdaftar ditautkan. Yang belum, ditambahkan otomatis sebagai perangkat ping, plus SNMP v2c bila community SNMP diisi di form controller (penambahan otomatis bisa dimatikan per controller).</li>
         <li>Perangkat yang <b>terputus</b>, <b>heartbeat terlewat</b>, <b>galat inform</b>, atau <b>terisolasi</b> di controller menjadi problem Average. Bila perangkatnya sudah down lewat ping, problem ini ditandai terdampak supaya tidak dobel.</li>
         <li>Bila controller gagal dibaca (password salah, alamat salah), kartunya merah dengan penjelasan, dan data perangkat terakhir tidak dipakai untuk problem.</li>
     </ul>

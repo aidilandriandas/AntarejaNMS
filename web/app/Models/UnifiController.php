@@ -15,7 +15,7 @@ class UnifiController extends Model
 {
     protected $fillable = ['name', 'url', 'site', 'username', 'verify_tls', 'enabled', 'auto_add', 'site_id'];
 
-    protected $hidden = ['password_enc'];
+    protected $hidden = ['password_enc', 'snmp_community_enc'];
 
     protected function casts(): array
     {
@@ -37,6 +37,14 @@ class UnifiController extends Model
     {
         if ($plain !== null && $plain !== '') {
             $this->password_enc = Crypt::encryptString($plain);
+        }
+    }
+
+    /** Community SNMP v2c untuk perangkat yang ditambahkan otomatis. Kosong = biarkan yang lama. */
+    public function setSnmpCommunity(?string $plain): void
+    {
+        if ($plain !== null && $plain !== '') {
+            $this->snmp_community_enc = Crypt::encryptString($plain);
         }
     }
 

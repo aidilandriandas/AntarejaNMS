@@ -41,6 +41,41 @@ class UnifiTest extends TestCase
         $this->assertFalse($c->enabled);
     }
 
+    public function test_community_snmp_terenkripsi_dan_diterapkan(): void
+    {
+        $admin = $this->user('admin');
+        $linked = Device::create(['name' => 'SW Workshop', 'host' => '10.9.0.12']);
+        $done = Device::create(['name' => 'SW Lama', 'host' => '10.9.0.13', 'snmp_enabled' => true, 'snmp_version' => '2c']);
+        $done->setSecret('snmp_community_enc', 'lama');
+        $done->save();
+        $other = Device::create(['name' => 'Lain', 'host' => '10.9.0.99']);
+        $c = new UnifiController(['name' => 'Kantor', 'url' => 'https://10.0.0.5:8443', 'site' => 'default', 'username' => 'ro']);
+        $c->setPassword('x');
+        $c->save();
+        DB::table('unifi_devices')->insert([
+            ['controller_id' => $c->id, 'mac' => 'aa:00:00:00:00:01', 'device_id' => $linked->id, 'name' => 'SW Workshop', 'state' => 1],
+            ['controller_id' => $c->id, 'mac' => 'aa:00:00:00:00:02', 'device_id' => $done->id, 'name' => 'SW Lama', 'state' => 1],
+        ]);
+        $this->actingAs($admin)->put(route('unifi.update', $c), ['name' => 'Kantor', 'url' => 'https://10.0.0.5:8443', 'site' => 'default', 'username' => 'ro',
+            'snmp_community' => 'antareja-ro', 'snmp_apply' => '1', 'enabled' => '1'])
+            ->assertSessionHas('ok', 'Controller Kantor disimpan. SNMP v2c dinyalakan di 1 perangkat UniFi.');
+        $c->refresh();
+        $this->assertSame('antareja-ro', Crypt::decryptString($c->snmp_community_enc));
+        $this->assertArrayNotHasKey('snmp_community_enc', $c->toArray());
+        $linked->refresh();
+        $this->assertTrue($linked->snmp_enabled);
+        $this->assertSame('antareja-ro', $linked->secret('snmp_community_enc'));
+        $this->assertSame('lama', $done->refresh()->secret('snmp_community_enc'));
+        $this->assertFalse((bool) $other->refresh()->snmp_enabled);
+        $this->actingAs($admin)->get(route('unifi.edit', $c))->assertOk()->assertDontSee('antareja-ro');
+
+        // Kosong = tetap; hapus = null
+        $this->actingAs($admin)->put(route('unifi.update', $c), ['name' => 'Kantor', 'url' => 'https://10.0.0.5:8443', 'site' => 'default', 'username' => 'ro', 'snmp_community' => '']);
+        $this->assertNotNull($c->refresh()->snmp_community_enc);
+        $this->actingAs($admin)->put(route('unifi.update', $c), ['name' => 'Kantor', 'url' => 'https://10.0.0.5:8443', 'site' => 'default', 'username' => 'ro', 'snmp_clear' => '1']);
+        $this->assertNull($c->refresh()->snmp_community_enc);
+    }
+
     public function test_validasi_alamat_dan_hak_akses(): void
     {
         $admin = $this->user('admin');
