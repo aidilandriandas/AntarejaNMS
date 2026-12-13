@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Kerja;
+namespace App\Http\Controllers\Job;
 
 use App\Http\Controllers\Controller;
 use App\Models\Device;
@@ -41,7 +41,7 @@ class JobController extends Controller
         }
         $tab === 'done' ? $q->orderByDesc('done_at') : $q->triage();
 
-        return view('kerja.index', [
+        return view('job.index', [
             'tab' => $tab,
             'jobs' => $q->paginate(30)->withQueryString(),
             'users' => User::where('active', true)->orderBy('name')->get(['id', 'name']),
@@ -57,7 +57,7 @@ class JobController extends Controller
             $job->site_id = $d->site_id;
         }
 
-        return view('kerja.form', $this->formData($job));
+        return view('job.form', $this->formData($job));
     }
 
     public function store(Request $request)
@@ -68,19 +68,19 @@ class JobController extends Controller
         $job->notes()->create(['user_id' => $request->user()->id, 'kind' => 'status', 'body' => 'Job dibuat dengan status ' . $job->statusLabel() . '.']);
         Audit::log('created', "Job #{$job->id} \"{$job->title}\" dibuat");
 
-        return redirect()->route('kerja.jobs.show', $job)->with('ok', 'Job dicatat.');
+        return redirect()->route('job.show', $job)->with('ok', 'Job dicatat.');
     }
 
     public function show(Job $job)
     {
         $job->load('notes.user:id,name', 'assignee:id,name', 'creator:id,name', 'site:id,code,name', 'device:id,name,host,status');
 
-        return view('kerja.show', ['job' => $job]);
+        return view('job.show', ['job' => $job]);
     }
 
     public function edit(Job $job)
     {
-        return view('kerja.form', $this->formData($job));
+        return view('job.form', $this->formData($job));
     }
 
     public function update(Request $request, Job $job)
@@ -92,7 +92,7 @@ class JobController extends Controller
         $this->logChange($job, $old, $request->user()->id, null);
         Audit::log('updated', "Job #{$job->id} \"{$job->title}\" diubah");
 
-        return redirect()->route('kerja.jobs.show', $job)->with('ok', 'Perubahan job disimpan.');
+        return redirect()->route('job.show', $job)->with('ok', 'Perubahan job disimpan.');
     }
 
     /** Update cepat: status, persen progres, menunggu apa, dan catatan dalam satu kirim. */
@@ -128,7 +128,7 @@ class JobController extends Controller
         $job->delete();
         Audit::log('deleted', "Job #{$job->id} \"{$job->title}\" dihapus");
 
-        return redirect()->route('kerja.jobs.index')->with('ok', "Job \"{$job->title}\" dihapus.");
+        return redirect()->route('job.list')->with('ok', "Job \"{$job->title}\" dihapus.");
     }
 
     private function formData(Job $job): array

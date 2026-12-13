@@ -41,7 +41,7 @@
             <div class="grp">Akses terbatas</div>
             <p class="nav-note">Akun ini hanya melihat site {{ \App\Models\Site::orderBy('code')->pluck('code')->implode(', ') }}.</p>
             @else
-            <a href="{{ route('kerja.dashboard') }}" class="{{ $nav('kerja.*') }}"><x-icon name="grid"/>Dashboard
+            <a href="{{ route('launcher') }}" class="{{ request()->routeIs('launcher', 'launcher.*', 'job.*') ? 'on' : '' }}"><x-icon name="grid"/>Dashboard
                 @if($jobLate)<span class="count" title="{{ $jobLate }} job lewat tenggat">{{ $jobLate }}</span>@endif</a>
             <a href="{{ route('noc') }}"><x-icon name="monitor"/>Layar NOC</a>
             <a href="{{ route('problems.index') }}" class="{{ $nav('problems.*') }}"><x-icon name="alert"/>Problem

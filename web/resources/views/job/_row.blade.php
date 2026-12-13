@@ -2,7 +2,7 @@
 @php($due = $j->dueInfo())
 <li class="job-item">
     <div class="job-main">
-        <a class="job-title" href="{{ route('kerja.jobs.show', $j) }}">{{ $j->title }}</a>
+        <a class="job-title" href="{{ route('job.show', $j) }}">{{ $j->title }}</a>
         <div class="job-meta">
             <span class="badge plain {{ $j->priorityTone() }}">{{ $j->priorityLabel() }}</span>
             @if($j->status !== 'progress')<span class="badge {{ $j->statusTone() }}">{{ $j->statusLabel() }}</span>@endif
@@ -14,9 +14,9 @@
     </div>
     @if(($quick ?? false) && auth()->user()->can('manage-devices'))
         @if($j->status === 'pending' || $j->status === 'waiting')
-        <form method="post" action="{{ route('kerja.jobs.progress', $j) }}">@csrf<input type="hidden" name="status" value="progress"><button class="btn sm">Mulai</button></form>
+        <form method="post" action="{{ route('job.progress', $j) }}">@csrf<input type="hidden" name="status" value="progress"><button class="btn sm">Mulai</button></form>
         @elseif($j->status === 'progress')
-        <form method="post" action="{{ route('kerja.jobs.progress', $j) }}">@csrf<input type="hidden" name="status" value="done"><button class="btn sm"><x-icon name="check"/>Selesai</button></form>
+        <form method="post" action="{{ route('job.progress', $j) }}">@csrf<input type="hidden" name="status" value="done"><button class="btn sm"><x-icon name="check"/>Selesai</button></form>
         @endif
     @endif
 </li>

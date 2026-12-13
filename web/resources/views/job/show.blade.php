@@ -3,7 +3,7 @@
 @php($due = $job->dueInfo())
 @section('content')
 <div class="page-head">
-    <div><div class="crumbs"><a href="{{ route('kerja.dashboard') }}">Dashboard</a> / <a href="{{ route('kerja.jobs.index') }}">Job</a> / #{{ $job->id }}</div>
+    <div><div class="crumbs"><a href="{{ route('launcher') }}">Dashboard</a> / <a href="{{ route('job.dashboard') }}">Job</a> / #{{ $job->id }}</div>
         <h1>{{ $job->title }}</h1>
         <div class="meta" style="margin-top:8px;align-items:center">
             <span><span class="badge {{ $job->statusTone() }}">{{ $job->statusLabel() }}</span> <span class="badge plain {{ $job->priorityTone() }}">{{ $job->priorityLabel() }}</span></span>
@@ -12,9 +12,9 @@
         </div></div>
     @can('manage-devices')
     <div class="actions">
-        <a class="btn" href="{{ route('kerja.jobs.edit', $job) }}"><x-icon name="edit"/>Ubah</a>
+        <a class="btn" href="{{ route('job.edit', $job) }}"><x-icon name="edit"/>Ubah</a>
         @if(auth()->user()->can('admin') || $job->created_by === auth()->id())
-        <form method="post" action="{{ route('kerja.jobs.destroy', $job) }}" data-confirm="Hapus job {{ $job->title }} beserta riwayatnya?">@csrf @method('DELETE')<button class="btn danger"><x-icon name="trash"/>Hapus</button></form>
+        <form method="post" action="{{ route('job.destroy', $job) }}" data-confirm="Hapus job {{ $job->title }} beserta riwayatnya?">@csrf @method('DELETE')<button class="btn danger"><x-icon name="trash"/>Hapus</button></form>
         @endif
     </div>
     @endcan
@@ -48,7 +48,7 @@
 
     @can('manage-devices')
     <section class="card"><div class="hd"><h2>Update progres</h2></div><div class="bd">
-        <form method="post" action="{{ route('kerja.jobs.progress', $job) }}" class="form">@csrf
+        <form method="post" action="{{ route('job.progress', $job) }}" class="form">@csrf
             <div class="field"><label for="p_status">Status</label><select class="input" id="p_status" name="status">
                 @foreach(\App\Models\Job::STATUSES as $k => [$l])<option value="{{ $k }}" @selected(old('status', $job->status) === $k)>{{ $l }}</option>@endforeach</select></div>
             <div class="field" data-show-if="status=waiting"><label for="p_wait">Menunggu apa</label><input class="input" id="p_wait" name="waiting_for" value="{{ old('waiting_for', $job->waiting_for) }}" maxlength="160"></div>

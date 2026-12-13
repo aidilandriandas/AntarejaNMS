@@ -3,10 +3,10 @@
 @section('title', $editing ? 'Ubah job' : 'Tambah job')
 @section('content')
 <div class="page-head"><div>
-    <div class="crumbs"><a href="{{ route('kerja.dashboard') }}">Dashboard</a> / <a href="{{ route('kerja.jobs.index') }}">Job</a> / {{ $editing ? '#' . $job->id : 'Tambah' }}</div>
+    <div class="crumbs"><a href="{{ route('launcher') }}">Dashboard</a> / <a href="{{ route('job.dashboard') }}">Job</a> / {{ $editing ? '#' . $job->id : 'Tambah' }}</div>
     <h1>{{ $editing ? 'Ubah job' : 'Tambah job' }}</h1></div></div>
 
-<form method="post" action="{{ $editing ? route('kerja.jobs.update', $job) : route('kerja.jobs.store') }}" class="form" style="max-width:760px">@csrf @if($editing) @method('PUT') @endif
+<form method="post" action="{{ $editing ? route('job.update', $job) : route('job.store') }}" class="form" style="max-width:760px">@csrf @if($editing) @method('PUT') @endif
     <div class="field"><label for="title">Nama job</label><input class="input @error('title') is-err @enderror" id="title" name="title" value="{{ old('title', $job->title) }}" maxlength="160" required placeholder="mis. Ganti radio PTP Pit A ke Workshop">
         <x-field-error name="title"/></div>
     <div class="field"><label for="description">Rincian <span class="muted">(opsional)</span></label><textarea class="input" id="description" name="description" rows="4" placeholder="Apa yang harus dikerjakan, lokasi, kebutuhan barang">{{ old('description', $job->description) }}</textarea></div>
@@ -29,6 +29,6 @@
     </div>
     <div class="field"><label for="device_id">Perangkat terkait <span class="muted">(opsional)</span></label><select class="input" id="device_id" name="device_id"><option value="">Tidak ada</option>
         @foreach($devices as $d)<option value="{{ $d->id }}" @selected((int) old('device_id', $job->device_id) === $d->id)>{{ $d->name }} ({{ $d->host }})</option>@endforeach</select></div>
-    <div class="form-foot"><a class="btn" href="{{ $editing ? route('kerja.jobs.show', $job) : route('kerja.dashboard') }}">Batal</a><button class="btn primary">{{ $editing ? 'Simpan perubahan' : 'Simpan job' }}</button></div>
+    <div class="form-foot"><a class="btn" href="{{ $editing ? route('job.show', $job) : route('job.dashboard') }}">Batal</a><button class="btn primary">{{ $editing ? 'Simpan perubahan' : 'Simpan job' }}</button></div>
 </form>
 @endsection

@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Kerja;
+namespace App\Http\Controllers\Job;
 
 use App\Http\Controllers\Controller;
 use App\Models\Job;
@@ -22,7 +22,7 @@ class DashboardController extends Controller
             count(*) FILTER (WHERE status IN ('pending','progress','waiting') AND due_date < CURRENT_DATE) AS overdue,
             count(*) FILTER (WHERE status = 'done' AND done_at >= now() - interval '7 days') AS done7")->first();
 
-        return view('kerja.dashboard', [
+        return view('job.dashboard', [
             'mine' => $mine,
             'counts' => $counts,
             'attention' => $base()->open()->whereNotNull('due_date')->whereDate('due_date', '<=', today()->addDays(3))->triage()->limit(10)->get(),

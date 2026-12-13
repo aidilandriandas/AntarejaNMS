@@ -2,13 +2,13 @@
 @section('title', 'Daftar job')
 @section('content')
 <div class="page-head">
-    <div><div class="crumbs"><a href="{{ route('kerja.dashboard') }}">Dashboard</a> / Job</div><h1>Daftar job</h1>
+    <div><div class="crumbs"><a href="{{ route('launcher') }}">Dashboard</a> / <a href="{{ route('job.dashboard') }}">Job</a> / Daftar</div><h1>Daftar job</h1>
         <p>Semua pekerjaan tim. Urutan: lewat tenggat dulu, lalu prioritas, lalu tenggat terdekat.</p></div>
-    <div class="actions">@can('manage-devices')<a class="btn primary" href="{{ route('kerja.jobs.create') }}"><x-icon name="plus"/>Tambah job</a>@endcan</div>
+    <div class="actions">@can('manage-devices')<a class="btn primary" href="{{ route('job.create') }}"><x-icon name="plus"/>Tambah job</a>@endcan</div>
 </div>
 <div class="seg" style="margin-bottom:var(--space-md)">
-    @foreach(\App\Http\Controllers\Kerja\JobController::TABS as $k => $v)
-    <a class="btn sm {{ $tab === $k ? 'primary' : '' }}" href="{{ route('kerja.jobs.index', ['tab' => $k] + request()->only('q', 'pic', 'site', 'prioritas')) }}">{{ $v }}</a>
+    @foreach(\App\Http\Controllers\Job\JobController::TABS as $k => $v)
+    <a class="btn sm {{ $tab === $k ? 'primary' : '' }}" href="{{ route('job.list', ['tab' => $k] + request()->only('q', 'pic', 'site', 'prioritas')) }}">{{ $v }}</a>
     @endforeach
 </div>
 <section class="card">
@@ -30,7 +30,7 @@
             @php($due = $j->dueInfo())
             <tr class="{{ $due && $due[1] === 'crit' ? 'is-down' : (in_array($j->status, ['done', 'cancelled']) ? 'is-off' : '') }}">
                 <td><span class="badge plain {{ $j->priorityTone() }}">{{ $j->priorityLabel() }}</span></td>
-                <td class="name"><a href="{{ route('kerja.jobs.show', $j) }}">{{ $j->title }}</a><small>#{{ $j->id }}{{ $j->site ? ', ' . $j->site->code : '' }}{{ $j->device ? ', ' . $j->device->name : '' }}</small></td>
+                <td class="name"><a href="{{ route('job.show', $j) }}">{{ $j->title }}</a><small>#{{ $j->id }}{{ $j->site ? ', ' . $j->site->code : '' }}{{ $j->device ? ', ' . $j->device->name : '' }}</small></td>
                 <td><span class="badge {{ $j->statusTone() }}">{{ $j->statusLabel() }}</span>
                     @if($j->status === 'progress')<div class="jbar sm"><span style="width:{{ $j->progress }}%"></span><b>{{ $j->progress }}%</b></div>@endif
                     @if($j->status === 'waiting' && $j->waiting_for)<small class="muted" style="display:block">{{ $j->waiting_for }}</small>@endif</td>
