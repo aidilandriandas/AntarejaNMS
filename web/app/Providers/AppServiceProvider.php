@@ -22,6 +22,8 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // ->links() di mana pun memakai pager ANTAREJA (tampilan bawaan Laravel tidak bergaya di sini)
+        \Illuminate\Pagination\Paginator::defaultView('partials.pager-links');
         Gate::define('admin', fn (User $u) => $u->isAdmin());
         // Engineer yang dibatasi site hanya bisa melihat dan ACK problem; perubahan perangkat lewat akun tanpa batas.
         Gate::define('manage-devices', fn (User $u) => $u->canManageDevices() && SiteScope::for($u) === null);

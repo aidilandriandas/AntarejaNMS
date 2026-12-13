@@ -32,6 +32,6 @@
         </a>
     @endforeach
 </div>
-@if($devices->hasPages())<div class="pager" style="margin-top:var(--space-md)">{{ $devices->links() }}</div>@endif
+<div style="margin-top:var(--space-md)">@include('partials.pager', ['p' => $devices])</div>
 @endif
 @endsection
