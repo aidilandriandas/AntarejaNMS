@@ -130,37 +130,82 @@ function render(d) {
 }
 
 // ---------- CCTV bergantian ----------
+// Gambar halaman berikutnya dimuat lebih dulu di belakang layar; halaman baru baru ditampilkan setelah gambarnya siap
+// (paling lama PRELOAD_MS), jadi tidak ada kotak kosong saat berganti. Gambar terakhir tiap kamera disimpan di
+// `shot` supaya langsung tampil bila kamera itu muncul lagi.
+const PRELOAD_MS = 6000;
 let cams = [];
 let page = 0;
+let busy = false;
+const shot = new Map(); // snap -> { src, ok }
 const camsEl = $('[data-cams]');
+const frameUrl = (snap) => `/live/frame.jpeg?src=${encodeURIComponent(snap)}&t=${Date.now()}`;
+const pages = () => Math.max(1, Math.ceil(cams.length / PER_PAGE));
+const sliceOf = (pg) => cams.slice(pg * PER_PAGE, pg * PER_PAGE + PER_PAGE);
+
+// Muat satu gambar kamera; selesai saat berhasil, gagal, atau habis waktu.
+function load(snap, timeout = PRELOAD_MS) {
+    return new Promise((done) => {
+        const img = new Image();
+        const t = setTimeout(() => { img.onload = img.onerror = null; done(); }, timeout);
+        img.onload = () => {
+            clearTimeout(t);
+            const go = () => { shot.set(snap, { src: img.src, ok: true }); done(); };
+            img.decode ? img.decode().then(go, go) : go();
+        };
+        img.onerror = () => { clearTimeout(t); if (!shot.get(snap)?.ok) shot.set(snap, { src: null, ok: false }); done(); };
+        img.src = frameUrl(snap);
+    });
+}
+const preload = (pg) => Promise.all(sliceOf(pg).map((c) => load(c.snap)));
+
 function setCams(list) {
     const changed = JSON.stringify(list.map((c) => c.snap + (c.bad || ''))) !== JSON.stringify(cams.map((c) => c.snap + (c.bad || '')));
     cams = list;
-    if (changed) drawCams();
+    if (!changed) return;
+    if (page >= pages()) page = 0;
+    drawCams();
+    if (!camsEl.dataset.started) { camsEl.dataset.started = '1'; preload(page).then(paint); }
 }
 function drawCams() {
-    const pages = Math.max(1, Math.ceil(cams.length / PER_PAGE));
-    if (page >= pages) page = 0;
-    $('[data-cam-page]').textContent = cams.length > PER_PAGE ? `${page + 1}/${pages}, ${cams.length} kamera` : cams.length ? `${cams.length} kamera` : '';
-    const slice = cams.slice(page * PER_PAGE, page * PER_PAGE + PER_PAGE);
-    camsEl.innerHTML = slice.length ? slice.map((c) => `<figure class="cc-cam ${c.bad ? 'bad' : ''}"><img data-snap="${esc(c.snap)}" alt="" src="data:image/gif;base64,R0lGODlhAQABAAAAACw=">
-        <span class="nosig">Tidak ada gambar</span>${c.bad ? `<span class="flag">${esc(c.bad)}</span>` : ''}
-        <figcaption><b>${esc(c.name)}</b>${c.site ? `<small>${esc(c.site)}</small>` : ''}</figcaption></figure>`).join('')
-        : '<div class="empty">Belum ada kamera. Tambahkan di menu CCTV.</div>';
-    snaps();
+    $('[data-cam-page]').textContent = cams.length > PER_PAGE ? `${page + 1}/${pages()}, ${cams.length} kamera` : cams.length ? `${cams.length} kamera` : '';
+    const slice = sliceOf(page);
+    camsEl.innerHTML = slice.length ? slice.map((c) => {
+        const s = shot.get(c.snap);
+        const state = s?.ok ? '' : s ? 'nosignal' : 'loading';
+        return `<figure class="cc-cam ${c.bad ? 'bad' : ''} ${state}" data-snap="${esc(c.snap)}">${s?.ok ? `<img alt="" src="${esc(s.src)}">` : '<img alt="" hidden>'}
+        <span class="nosig">Tidak ada gambar</span><span class="wait">Memuat gambar</span>${c.bad ? `<span class="flag">${esc(c.bad)}</span>` : ''}
+        <figcaption><b>${esc(c.name)}</b>${c.site ? `<small>${esc(c.site)}</small>` : ''}</figcaption></figure>`;
+    }).join('') : '<div class="empty">Belum ada kamera. Tambahkan di menu CCTV.</div>';
 }
-function snaps() {
-    if (document.hidden) return;
-    camsEl.querySelectorAll('img[data-snap]').forEach((img) => {
-        const next = new Image();
-        const fig = img.closest('.cc-cam');
-        next.onload = () => { img.src = next.src; fig.classList.remove('nosignal'); };
-        next.onerror = () => fig.classList.add('nosignal');
-        next.src = `/live/frame.jpeg?src=${encodeURIComponent(img.dataset.snap)}&t=${Date.now()}`;
+// Pasang gambar yang sudah tersimpan ke kotak yang tampil, tanpa membangun ulang kotaknya.
+function paint() {
+    camsEl.querySelectorAll('.cc-cam[data-snap]').forEach((fig) => {
+        const s = shot.get(fig.dataset.snap);
+        if (!s) return;
+        const img = $('img', fig);
+        fig.classList.remove('loading');
+        fig.classList.toggle('nosignal', !s.ok);
+        if (s.ok && img.getAttribute('src') !== s.src) { img.src = s.src; img.hidden = false; }
     });
 }
+// Perbarui gambar halaman yang tampil
+async function snaps() {
+    if (document.hidden || busy) return;
+    await preload(page);
+    paint();
+}
 setInterval(snaps, SNAP_MS);
-setInterval(() => { if (cams.length > PER_PAGE) { page += 1; drawCams(); } }, ROTATE_MS);
+// Ganti halaman: muat dulu, baru tampilkan
+setInterval(async () => {
+    if (cams.length <= PER_PAGE || busy || document.hidden) return;
+    busy = true;
+    const next = (page + 1) % pages();
+    await preload(next);
+    page = next;
+    drawCams();
+    busy = false;
+}, ROTATE_MS);
 
 // ---------- Peta ----------
 const geoEl = $('[data-geo]');
