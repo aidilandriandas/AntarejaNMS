@@ -59,7 +59,7 @@
             <p style="margin-bottom:0">Kolom user dan password tidak pernah dibaca. Nilai sel berumus diambil dari hasil terakhir yang disimpan Excel, jadi simpan dulu berkasnya di Excel sebelum diunggah.</p>
         </div></section>
         <section class="card"><div class="hd"><h2>Catatan saat ini</h2></div><div class="bd">
-            <dl class="facts"><dt>Dari impor Excel</dt><dd>{{ $records['excel'] ?? 0 }} IP</dd><dt>Diisi manual</dt><dd>{{ $records['manual'] ?? 0 }} IP</dd></dl>
+            <dl class="facts"><dt>Dari impor Excel</dt><dd>{{ $records['excel'] ?? 0 }} IP</dd><dt>Diisi manual</dt><dd>{{ $records['manual'] ?? 0 }} IP</dd><dt>Dari daftar perangkat</dt><dd>{{ $records['device'] ?? 0 }} IP</dd></dl>
         </div></section>
     </div>
 </div>

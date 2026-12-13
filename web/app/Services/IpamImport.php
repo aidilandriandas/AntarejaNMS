@@ -141,6 +141,14 @@ class IpamImport
                     $q->whereRaw('NOT (host(ip) = ANY(?::text[]))', ['{' . implode(',', $keep) . '}']);
                 }
                 $n['deleted'] = $q->delete();
+                // IP perangkat yang catatan Excel-nya baru dihapus tetap tercatat (dari daftar perangkat)
+                DB::statement(<<<'SQL'
+                    INSERT INTO ip_records (ip, name, kind, source, note, created_at, updated_at)
+                    SELECT DISTINCT ON (host::inet) host::inet, left(name, 128), antareja_ipam_kind(category), 'device', 'Dicatat otomatis dari daftar perangkat', now(), now()
+                    FROM devices WHERE host ~ '^(25[0-5]|2[0-4]\d|1?\d?\d)(\.(25[0-5]|2[0-4]\d|1?\d?\d)){3}$'
+                    ORDER BY host::inet, id
+                    ON CONFLICT (ip) DO NOTHING
+                    SQL);
             }
 
             return $n;

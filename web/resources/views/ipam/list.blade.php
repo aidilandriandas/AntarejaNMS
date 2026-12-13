@@ -27,7 +27,7 @@
         </form>
         <div class="bd flush">
         @if($rows->isEmpty())
-            <div class="empty">@if(array_filter($f))Tidak ada IP yang cocok dengan filter.@else Belum ada catatan IP. Impor Excel mapping IP di tab <b>Impor Excel</b>, atau klik <b>Catat IP</b>.@endif</div>
+            <div class="empty">@if(array_filter($f))Tidak ada IP yang cocok dengan filter.@else Belum ada catatan IP. IP perangkat yang terdaftar tercatat otomatis. Impor Excel mapping IP di tab <b>Impor Excel</b>, atau klik <b>Catat IP</b>.@endif</div>
         @else
         <div class="table-wrap"><table class="t">
             <thead><tr><th>IP</th><th>Nama</th><th>MAC</th><th>Subnet &amp; peruntukan</th><th>Status</th><th>Terakhir terlihat</th>@can('manage-devices')<th></th>@endcan</tr></thead>

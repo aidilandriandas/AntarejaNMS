@@ -15,6 +15,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
 - **UniFi, community SNMP**: form controller punya kolom community SNMP (terenkripsi). Perangkat yang ditambahkan
   otomatis langsung memakai SNMP v2c, dan perangkat UniFi yang sudah ada bisa dinyalakan SNMP-nya sekaligus. Perangkat
   yang SNMP-nya sudah diatur tidak diubah. Migrasi 0061.
+- **IPAM ikut daftar perangkat**: setiap perangkat yang ditambahkan (form, impor CSV, discovery, UniFi, Cek layanan)
+  otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
+  perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
+  dicatat saat pembaruan. Migrasi 0062.
 - **Tampilan baru**: warna mengikuti rambu keselamatan tambang (biru untuk tindakan, hijau aman, kuning waspada,
   merah bahaya), huruf Plus Jakarta Sans, panel putih bertepi tipis, tabel berkepala abu muda. Sidebar batubara
   dengan penanda kuning hi-vis dan menu dikelompokkan (Jaringan, Layanan & aset, Catatan, Pengaturan pantauan,
