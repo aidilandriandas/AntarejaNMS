@@ -192,6 +192,19 @@
             </tbody></table>@endif
         </div></section>
         @endif
+        @foreach($unifi as $u)
+        <section class="card"><div class="hd"><h2>UniFi</h2><a class="sub" href="{{ route('unifi.index') }}">Semua perangkat UniFi</a></div><div class="bd">
+            <dl class="facts">
+                <dt>Status di controller</dt><dd><span class="badge {{ $u->stateTone() }}">{{ $u->stateLabel() }}</span>@if($u->offline() && $u->state_since) <small class="muted">sejak {{ $u->state_since->diffForHumans() }}</small>@endif</dd>
+                <dt>Model</dt><dd>{{ $u->typeLabel() }}, {{ $u->model }}</dd>
+                @if($u->clients !== null)<dt>Klien tersambung</dt><dd>{{ $u->clients }}</dd>@endif
+                @if(! $u->offline() && $u->uptime_s)<dt>Uptime</dt><dd>{{ \App\Support\Wireless::uptime((int) $u->uptime_s) }}</dd>@endif
+                <dt>Firmware</dt><dd class="mono">{{ $u->version }}</dd>
+                <dt>MAC</dt><dd class="mono">{{ $u->mac }}</dd>
+                <dt>Controller</dt><dd>{{ $u->controller?->name }}@if($u->last_seen), terakhir melapor {{ $u->last_seen->diffForHumans() }}@endif</dd>
+            </dl>
+        </div></section>
+        @endforeach
         @if(\App\Support\Fitur::dampak() && $impact && ($impactLine = \App\Services\Impact::line($impact)) !== '')
         <section class="card"><div class="hd"><h2>{{ $device->status === 'down' ? 'Dampak sekarang' : 'Bila perangkat ini mati' }}</h2><a class="sub" href="{{ route('impact.index', ['sim' => [$device->id]]) }}#simulasi">Rincian</a></div><div class="bd">
             <p style="margin:0">{{ ucfirst($impactLine) }}.</p>

@@ -801,3 +801,16 @@ details.tpl[open] > summary { margin-bottom: var(--space-sm); }
 
 .cam-del { display: inline-flex; gap: var(--space-xs); margin-left: auto; align-items: center; }
 th.chk, td.chk { width: 32px; padding-right: 0; }
+
+/* UniFi: kartu controller */
+.unifi-ctls { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--space-md); margin-bottom: var(--space-lg); }
+.unifi-ctls .card { margin: 0; border-top: 3px solid var(--color-ok); }
+.unifi-ctl.bad { border-top-color: var(--color-crit-fill); }
+.unifi-ctl.off { border-top-color: var(--color-rule); }
+.unifi-ctl-head { display: flex; justify-content: space-between; gap: var(--space-sm); align-items: flex-start; }
+.unifi-ctl-head strong { display: block; font-size: 15px; }
+.unifi-ctl-head small { display: block; color: var(--color-muted); word-break: break-all; margin-top: 2px; }
+.unifi-meta { margin: 10px 0 0; font-size: 13px; }
+.unifi-err { margin: 10px 0 0; font-size: 13px; color: var(--color-crit); }
+.unifi-ctl-act { display: flex; gap: var(--space-xs); margin-top: 12px; flex-wrap: wrap; }
+ol.steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }

@@ -29,6 +29,7 @@
     @if(\App\Support\Fitur::runbook())<a href="#runbook">Runbook</a>@endif
     @if(\App\Support\Fitur::on('flow'))<a href="#flow">Flow trafik</a>@endif
     <a href="#cek">Cek layanan</a>
+    <a href="#unifi">UniFi</a>
     @if(\App\Support\Fitur::dampak())<a href="#dampak">Peta dampak</a>@endif
     <a href="#site">Collector site</a>
     <a href="#akun">2FA & login kantor</a>
@@ -232,6 +233,16 @@
         <li><b>Gagal</b> dua kali berturut-turut menjadi problem. <b>Lambat</b> (di atas ambang) dan <b>sertifikat HTTPS hampir habis</b> menjadi Warning.</li>
         <li>Bila perangkatnya sendiri down atau sedang maintenance, problem cek ditandai terdampak dan tidak membanjiri notifikasi.</li>
         <li>Pesan galat menjelaskan penyebabnya, misalnya <i>koneksi ditolak</i> (layanan tidak berjalan), <i>kode HTTP 503</i> (aplikasi bermasalah), atau <i>sertifikat ditolak</i>.</li>
+    </ul>
+</div></section>
+
+<section class="card" id="unifi"><div class="hd"><h2>UniFi</h2></div><div class="bd">
+    <ul class="help-list">
+        <li>AP, switch, dan gateway UniFi bisa dipantau tanpa SNMP: ANTAREJA membaca statusnya langsung dari <b>UniFi Controller</b> tiap menit. Hanya membaca, tidak ada setelan yang diubah.</li>
+        <li>Siapkan akun lokal di controller dengan peran <b>View Only</b> dan tanpa MFA. Admin ANTAREJA menambahkannya di menu <b>UniFi</b>, <i>Tambah controller</i>. Password disimpan terenkripsi.</li>
+        <li>Perangkat UniFi yang IP-nya sudah terdaftar ditautkan. Yang belum, ditambahkan otomatis sebagai perangkat ping saja (bisa dimatikan per controller).</li>
+        <li>Perangkat yang <b>terputus</b>, <b>heartbeat terlewat</b>, <b>galat inform</b>, atau <b>terisolasi</b> di controller menjadi problem Average. Bila perangkatnya sudah down lewat ping, problem ini ditandai terdampak supaya tidak dobel.</li>
+        <li>Bila controller gagal dibaca (password salah, alamat salah), kartunya merah dengan penjelasan, dan data perangkat terakhir tidak dipakai untuk problem.</li>
     </ul>
 </div></section>
 

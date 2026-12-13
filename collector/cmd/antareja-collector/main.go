@@ -55,6 +55,7 @@ import (
 	"github.com/aidilandriandas/antarejanms/collector/internal/syslog"
 	"github.com/aidilandriandas/antarejanms/collector/internal/system"
 	"github.com/aidilandriandas/antarejanms/collector/internal/trap"
+	"github.com/aidilandriandas/antarejanms/collector/internal/unifi"
 )
 
 var version = "0.5.0"
@@ -305,6 +306,25 @@ func run() error {
 			}
 		}()
 
+		// UniFi Controller: status perangkat UniFi dibaca tiap menit (hanya baca)
+		unifiRunner := &unifi.Runner{DB: db, Box: box, Log: log, Writer: p.Writer}
+		go func() {
+			t := time.NewTicker(time.Minute)
+			defer t.Stop()
+			for {
+				rctx, cancel := context.WithTimeout(ctx, 3*time.Minute)
+				if err := unifiRunner.Run(rctx); err != nil && ctx.Err() == nil {
+					log.Warn("baca UniFi Controller gagal", "galat", err)
+				}
+				cancel()
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+			}
+		}()
+
 		// NetFlow v5/v9 dan IPFIX dari router (ringkasan 5 menit), retensi dibersihkan tiap jam
 		var fc *flow.Collector
 		if cfg.FlowUDP != "" {
@@ -425,7 +445,7 @@ func run() error {
 		}()
 
 		if cfg.APIAddr != "" {
-			api := &http.Server{Addr: cfg.APIAddr, Handler: (&apiserver.Server{Poller: p, Notify: disp, Report: reports.Preview, Offsite: off, Checks: checkRunner, Modbus: modbusRunner, Exporter: exporterRunner, Flow: fc, Token: apiserver.Token(box.Key()), Log: log}).Handler(),
+			api := &http.Server{Addr: cfg.APIAddr, Handler: (&apiserver.Server{Poller: p, Notify: disp, Report: reports.Preview, Offsite: off, Checks: checkRunner, Unifi: unifiRunner, Modbus: modbusRunner, Exporter: exporterRunner, Flow: fc, Token: apiserver.Token(box.Key()), Log: log}).Handler(),
 				ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 60 * time.Second}
 			go func() {
 				if err := api.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

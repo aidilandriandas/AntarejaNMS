@@ -11,6 +11,7 @@ use App\Http\Controllers\CctvController;
 use App\Http\Controllers\ChannelController;
 use App\Http\Controllers\ConfigTransferController;
 use App\Http\Controllers\CheckController;
+use App\Http\Controllers\UnifiPageController;
 use App\Http\Controllers\ConfigController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DeviceBulkController;
@@ -232,6 +233,7 @@ Route::middleware('auth')->group(function () {
     Route::get('flow/live', [FlowController::class, 'live'])->name('flow.live')->middleware(['fitur:flow', 'throttle:30,1']);
     Route::get('versi', [VersionController::class, 'index'])->name('versions.index')->middleware('fitur:versi');
     Route::get('routing', [RoutingController::class, 'index'])->name('routing.index');
+    Route::get('unifi', [UnifiPageController::class, 'index'])->name('unifi.index');
     Route::get('link-radio', [\App\Http\Controllers\WirelessController::class, 'index'])->name('wireless.index');
     Route::get('vlan', [VlanController::class, 'index'])->name('vlans.index')->middleware('fitur:vlan');
     Route::get('prediksi', [ForecastController::class, 'index'])->name('forecast.index');
@@ -294,6 +296,12 @@ Route::middleware('auth')->group(function () {
     Route::post('profil/2fa/cadangan', [ProfileController::class, 'twoFactorRecovery'])->name('profile.2fa.recovery')->middleware('throttle:10,1');
 
     Route::middleware('can:admin')->group(function () {
+        Route::get('unifi/controller/tambah', [UnifiPageController::class, 'create'])->name('unifi.create');
+        Route::post('unifi/controller', [UnifiPageController::class, 'store'])->name('unifi.store');
+        Route::get('unifi/controller/{controller}/ubah', [UnifiPageController::class, 'edit'])->name('unifi.edit')->whereNumber('controller');
+        Route::put('unifi/controller/{controller}', [UnifiPageController::class, 'update'])->name('unifi.update')->whereNumber('controller');
+        Route::delete('unifi/controller/{controller}', [UnifiPageController::class, 'destroy'])->name('unifi.destroy')->whereNumber('controller');
+        Route::post('unifi/controller/{controller}/baca', [UnifiPageController::class, 'run'])->name('unifi.run')->whereNumber('controller')->middleware('throttle:10,1');
         Route::post('log/pengaturan', [LogController::class, 'settings'])->name('logs.settings');
         Route::post('trap/pengaturan', [TrapController::class, 'settings'])->name('traps.settings');
         Route::post('peta/pengaturan', [MapController::class, 'settings'])->name('map.settings');

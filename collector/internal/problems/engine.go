@@ -70,6 +70,11 @@ func (e *Engine) Run(ctx context.Context) (Outcome, error) {
 	} else {
 		res.Conds = append(res.Conds, CheckConds(cks, devs, time.Now())...)
 	}
+	if uf, err := e.loadUnifi(ctx); err != nil {
+		return out, err
+	} else {
+		res.Conds = append(res.Conds, UnifiConds(uf, devs)...)
+	}
 	if lh, err := e.loadLogHits(ctx); err != nil {
 		return out, err
 	} else {

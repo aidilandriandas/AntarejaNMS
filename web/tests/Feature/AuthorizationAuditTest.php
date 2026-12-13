@@ -77,6 +77,7 @@ class AuthorizationAuditTest extends TestCase
             'toid' => DB::table('template_oids')->insertGetId(['template_id' => $tpl, 'label' => 'QA', 'oid' => '.1.3.6.1.2.1.1.3.0']),
             'isp' => DB::table('isp_links')->insertGetId(['name' => 'QA isp', 'device_id' => $dev]),
             'profile' => DB::table('camera_profiles')->insertGetId(['name' => 'QA profil']),
+            'controller' => DB::table('unifi_controllers')->insertGetId(['name' => 'QA UniFi', 'url' => 'https://10.99.0.9:8443', 'username' => 'ro']),
             'rule' => DB::table('syslog_rules')->insertGetId(['name' => 'QA', 'pattern' => 'x']),
             'point' => DB::table('modbus_points')->insertGetId(['device_id' => $dev, 'label' => 'QA', 'class' => 'other', 'address' => 1]),
             'link' => DB::table('device_links')->insertGetId(['a_device_id' => $dev, 'b_device_id' => DB::table('devices')->insertGetId(['name' => 'QA b', 'host' => '10.99.0.2'])]),

@@ -43,3 +43,18 @@ func TestCheckConds(t *testing.T) {
 		t.Errorf("sertifikat sudah habis: %+v", c)
 	}
 }
+
+func TestUnifiConds(t *testing.T) {
+	devs := []Device{{ID: 1, Name: "AP-1", Status: "up"}, {ID: 2, Name: "AP-2", Status: "down"}, {ID: 3, Name: "AP-3", Status: "up", InMaintenance: "ganti tiang"}}
+	list := []Unifi{{DeviceID: 1, MAC: "aa", StateLabel: "terputus"}, {DeviceID: 2, MAC: "bb", StateLabel: "terputus"}, {DeviceID: 3, MAC: "cc", StateLabel: "terputus"}, {DeviceID: 9, MAC: "dd"}}
+	cs := UnifiConds(list, devs)
+	if len(cs) != 3 {
+		t.Fatalf("%d kondisi", len(cs))
+	}
+	if cs[0].Suppressed != "" || cs[0].Kind != "unifi" || cs[0].Sensor != "unifi:aa" || cs[0].Title != "AP-1: terputus di UniFi Controller" {
+		t.Fatalf("%+v", cs[0])
+	}
+	if cs[1].Suppressed != "parent" || cs[2].Suppressed != "maintenance" {
+		t.Fatalf("%+v %+v", cs[1], cs[2])
+	}
+}

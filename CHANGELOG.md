@@ -5,6 +5,13 @@
 Pembaruan dari 0.4.0: ganti image lalu jalankan ulang; migrasi 0030 sampai 0032 otomatis. Tidak ada port baru di
 server pusat. Collector site memakai image collector yang sama (lihat `deploy/site`).
 
+- **UniFi Controller**: perangkat UniFi yang tidak memakai SNMP tetap terpantau. ANTAREJA login ke UniFi Controller
+  dengan akun View Only lalu membaca daftar perangkat tiap menit (hanya GET, tidak ada perintah ke controller). Jenis
+  controller (software biasa atau UniFi OS) dikenali otomatis. Menu *UniFi* menampilkan kartu per controller dan
+  daftar perangkat dengan status, klien, uptime, dan firmware; detail perangkat punya kartu UniFi. Perangkat yang
+  IP-nya belum terdaftar ditambahkan otomatis sebagai perangkat ping saja. Perangkat terputus, heartbeat terlewat,
+  galat inform, atau terisolasi menjadi problem Average dan kejadian. Kelola controller hanya untuk admin, tombol
+  *Baca sekarang* untuk uji langsung. Migrasi 0060.
 - **Tampilan baru**: warna mengikuti rambu keselamatan tambang (biru untuk tindakan, hijau aman, kuning waspada,
   merah bahaya), huruf Plus Jakarta Sans, panel putih bertepi tipis, tabel berkepala abu muda. Sidebar batubara
   dengan penanda kuning hi-vis dan menu dikelompokkan (Jaringan, Layanan & aset, Catatan, Pengaturan pantauan,

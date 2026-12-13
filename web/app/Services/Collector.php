@@ -164,6 +164,17 @@ class Collector
         return $res->json();
     }
 
+    /** Baca satu UniFi Controller sekarang (kredensial diambil collector dari database). */
+    public function runUnifi(int $controllerId): array
+    {
+        $res = $this->http()->timeout(60)->post("/v1/unifi/{$controllerId}/run");
+        if (! $res->successful()) {
+            throw new RuntimeException($res->json('error') ?? ('collector menjawab ' . $res->status()));
+        }
+
+        return $res->json();
+    }
+
     /** Uji tujuan salinan backup (tulis, daftar, hapus berkas kecil). */
     public function offsiteTest(): array
     {

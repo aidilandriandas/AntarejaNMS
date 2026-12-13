@@ -1,0 +1,101 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Device;
+use App\Models\UnifiController;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class UnifiTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_admin_tambah_controller_password_terenkripsi(): void
+    {
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->post(route('unifi.store'), [
+            'name' => 'UniFi Kantor', 'url' => 'https://10.17.0.20:8443/', 'site' => 'default',
+            'username' => 'antareja', 'password' => 'Rahasia-123', 'auto_add' => '1', 'enabled' => '1',
+        ])->assertRedirect(route('unifi.index'));
+        $c = UnifiController::firstOrFail();
+        $this->assertSame('https://10.17.0.20:8443', $c->url);
+        $this->assertNotSame('Rahasia-123', $c->password_enc);
+        $this->assertSame('Rahasia-123', Crypt::decryptString($c->password_enc));
+        $this->assertFalse($c->verify_tls);
+        $this->assertTrue($c->auto_add);
+
+        // Password tidak pernah dikirim balik ke browser
+        $this->actingAs($admin)->get(route('unifi.edit', $c))->assertOk()->assertDontSee('Rahasia-123')->assertSee('tersimpan');
+        $this->assertArrayNotHasKey('password_enc', $c->toArray());
+
+        // Ubah tanpa isi password: password lama tetap
+        $this->actingAs($admin)->put(route('unifi.update', $c), ['name' => 'UniFi Pit', 'url' => 'https://10.17.0.20:8443', 'site' => 'default', 'username' => 'antareja', 'password' => ''])
+            ->assertRedirect(route('unifi.index'));
+        $c->refresh();
+        $this->assertSame('UniFi Pit', $c->name);
+        $this->assertSame('Rahasia-123', Crypt::decryptString($c->password_enc));
+        $this->assertFalse($c->enabled);
+    }
+
+    public function test_validasi_alamat_dan_hak_akses(): void
+    {
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->post(route('unifi.store'), ['name' => 'X', 'url' => 'https://10.0.0.1:8443/manage/site/default', 'site' => 'default', 'username' => 'a', 'password' => 'b'])
+            ->assertSessionHasErrors('url');
+        $this->actingAs($admin)->post(route('unifi.store'), ['name' => 'X', 'url' => 'https://10.0.0.1:8443', 'site' => 'default', 'username' => 'a'])
+            ->assertSessionHasErrors('password');
+    }
+
+    public function test_engineer_tidak_bisa_kelola_controller(): void
+    {
+        $eng = $this->user('engineer');
+        $this->actingAs($eng)->get(route('unifi.create'))->assertForbidden();
+        $this->actingAs($eng)->post(route('unifi.store'), [])->assertForbidden();
+        $this->actingAs($eng)->get(route('unifi.index'))->assertOk()->assertDontSee('Tambah controller');
+    }
+
+    public function test_daftar_perangkat_dan_problem_kind(): void
+    {
+        $dev = Device::create(['name' => 'AP Workshop', 'host' => '10.9.0.11']);
+        $c = new UnifiController(['name' => 'Kantor', 'url' => 'https://10.0.0.5:8443', 'site' => 'default', 'username' => 'ro']);
+        $c->setPassword('x');
+        $c->save();
+        DB::table('unifi_controllers')->where('id', $c->id)->update(['status' => 'error', 'last_error' => 'login ditolak (HTTP 400, api.err.Invalid)', 'unifi_os' => false, 'device_count' => 2]);
+        DB::table('unifi_devices')->insert([
+            ['controller_id' => $c->id, 'mac' => 'aa:bb:cc:00:00:01', 'device_id' => $dev->id, 'name' => 'AP Workshop', 'model' => 'U6LR', 'type' => 'uap', 'ip' => '10.9.0.11', 'state' => 1, 'clients' => 14, 'uptime_s' => 90000, 'version' => '6.6.77'],
+            ['controller_id' => $c->id, 'mac' => 'aa:bb:cc:00:00:02', 'device_id' => null, 'name' => 'SW Gudang', 'model' => 'US8P60', 'type' => 'usw', 'ip' => null, 'state' => 0, 'clients' => null, 'uptime_s' => null, 'version' => '7.1.26'],
+        ]);
+        $viewer = $this->user('viewer');
+        $this->actingAs($viewer)->get(route('unifi.index'))->assertOk()
+            ->assertSee('AP Workshop')->assertSee('SW Gudang')->assertSee('Terputus')->assertSee('Tersambung')
+            ->assertSee('Gagal dibaca')->assertSee('api.err.Invalid')->assertSee('UniFi Network (software)')
+            ->assertSee(route('devices.show', $dev), false);
+        $this->actingAs($viewer)->get(route('unifi.index', ['kondisi' => 'putus']))->assertOk()->assertSee('SW Gudang')->assertDontSee('aa:bb:cc:00:00:01');
+        $this->actingAs($viewer)->get(route('unifi.index', ['jenis' => 'uap']))->assertOk()->assertSee('aa:bb:cc:00:00:01')->assertDontSee('SW Gudang');
+
+        $this->actingAs($viewer)->get(route('devices.show', $dev))->assertOk()->assertSee('Status di controller')->assertSee('Klien tersambung')->assertSee('6.6.77');
+
+        $this->assertSame('UniFi Controller', \App\Models\Problem::KINDS['unifi']);
+    }
+
+    public function test_baca_sekarang_lewat_collector(): void
+    {
+        config(['antareja.collector_url' => 'http://collector:8090']);
+        Http::fake(['collector:8090/v1/unifi/*' => Http::sequence()
+            ->push(['ok' => true, 'devices' => 12, 'offline' => 1, 'added' => 3, 'unifi_os' => false])
+            ->push(['ok' => false, 'error' => 'login ditolak'])]);
+        $c = new UnifiController(['name' => 'Kantor', 'url' => 'https://10.0.0.5:8443', 'site' => 'default', 'username' => 'ro']);
+        $c->setPassword('x');
+        $c->save();
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->from(route('unifi.index'))->post(route('unifi.run', $c))
+            ->assertRedirect(route('unifi.index'))->assertSessionHas('ok', 'Controller Kantor terbaca: 12 perangkat, 1 terputus, 3 ditambahkan ke ANTAREJA.');
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), "/v1/unifi/{$c->id}/run"));
+
+        $this->actingAs($admin)->from(route('unifi.index'))->post(route('unifi.run', $c))->assertSessionHas('error', 'Controller Kantor gagal dibaca: login ditolak');
+    }
+}

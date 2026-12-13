@@ -37,6 +37,7 @@ class Problem extends Model
         'forecast' => 'Prediksi habis',
         'routing' => 'BGP / OSPF',
         'stp' => 'STP tidak stabil',
+        'unifi' => 'UniFi Controller',
     ];
 
     protected function casts(): array

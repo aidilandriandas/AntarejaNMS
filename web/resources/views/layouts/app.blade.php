@@ -48,7 +48,7 @@
             @if(\App\Support\Fitur::dampak())<a href="{{ route('impact.index') }}" class="{{ $nav('impact.*') }}"><x-icon name="layers"/>Dampak</a>@endif
             @if(\App\Support\Fitur::runbook())<a href="{{ route('runbooks.index') }}" class="{{ $nav('runbooks.*') }}"><x-icon name="list"/>Runbook</a>@endif
 
-            <details {{ $open('devices.*', 'graphs.*', 'topology.*', 'routing.*', 'wireless.*', 'vlans.*', 'map.*', 'quality.*', 'flow.*', 'versions.*') ?: 'open' }}>
+            <details {{ $open('devices.*', 'graphs.*', 'topology.*', 'routing.*', 'wireless.*', 'unifi.*', 'vlans.*', 'map.*', 'quality.*', 'flow.*', 'versions.*') ?: 'open' }}>
                 <summary>Jaringan @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</summary>
                 <a href="{{ route('devices.index') }}" class="{{ $nav('devices.*') }}"><x-icon name="server"/>Perangkat
                     @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</a>
@@ -56,6 +56,7 @@
                 <a href="{{ route('topology.index') }}" class="{{ $nav('topology.*') }}"><x-icon name="share"/>Topologi</a>
                 <a href="{{ route('map.index') }}" class="{{ $nav('map.*') }}"><x-icon name="map-pin"/>Peta lokasi</a>
                 <a href="{{ route('wireless.index') }}" class="{{ $nav('wireless.*') }}"><x-icon name="antenna"/>Link radio</a>
+                <a href="{{ route('unifi.index') }}" class="{{ $nav('unifi.*') }}"><x-icon name="wifi"/>UniFi</a>
                 <a href="{{ route('quality.index') }}" class="{{ $nav('quality.*') }}"><x-icon name="pulse"/>Kualitas jaringan</a>
                 <a href="{{ route('routing.index') }}" class="{{ $nav('routing.*') }}"><x-icon name="layers"/>Routing</a>
                 @if(\App\Support\Fitur::on('vlan'))<a href="{{ route('vlans.index') }}" class="{{ $nav('vlans.*') }}"><x-icon name="grid"/>VLAN &amp; STP</a>@endif
