@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Tampilan lebih berwarna**: sidebar merah ANTAREJA bergradasi dengan menu aktif berbentuk pil putih, topbar bergaris
+  merah, judul halaman bergaris bawah merah, judul panel dengan penanda merah, header tabel berwarna, dan kotak angka
+  dengan strip warna. Tombol berwarna sesuai fungsinya: utama merah, unduh/unggah/impor hijau, ubah biru, muat ulang
+  hijau toska, hapus merah, daftar dan layar ungu. Berlaku di tema terang dan gelap. Warna status tidak berubah.
 - **Command Center tambang**: layar video wall baru (tombol di Dashboard, alamat `/command-center`) untuk ruang kendali
   tambang. Isinya: angka utama (ketersediaan jaringan, perangkat online, CCTV normal, link radio tersambung, problem,
   insiden, job), status per area dengan yang paling parah di atas, peta tambang, CCTV bergantian 6 kamera tiap 12 detik

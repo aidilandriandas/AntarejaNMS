@@ -17,16 +17,16 @@
   --display-weight: 700;
 
   /* batu kapur & batubara: latar abu kehijauan, tinta hampir hitam */
-  --color-paper: #eef0ed;      /* latar halaman */
+  --color-paper: #f3f1f2;      /* latar halaman: abu hangat */
   --color-qr-bg: #ffffff;      /* latar kode QR: tetap putih di tema gelap supaya bisa dipindai */
-  --color-paper-2: #f4f6f3;    /* baris disorot, sumur */
-  --color-paper-3: #e2e6e1;    /* tombol saat ditekan */
+  --color-paper-2: #f8f6f7;    /* baris disorot, sumur */
+  --color-paper-3: #ebe5e8;    /* tombol saat ditekan */
   --color-surface: #ffffff;    /* lapisan mengambang: popover, modal, menu */
   --color-ink: #15181b;
   --color-ink-2: #3b444b;
   --color-muted: #5a646b;      /* 5,3:1 di atas kertas */
-  --color-rule: #dde1dc;
-  --color-rule-strong: #bcc3bc;
+  --color-rule: #e7e0e3;
+  --color-rule-strong: #c9bfc4;
   /* skala beban link (peta beban): sepi ke penuh, berurutan terang ke pekat lalu hangat */
   /* palet kategori grafik (urutan tetap, divalidasi CVD): flow per aplikasi / IP */
   --color-cat-1: #2a78d6; --color-cat-2: #eb6834; --color-cat-3: #1baf7a; --color-cat-4: #eda100;
@@ -36,11 +36,11 @@
 
   /* merek & aksen: warna rambu keselamatan ISO 7010. Biru = tindakan, kuning hi-vis = penanda pilihan */
   --color-brand: #c8102e;      /* merah ANTAREJA: logo & penanda menu aktif saja */
-  --color-accent: #1d5a99;     /* biru rambu wajib: tindakan utama & tautan (7,0:1) */
+  --color-accent: #b5122b;     /* merah ANTAREJA: tindakan utama & tautan (6,4:1 di atas putih) */
   --color-accent-ink: #ffffff;
-  --color-accent-soft: #e4edf7;
+  --color-accent-soft: #fdecef;
   --color-hivis: #f5b800;      /* kuning hi-vis: penanda menu aktif & fokus, bukan teks */
-  --color-focus: #1d5a99;
+  --color-focus: #b5122b;
   --color-on-fill: #ffffff;    /* teks di atas isian berwarna */
 
   /* status */
@@ -69,22 +69,22 @@
 }
 
 :root[data-theme="dark"] {
-  --color-paper: #101315;
-  --color-paper-2: #1a1e21;
-  --color-paper-3: #23282c;
-  --color-surface: #16191c;
+  --color-paper: #121012;
+  --color-paper-2: #1c191b;
+  --color-paper-3: #272224;
+  --color-surface: #19171a;
   --color-ink: #e8ebe7;
   --color-ink-2: #c0c7c1;
   --color-muted: #959e97;
-  --color-rule: #252a2e;
-  --color-rule-strong: #3a4146;
+  --color-rule: #2a2528;
+  --color-rule-strong: #433b3f;
   --color-cat-1: #3987e5; --color-cat-2: #d95926; --color-cat-3: #199e70; --color-cat-4: #c98500;
   --color-cat-5: #d55181; --color-cat-6: #0ca30c; --color-cat-7: #9085e9; --color-cat-8: #e66767;
   --color-load-1: #2c6b64; --color-load-2: #4fc7b9; --color-load-3: #e7b24c; --color-load-4: #f08a4b; --color-load-5: #ff7a83;
   --color-field: #687069;
-  --color-accent: #7fb2ec;
-  --color-accent-ink: #0b1a2b;
-  --color-accent-soft: #172638;
+  --color-accent: #ff8a98;
+  --color-accent-ink: #2a0007;
+  --color-accent-soft: #2c1317;
   --color-focus: #f5b800;
   --color-on-fill: #0f1214;
   --color-ok: #45c991;   --color-ok-soft: #0f2a1f;

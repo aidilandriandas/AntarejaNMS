@@ -869,3 +869,102 @@ ol.steps { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 6px; }
 .c-blue { --tile: #2563c9; } .c-green { --tile: #1f8a4c; } .c-amber { --tile: #b7791f; }
 .c-red { --tile: #c2362f; } .c-purple { --tile: #7a4fc4; } .c-slate { --tile: #55606e; }
 @media (prefers-reduced-motion: reduce) { .app-tile { transition: none; } .app-tile:hover { transform: none; } }
+
+/* =====================================================================
+ * Tampilan v4: lebih berwarna. Sidebar merah ANTAREJA bergradasi dengan menu aktif berbentuk pil putih,
+ * topbar bergaris merah, judul dan header tabel beraksen, tombol berwarna sesuai fungsinya.
+ * Warna status (hijau aman, kuning waspada, merah bahaya) tidak berubah.
+ * ===================================================================== */
+:root { --color-brand-deep: #8e0b20; --color-brand-ink: #9e0c24; --c-green: #15803d; --c-blue: #1d5fb8; --c-teal: #0e8a7e; --c-purple: #7048c8; --c-amber: #c47a00; }
+:root[data-theme="dark"] { --color-brand-ink: #ff9aa7; --c-green: #4ccf7f; --c-blue: #7fb2ec; --c-teal: #3fc9b8; --c-purple: #ad95f2; --c-amber: #f0b54a; }
+
+/* Sidebar */
+.side { background: linear-gradient(180deg, #c8102e 0%, #a30d26 38%, #7a0a1c 100%);
+  --color-side-ink: #ffffff; --color-side-muted: rgb(255 255 255 / .72); --color-side-2: rgb(255 255 255 / .14); --color-side-rule: rgb(255 255 255 / .16);
+  box-shadow: 2px 0 18px rgb(120 10 28 / .18); }
+:root[data-theme="dark"] .side { background: linear-gradient(180deg, #5c0a18 0%, #3d0710 45%, #1f0408 100%); box-shadow: none; }
+.brand::after { background: repeating-linear-gradient(-45deg, var(--color-hivis) 0 7px, rgb(0 0 0 / .35) 7px 14px); }
+.brand .mark { background: #fff; padding: 2px; box-shadow: 0 2px 8px rgb(0 0 0 / .25); }
+.brand b { letter-spacing: .06em; }
+.nav .grp, .nav summary { text-transform: uppercase; letter-spacing: .1em; font-size: 11px; font-weight: 800; color: rgb(255 255 255 / .62); }
+.nav summary:hover { color: #fff; }
+.nav a { font-weight: 600; color: rgb(255 255 255 / .92); border-radius: 10px; transition: background-color var(--dur-micro) var(--ease-out), transform var(--dur-micro) var(--ease-out); }
+.nav a svg.i { color: rgb(255 255 255 / .8); }
+.nav a:hover { background: rgb(255 255 255 / .14); transform: translateX(2px); }
+.nav a.on { background: #fff; color: #b5122b; font-weight: 800; box-shadow: 0 4px 14px rgb(60 0 10 / .28); }
+.nav a.on svg.i { color: #b5122b; }
+.nav a.on::before { display: none; }
+:root[data-theme="dark"] .nav a.on { background: #f4e9eb; color: #8e0b20; }
+:root[data-theme="dark"] .nav a.on svg.i { color: #8e0b20; }
+.nav .count { background: #fff; color: #b5122b; box-shadow: 0 1px 3px rgb(0 0 0 / .2); }
+.nav a.on .count { background: #c8102e; color: #fff; }
+.nav-note { color: rgb(255 255 255 / .75); }
+.side-foot { color: rgb(255 255 255 / .7); background: rgb(0 0 0 / .14); }
+.nav { scrollbar-color: rgb(255 255 255 / .25) transparent; }
+
+/* Topbar */
+.top { background: color-mix(in oklab, var(--color-surface) 92%, transparent); border-bottom: 3px solid var(--color-brand); box-shadow: 0 2px 10px rgb(80 10 20 / .06); }
+:root[data-theme="dark"] .top { border-bottom-color: #8e0b20; }
+.iconbtn { background: var(--color-accent-soft); color: var(--color-brand-ink); }
+.iconbtn:hover { background: color-mix(in oklab, var(--color-accent-soft) 70%, var(--color-brand) 30%); color: var(--color-brand-ink); }
+.top .search input { background: var(--color-paper-2); }
+.who .av { background: linear-gradient(135deg, #e0213f, #8e0b20); color: #fff; box-shadow: 0 2px 6px rgb(142 11 32 / .35); }
+
+/* Judul halaman: garis merah di bawah */
+.page-head h1 { padding-bottom: 10px; background: linear-gradient(90deg, var(--color-brand), #ff5a6e) left bottom / 64px 4px no-repeat; }
+.crumbs a { color: var(--color-brand-ink); }
+
+/* Panel: penanda merah di judul, header bergradasi tipis */
+.card { box-shadow: 0 1px 2px rgb(60 20 30 / .04), 0 6px 18px rgb(60 20 30 / .04); border-radius: 12px; }
+.card > .hd { background: linear-gradient(180deg, color-mix(in oklab, var(--color-accent-soft) 55%, var(--color-surface)), var(--color-surface)); border-radius: 12px 12px 0 0; }
+.card > .hd h2 { text-transform: uppercase; letter-spacing: .04em; font-size: 13px; font-weight: 800; }
+.card > .hd h2::before { content: ""; width: 4px; height: 16px; border-radius: 2px; background: var(--color-brand); flex: none; }
+:root[data-theme="dark"] .card > .hd h2::before { background: #ff5a6e; }
+.card:has(> .filters:first-child) { border-left: 4px solid var(--color-brand); }
+form.form[style*="max-width"] { border-top: 4px solid var(--color-brand); box-shadow: 0 6px 18px rgb(60 20 30 / .05); border-radius: 12px; }
+
+/* Tabel: header beraksen */
+.t th { background: var(--color-accent-soft); color: var(--color-brand-ink); text-transform: uppercase; letter-spacing: .05em; font-weight: 800; font-size: 11.5px; border-bottom: 2px solid color-mix(in oklab, var(--color-brand) 30%, var(--color-rule)); }
+
+/* Pita angka: strip warna di atas tiap kotak */
+.kpi::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 3px; background: var(--kpi-c, var(--c-blue)); }
+.kpis > .kpi:nth-child(5n+1) { --kpi-c: var(--c-blue); }
+.kpis > .kpi:nth-child(5n+2) { --kpi-c: var(--c-teal); }
+.kpis > .kpi:nth-child(5n+3) { --kpi-c: var(--c-purple); }
+.kpis > .kpi:nth-child(5n+4) { --kpi-c: var(--c-amber); }
+.kpis > .kpi:nth-child(5n+5) { --kpi-c: var(--c-green); }
+.kpi.ok { --kpi-c: var(--color-ok); } .kpi.ok .val { color: var(--color-ok); }
+.kpi.warn { --kpi-c: var(--color-warn); } .kpi.crit { --kpi-c: var(--color-crit-fill); }
+.kpi.crit::after, .kpi.warn::after { display: none; }
+.kpi .val { color: color-mix(in oklab, var(--kpi-c, var(--color-ink)) 30%, var(--color-ink)); }
+.kpi.crit .val { color: var(--color-crit); } .kpi.warn .val { color: var(--color-warn); }
+a.kpi:hover { background: color-mix(in oklab, var(--kpi-c) 7%, var(--color-surface)); }
+
+/* Tombol berwarna sesuai fungsi */
+.btn { border-radius: 9px; }
+.btn.primary { background: linear-gradient(180deg, #d6173a, #b5122b); border-color: #a30d26; color: #fff; box-shadow: 0 3px 10px rgb(181 18 43 / .28); }
+.btn.primary:hover { background: linear-gradient(180deg, #c8102e, #9e0c24); }
+.btn.primary:active { background: #8e0b20; }
+:root[data-theme="dark"] .btn.primary { color: #fff; box-shadow: none; }
+.btn:not(.primary):not(.danger):has(> .i-download, > .i-upload) { color: var(--c-green); border-color: color-mix(in oklab, var(--c-green) 55%, var(--color-rule-strong)); }
+.btn:not(.primary):not(.danger):has(> .i-download, > .i-upload):hover { background: color-mix(in oklab, var(--c-green) 10%, var(--color-surface)); }
+.btn:not(.primary):not(.danger):has(> .i-edit, > .i-wrench) { color: var(--c-blue); border-color: color-mix(in oklab, var(--c-blue) 45%, var(--color-rule-strong)); }
+.btn:not(.primary):not(.danger):has(> .i-edit, > .i-wrench):hover { background: color-mix(in oklab, var(--c-blue) 9%, var(--color-surface)); }
+.btn:not(.primary):not(.danger):has(> .i-refresh, > .i-rotate, > .i-pulse) { color: var(--c-teal); border-color: color-mix(in oklab, var(--c-teal) 45%, var(--color-rule-strong)); }
+.btn:not(.primary):not(.danger):has(> .i-trash) { color: var(--color-crit); border-color: color-mix(in oklab, var(--color-crit) 45%, var(--color-rule-strong)); }
+.btn:not(.primary):not(.danger):has(> .i-trash):hover { background: var(--color-crit-soft); }
+.btn:not(.primary):not(.danger):has(> .i-list, > .i-monitor, > .i-chart) { color: var(--c-purple); border-color: color-mix(in oklab, var(--c-purple) 40%, var(--color-rule-strong)); }
+.btn.danger { background: color-mix(in oklab, var(--color-crit-soft) 50%, var(--color-surface)); }
+
+/* Segmen pilihan: yang aktif merah */
+.seg .btn.primary, .seg a.on, .seg button.on { background: var(--color-brand); color: #fff; box-shadow: 0 2px 6px rgb(181 18 43 / .3); }
+:root[data-theme="dark"] .seg .btn.primary, :root[data-theme="dark"] .seg a.on, :root[data-theme="dark"] .seg button.on { background: #b5122b; color: #fff; }
+
+/* Badge dan peringatan sedikit lebih tegas */
+.badge { font-weight: 700; }
+.alert { border-radius: 12px; }
+.alert.info { border-left-color: var(--c-blue); }
+.alert.info > svg { color: var(--c-blue); }
+.input:focus-visible { border-color: var(--color-brand); box-shadow: 0 0 0 3px rgb(200 16 46 / .16); }
+.check input { accent-color: var(--color-brand); }
+.section-label { color: var(--color-brand-ink); }
