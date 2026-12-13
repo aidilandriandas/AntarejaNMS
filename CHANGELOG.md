@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Kamera di NVR**: di halaman perangkat NVR Hikvision, pilih profil login NVR lalu ANTAREJA membaca daftar kamera
+  di NVR (ISAPI, hanya baca, tiap 5 menit). Kamera yang belum terdaftar langsung jadi perangkat CCTV di site yang sama
+  dan masuk menu CCTV lewat channel NVR, tanpa dobel. Status tiap kamera menurut NVR tampil di kartu NVR dan di halaman
+  kamera; kamera yang terputus jadi problem Average dan kejadian. Migrasi 0063.
 - **SNMP kamera Hikvision**: kamera yang hanya membuka MIB Hikvision (tanpa data standar, sebelumnya gagal dengan
   "grup system tidak tersedia") sekarang terbaca. Model dan firmware tampil, CPU dan penyimpanan kartu memori jadi
   sensor, jam kamera ikut dicek selisihnya. Memori ditampilkan tanpa ambang karena kamera sehat pun melaporkan

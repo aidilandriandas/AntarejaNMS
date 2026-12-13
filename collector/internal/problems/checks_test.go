@@ -58,3 +58,31 @@ func TestUnifiConds(t *testing.T) {
 		t.Fatalf("%+v %+v", cs[1], cs[2])
 	}
 }
+
+func TestNvrConds(t *testing.T) {
+	devs := []Device{{ID: 1, Name: "NVR-1", Status: "up"}, {ID: 2, Name: "CAM-A", Status: "up"}, {ID: 3, Name: "CAM-B", Status: "down"},
+		{ID: 4, Name: "NVR-2", Status: "down"}, {ID: 5, Name: "CAM-C", Status: "up"}}
+	two, three, five := int64(2), int64(3), int64(5)
+	list := []NvrChannel{
+		{NvrID: 1, NvrName: "NVR-1", Channel: 1, Name: "CAM-A", DeviceID: &two},
+		{NvrID: 1, NvrName: "NVR-1", Channel: 2, Name: "CAM-B", DeviceID: &three},
+		{NvrID: 1, NvrName: "NVR-1", Channel: 3, Name: "Gudang"},
+		{NvrID: 4, NvrName: "NVR-2", Channel: 1, Name: "CAM-C", DeviceID: &five},
+	}
+	cs := NvrConds(list, devs)
+	if len(cs) != 4 {
+		t.Fatalf("%d kondisi", len(cs))
+	}
+	if cs[0].DeviceID != 2 || cs[0].Kind != "nvr" || cs[0].Sensor != "nvr:1:1" || cs[0].Suppressed != "" || cs[0].Title != "CAM-A: terputus dari NVR NVR-1" {
+		t.Fatalf("%+v", cs[0])
+	}
+	if cs[1].Suppressed != "parent" {
+		t.Fatalf("kamera down harus diredam: %+v", cs[1])
+	}
+	if cs[2].DeviceID != 1 || cs[2].Suppressed != "" {
+		t.Fatalf("channel tanpa perangkat dicatat di NVR: %+v", cs[2])
+	}
+	if cs[3].Suppressed != "parent" {
+		t.Fatalf("NVR down harus meredam: %+v", cs[3])
+	}
+}

@@ -42,6 +42,7 @@ import (
 	"github.com/aidilandriandas/antarejanms/collector/internal/migrate"
 	"github.com/aidilandriandas/antarejanms/collector/internal/modbus"
 	"github.com/aidilandriandas/antarejanms/collector/internal/notify"
+	"github.com/aidilandriandas/antarejanms/collector/internal/nvr"
 	"github.com/aidilandriandas/antarejanms/collector/internal/offsite"
 	"github.com/aidilandriandas/antarejanms/collector/internal/ping"
 	"github.com/aidilandriandas/antarejanms/collector/internal/poller"
@@ -325,6 +326,25 @@ func run() error {
 			}
 		}()
 
+		// NVR: daftar kamera di NVR dibaca tiap 5 menit (hanya baca, ISAPI)
+		nvrRunner := &nvr.Runner{DB: db, Box: box, Log: log}
+		go func() {
+			t := time.NewTicker(5 * time.Minute)
+			defer t.Stop()
+			for {
+				rctx, cancel := context.WithTimeout(ctx, 4*time.Minute)
+				if err := nvrRunner.Run(rctx); err != nil && ctx.Err() == nil {
+					log.Warn("baca kamera NVR gagal", "galat", err)
+				}
+				cancel()
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+			}
+		}()
+
 		// NetFlow v5/v9 dan IPFIX dari router (ringkasan 5 menit), retensi dibersihkan tiap jam
 		var fc *flow.Collector
 		if cfg.FlowUDP != "" {
@@ -445,7 +465,7 @@ func run() error {
 		}()
 
 		if cfg.APIAddr != "" {
-			api := &http.Server{Addr: cfg.APIAddr, Handler: (&apiserver.Server{Poller: p, Notify: disp, Report: reports.Preview, Offsite: off, Checks: checkRunner, Unifi: unifiRunner, Modbus: modbusRunner, Exporter: exporterRunner, Flow: fc, Token: apiserver.Token(box.Key()), Log: log}).Handler(),
+			api := &http.Server{Addr: cfg.APIAddr, Handler: (&apiserver.Server{Poller: p, Notify: disp, Report: reports.Preview, Offsite: off, Checks: checkRunner, Unifi: unifiRunner, Nvr: nvrRunner, Modbus: modbusRunner, Exporter: exporterRunner, Flow: fc, Token: apiserver.Token(box.Key()), Log: log}).Handler(),
 				ReadHeaderTimeout: 5 * time.Second, WriteTimeout: 60 * time.Second}
 			go func() {
 				if err := api.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {

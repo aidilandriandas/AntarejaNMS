@@ -112,6 +112,11 @@ class DeviceController extends Controller
             'bgp' => RoutingController::bgp($device->id),
             'radio' => \App\Support\Wireless::forDevice($device->id),
             'unifi' => \App\Models\UnifiDevice::with('controller:id,name')->where('device_id', $device->id)->get(),
+            'nvr' => \App\Models\NvrSource::with('profile:id,name')->find($device->id),
+            'nvrChannels' => \App\Models\NvrChannel::with('device:id,name,status', 'camera:id')->where('nvr_device_id', $device->id)->orderBy('channel')->get(),
+            'camProfiles' => \App\Models\CameraProfile::orderBy('name')->get(['id', 'name']),
+            'onNvr' => \App\Models\NvrChannel::query()->join('devices', 'devices.id', '=', 'nvr_channels.nvr_device_id')
+                ->where('nvr_channels.device_id', $device->id)->get(['nvr_channels.channel', 'nvr_channels.online', 'nvr_channels.state_since', 'devices.id as nvr_id', 'devices.name as nvr_name']),
             'vlans' => \Illuminate\Support\Facades\DB::table('device_vlans')->where('device_id', $device->id)->orderBy('vlan_id')->pluck('vlan_id'),
             'ospf' => RoutingController::ospf($device->id),
             'configs' => \Illuminate\Support\Facades\DB::table('device_configs')->where('device_id', $device->id)->orderByDesc('taken_at')->limit(8)

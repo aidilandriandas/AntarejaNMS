@@ -25,6 +25,7 @@ import (
 	"github.com/aidilandriandas/antarejanms/collector/internal/flow"
 	"github.com/aidilandriandas/antarejanms/collector/internal/modbus"
 	"github.com/aidilandriandas/antarejanms/collector/internal/notify"
+	"github.com/aidilandriandas/antarejanms/collector/internal/nvr"
 	"github.com/aidilandriandas/antarejanms/collector/internal/offsite"
 	"github.com/aidilandriandas/antarejanms/collector/internal/poller"
 	"github.com/aidilandriandas/antarejanms/collector/internal/promx"
@@ -54,6 +55,7 @@ type Server struct {
 	Checks *checks.Runner
 	// UniFi Controller (opsional)
 	Unifi *unifi.Runner
+	Nvr   *nvr.Runner
 	// Modbus (opsional)
 	Modbus   *modbus.Runner
 	Exporter *promx.Runner
@@ -74,6 +76,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /v1/backup/offsite/test", s.auth(s.offsiteTest))
 	mux.HandleFunc("POST /v1/checks/{id}/run", s.auth(s.checkRun))
 	mux.HandleFunc("POST /v1/unifi/{id}/run", s.auth(s.unifiRun))
+	mux.HandleFunc("POST /v1/nvr/{id}/run", s.auth(s.nvrRun))
 	mux.HandleFunc("POST /v1/devices/{id}/modbus/test", s.auth(s.modbusTest))
 	mux.HandleFunc("POST /v1/devices/{id}/exporter/test", s.auth(s.exporterTest))
 	mux.HandleFunc("GET /v1/flow/live", s.auth(s.flowLive))
@@ -466,6 +469,27 @@ func (s *Server) unifiRun(w http.ResponseWriter, r *http.Request) {
 	res, err := s.Unifi.RunOne(ctx, id)
 	if err != nil {
 		writeJSON(w, http.StatusNotFound, map[string]string{"error": "controller tidak ditemukan"})
+		return
+	}
+	writeJSON(w, http.StatusOK, res)
+}
+
+// nvrRun membaca daftar kamera satu NVR sekarang. Alamat dan login diambil dari database, bukan dari permintaan.
+func (s *Server) nvrRun(w http.ResponseWriter, r *http.Request) {
+	if s.Nvr == nil {
+		writeJSON(w, http.StatusServiceUnavailable, map[string]string{"error": "pembacaan NVR tidak aktif di collector ini"})
+		return
+	}
+	id, err := strconv.ParseInt(r.PathValue("id"), 10, 64)
+	if err != nil || id <= 0 {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "id tidak valid"})
+		return
+	}
+	ctx, cancel := context.WithTimeout(r.Context(), 50*time.Second)
+	defer cancel()
+	res, err := s.Nvr.RunOne(ctx, id)
+	if err != nil {
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "setelan NVR tidak ditemukan"})
 		return
 	}
 	writeJSON(w, http.StatusOK, res)

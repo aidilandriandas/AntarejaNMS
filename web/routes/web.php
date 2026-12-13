@@ -192,6 +192,10 @@ Route::middleware('auth')->group(function () {
         Route::post('perangkat/{device}/konfigurasi/backup', [ConfigController::class, 'backupNow'])->name('devices.config.backup')->middleware('throttle:10,1');
         Route::post('perangkat/{device}/konfigurasi/reset-hostkey', [ConfigController::class, 'resetHostKey'])->name('devices.config.hostkey');
 
+        Route::put('perangkat/{device}/nvr', [\App\Http\Controllers\NvrController::class, 'save'])->name('devices.nvr.save')->middleware('throttle:10,1');
+        Route::post('perangkat/{device}/nvr/baca', [\App\Http\Controllers\NvrController::class, 'run'])->name('devices.nvr.run')->middleware('throttle:10,1');
+        Route::delete('perangkat/{device}/nvr', [\App\Http\Controllers\NvrController::class, 'destroy'])->name('devices.nvr.destroy');
+
         Route::get('cctv/kelola', [CctvController::class, 'manage'])->name('cctv.manage');
         Route::post('cctv/kamera', [CctvController::class, 'store'])->name('cctv.store');
         Route::put('cctv/kamera/{camera}', [CctvController::class, 'update'])->name('cctv.update');

@@ -38,6 +38,7 @@ class Problem extends Model
         'routing' => 'BGP / OSPF',
         'stp' => 'STP tidak stabil',
         'unifi' => 'UniFi Controller',
+        'nvr' => 'Kamera di NVR',
     ];
 
     protected function casts(): array

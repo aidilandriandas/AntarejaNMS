@@ -205,6 +205,17 @@
             </dl>
         </div></section>
         @endforeach
+        @if($device->category === 'nvr' || $nvr)
+        @include('devices._nvr')
+        @endif
+        @foreach($onNvr as $on)
+        <section class="card"><div class="hd"><h2>Di NVR</h2><a class="sub" href="{{ route('devices.show', $on->nvr_id) }}#nvr">{{ $on->nvr_name }}</a></div><div class="bd">
+            <dl class="facts">
+                <dt>Channel</dt><dd class="mono">{{ $on->channel }}</dd>
+                <dt>Status di NVR</dt><dd>@if($on->online === null)<span class="badge">tidak diketahui</span>@elseif($on->online)<span class="badge ok">tersambung</span>@else<span class="badge crit">terputus</span> <small class="muted">sejak {{ \Illuminate\Support\Carbon::parse($on->state_since)->diffForHumans() }}</small>@endif</dd>
+            </dl>
+        </div></section>
+        @endforeach
         @if(\App\Support\Fitur::dampak() && $impact && ($impactLine = \App\Services\Impact::line($impact)) !== '')
         <section class="card"><div class="hd"><h2>{{ $device->status === 'down' ? 'Dampak sekarang' : 'Bila perangkat ini mati' }}</h2><a class="sub" href="{{ route('impact.index', ['sim' => [$device->id]]) }}#simulasi">Rincian</a></div><div class="bd">
             <p style="margin:0">{{ ucfirst($impactLine) }}.</p>

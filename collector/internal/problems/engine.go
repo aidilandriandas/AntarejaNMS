@@ -75,6 +75,11 @@ func (e *Engine) Run(ctx context.Context) (Outcome, error) {
 	} else {
 		res.Conds = append(res.Conds, UnifiConds(uf, devs)...)
 	}
+	if nv, err := e.loadNvr(ctx); err != nil {
+		return out, err
+	} else {
+		res.Conds = append(res.Conds, NvrConds(nv, devs)...)
+	}
 	if lh, err := e.loadLogHits(ctx); err != nil {
 		return out, err
 	} else {
