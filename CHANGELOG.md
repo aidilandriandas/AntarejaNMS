@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **SNMP kamera Hikvision**: kamera yang hanya membuka MIB Hikvision (tanpa data standar, sebelumnya gagal dengan
+  "grup system tidak tersedia") sekarang terbaca. Model dan firmware tampil, CPU dan penyimpanan kartu memori jadi
+  sensor, jam kamera ikut dicek selisihnya. Memori ditampilkan tanpa ambang karena kamera sehat pun melaporkan
+  memori hampir penuh. Uptime tidak tersedia di kamera ini, jadi tidak ada kejadian restart palsu.
 - **Tampilan baru**: warna mengikuti rambu keselamatan tambang (biru untuk tindakan, hijau aman, kuning waspada,
   merah bahaya), huruf Plus Jakarta Sans, panel putih bertepi tipis, tabel berkepala abu muda. Sidebar batubara
   dengan penanda kuning hi-vis dan menu dikelompokkan (Jaringan, Layanan & aset, Catatan, Pengaturan pantauan,

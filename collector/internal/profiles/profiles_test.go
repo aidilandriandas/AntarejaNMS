@@ -215,3 +215,39 @@ func TestAirFiber(t *testing.T) {
 		}
 	}
 }
+
+func TestHikvision(t *testing.T) {
+	q := fakeQ{
+		hikDeviceType: "DS-2CD1143G2-LIU", hikCPUPercent: "35 PERCENT", hikDiskSize: "0.0 GB",
+		hikDiskPercent: "0 PERCENT", hikMemUsed: "96 PERCENT",
+	}
+	if ids := Detect(q, ".1.3.6.1.4.1.39165"); !contains(ids, "hikvision") {
+		t.Fatalf("detect prefix = %v", ids)
+	}
+	if ids := Detect(q, ""); !contains(ids, "hikvision") {
+		t.Fatalf("detect probe = %v", ids)
+	}
+	rs := Collect(q, []string{"hikvision"})
+	if r := find(rs, "cpu"); r == nil || r.Value != 35 || r.Status != "ok" {
+		t.Fatalf("cpu = %+v", r)
+	}
+	if r := find(rs, "memory"); r == nil || r.Value != 96 || r.Status != "ok" {
+		t.Fatalf("memory = %+v", r)
+	}
+	if find(rs, "disk:hik") != nil {
+		t.Fatal("disk tanpa kartu memori tidak boleh muncul")
+	}
+	q[hikDiskSize], q[hikDiskPercent] = "119.1 GB", "92 PERCENT"
+	if r := find(Collect(q, []string{"hikvision"}), "disk:hik"); r == nil || r.Value != 92 || r.Status != "warn" {
+		t.Fatalf("disk = %+v", r)
+	}
+}
+
+func contains(xs []string, s string) bool {
+	for _, x := range xs {
+		if x == s {
+			return true
+		}
+	}
+	return false
+}

@@ -103,6 +103,21 @@ func (c Client) Clock(host string, cr Credentials) (Clock, error) {
 		out.SkewSec, out.HasTZ = Skew(dt, tz, t0.Add(t1.Sub(t0)/2)), tz
 		return out, nil
 	}
+	// Kamera Hikvision tanpa HOST-RESOURCES: sysTime HIK-DEVICE-MIB, jam lokal tanpa zona waktu
+	t0 = time.Now()
+	pkt, err = getAll(g, []string{oidHikSysTime})
+	t1 = time.Now()
+	if err == nil {
+		for _, v := range pkt.Variables {
+			if missing(v) || v.Type != gosnmp.OctetString {
+				continue
+			}
+			if dt, ok := parseHikTime(text(v.Value)); ok {
+				out.SkewSec, out.HasTZ = Skew(dt, false, t0.Add(t1.Sub(t0)/2)), false
+				return out, nil
+			}
+		}
+	}
 	return out, errors.New("hrSystemDate tidak tersedia")
 }
 
@@ -123,6 +138,22 @@ func (c Client) Inventory(host string, cr Credentials, sysDescr, sysObjectID str
 	}
 	defer g.Conn.Close()
 	walk := walker(g)
+	if sysObjectID == HikvisionPrefix {
+		if pkt, err := getAll(g, []string{oidHikSoftwVer, oidHikDeviceType}); err == nil {
+			for _, v := range pkt.Variables {
+				if missing(v) {
+					continue
+				}
+				switch s := clean(text(v.Value)); v.Name {
+				case oidHikSoftwVer:
+					inv.Version = s
+				case oidHikDeviceType:
+					inv.Model = s
+				}
+			}
+		}
+		return inv, nil
+	}
 	if sysObjectID == mikrotikPrefix || strings.HasPrefix(sysObjectID, mikrotikPrefix+".") {
 		if pkt, err := getAll(g, []string{oidMtxrLicVersion, oidMtxrSerialNumber, oidMtxrBoardName}); err == nil {
 			for _, v := range pkt.Variables {

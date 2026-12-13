@@ -45,6 +45,7 @@ const (
 type System struct {
 	Descr, ObjectID, Name, Location string
 	UptimeTicks                     uint32 // seperseratus detik, wrap tiap ±497 hari
+	NoUptime                        bool   // perangkat tidak membuka sysUpTime (mis. kamera Hikvision)
 }
 
 func (s System) UptimeSeconds() int64 { return int64(s.UptimeTicks) / 100 }
@@ -173,6 +174,9 @@ func (c Client) System(host string, cr Credentials) (System, error) {
 		}
 	}
 	if got == 0 {
+		if h, ok := hikvisionSystem(g); ok {
+			return h, nil
+		}
 		return s, errors.New("perangkat menjawab tetapi grup system tidak tersedia (cek view SNMP)")
 	}
 	return s, nil

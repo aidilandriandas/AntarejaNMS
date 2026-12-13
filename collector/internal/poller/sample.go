@@ -284,11 +284,14 @@ func (p *Poller) ApplySNMP(ctx context.Context, d store.Device, s SNMPSample) bo
 	p.Stats.SNMPResult(d.ID, true)
 	u.OK = true
 	up := sys.UptimeSeconds()
-	u.SysName, u.SysDescr, u.SysObjectID, u.SysLoc, u.Uptime = &sys.Name, &sys.Descr, &sys.ObjectID, &sys.Location, &up
+	u.SysName, u.SysDescr, u.SysObjectID, u.SysLoc = &sys.Name, &sys.Descr, &sys.ObjectID, &sys.Location
+	if !sys.NoUptime {
+		u.Uptime = &up
+	}
 	if d.SNMPOK != nil && !*d.SNMPOK {
 		p.event(ctx, d.ID, "snmp_ok", d.Name+": SNMP kembali terbaca", nil, now)
 	}
-	if d.UptimeSeconds != nil && d.LastSNMPAt != nil &&
+	if !sys.NoUptime && d.UptimeSeconds != nil && d.LastSNMPAt != nil &&
 		snmp.Rebooted(uint32(*d.UptimeSeconds*100), sys.UptimeTicks, now.Sub(*d.LastSNMPAt)) {
 		p.event(ctx, d.ID, "reboot", d.Name+" restart (uptime sebelumnya "+Human(time.Duration(*d.UptimeSeconds)*time.Second)+
 			", sekarang "+Human(time.Duration(up)*time.Second)+")", nil, now)
@@ -307,7 +310,9 @@ func (p *Poller) ApplySNMP(ctx context.Context, d store.Device, s SNMPSample) bo
 
 	var batch metrics.Batch
 	dl := map[string]string{"device_id": strconv.FormatInt(d.ID, 10)}
-	batch.Add("antareja_snmp_uptime_seconds", dl, float64(up), now)
+	if !sys.NoUptime {
+		batch.Add("antareja_snmp_uptime_seconds", dl, float64(up), now)
+	}
 
 	if s.IfErr != "" {
 		p.Log.Warn("baca port gagal", "perangkat", d.ID, "galat", s.IfErr)
