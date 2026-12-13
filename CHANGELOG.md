@@ -19,6 +19,14 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Daftarkan radio lawan dari Link radio**: station yang terbaca tersambung ke AP tapi belum ada di ANTAREJA kini
+  bisa ditambahkan langsung, satu per satu (tombol *Tambahkan* di barisnya) atau sekaligus (*Tambahkan semua*), dari
+  halaman Link radio maupun halaman perangkat AP. Perangkat baru memakai nama station, IP dari AP, kategori Radio PTP /
+  PTMP, site sama dengan AP, dan AP sebagai induknya, jadi langsung masuk topologi dan korelasi. SNMP AP bisa ikut
+  disalin. IP yang sudah terdaftar tidak dibuat dobel, cukup disambungkan. Hanya untuk engineer dan admin.
+- **Angka airMAX AC diperbaiki**: radio airMAX AC (mis. Rocket Prism 5AC) mengirim rate dalam bit/s sehingga tampil
+  seperti 400000 Mbps; kini 400 Mbps. CCQ di luar 0 sampai 100 (airMAX AC tidak punya CCQ) dan kualitas/kapasitas
+  airMAX yang selalu 0 tidak lagi ditampilkan. Angka lama terkoreksi sendiri pada putaran SNMP berikutnya.
 - **SNMP v1 jauh lebih cepat**: perangkat SNMP v1 (mis. radio PTP/PTMP) sebelumnya dibaca satu nilai per permintaan,
   sehingga di agen yang lambat tombol *Uji sekarang* bisa habis waktu ("Collector tidak dapat dihubungi: cURL error
   28") dan polling ikut lambat. Sekarang satu permintaan membaca banyak kolom sekaligus (sekitar 10 kali lebih sedikit

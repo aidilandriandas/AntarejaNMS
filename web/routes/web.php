@@ -85,6 +85,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('problem/{problem}/ack', [ProblemController::class, 'unack'])->name('problems.unack')->middleware('fitur:ack');
     });
     Route::middleware('can:manage-devices')->group(function () {
+        Route::post('link-radio/daftarkan', [\App\Http\Controllers\WirelessRegisterController::class, 'store'])->name('wireless.register')->middleware('throttle:30,1');
         Route::get('perangkat/tambah', [DeviceController::class, 'create'])->name('devices.create');
         Route::get('perangkat/impor', [DeviceImportController::class, 'form'])->name('devices.import');
         Route::get('discovery', [DiscoveryController::class, 'index'])->name('discovery.index');

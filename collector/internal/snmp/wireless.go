@@ -3,6 +3,7 @@ package snmp
 import (
 	"errors"
 	"fmt"
+	"math"
 	"regexp"
 	"sort"
 	"strconv"
@@ -154,7 +155,10 @@ func parseWireless(walk func(base string, fn func(idx string, v gosnmp.SnmpPDU))
 				l.DistanceM = &d
 			}
 		case "6":
-			l.CCQ = fptr(num(v))
+			// airMAX M: persen 0..100. airMAX AC tidak punya CCQ dan mengirim angka lain (mis. 333): dibuang.
+			if f := num(v); f >= 0 && f <= 100 {
+				l.CCQ = fptr(f)
+			}
 		case "8":
 			l.Quality = fptr(num(v))
 		case "9":
@@ -165,11 +169,11 @@ func parseWireless(walk func(base string, fn func(idx string, v gosnmp.SnmpPDU))
 			}
 		case "11":
 			if f := num(v); f > 0 {
-				l.TxMbps = fptr(f / 1000)
+				l.TxMbps = fptr(f) // mentah; satuannya ditentukan setelah walk
 			}
 		case "12":
 			if f := num(v); f > 0 {
-				l.RxMbps = fptr(f / 1000)
+				l.RxMbps = fptr(f)
 			}
 		case "15":
 			t := int64(num(v) / 100)
@@ -184,8 +188,28 @@ func parseWireless(walk func(base string, fn func(idx string, v gosnmp.SnmpPDU))
 		keys = append(keys, k)
 	}
 	sort.Strings(keys)
+	// Satuan rate: airMAX M mengirim kbps, airMAX AC mengirim bit/s. Satu AP memakai satu satuan, jadi
+	// cukup dilihat angka terbesarnya: lebih dari 5.000.000 (5 Gbps bila kbps) pasti bit/s.
+	div := 1000.0
+	for _, l := range sta {
+		for _, r := range []*float64{l.TxMbps, l.RxMbps} {
+			if r != nil && *r > 5e6 {
+				div = 1e6
+			}
+		}
+	}
 	for _, k := range keys {
-		out = append(out, *sta[k])
+		l := sta[k]
+		for _, r := range []**float64{&l.TxMbps, &l.RxMbps} {
+			if *r != nil {
+				*r = fptr(math.Round(**r/div*10) / 10)
+			}
+		}
+		// airMAX AC tidak mengisi kualitas/kapasitas airMAX (selalu 0): kosongkan, jangan tampil 0%.
+		if l.Quality != nil && l.Cap != nil && *l.Quality == 0 && *l.Cap == 0 {
+			l.Quality, l.Cap = nil, nil
+		}
+		out = append(out, *l)
 	}
 
 	// airFiber: satu baris status per radio; lawan dikenali dari remoteMAC/remoteIP

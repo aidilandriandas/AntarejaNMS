@@ -140,6 +140,7 @@
     <ul class="help-list">
         <li><b>Maintenance</b> bisa untuk semua perangkat, satu site, atau perangkat terpilih, dengan jam mulai dan selesai. Selama itu problem tidak dinotifikasi dan downtime tidak dihitung di SLA. Akhiri lebih cepat dengan tombol <i>Akhiri</i>.</li>
         <li><b>Perangkat induk</b> (di form perangkat) = perangkat di atasnya pada jalur jaringan (mis. urutan kamera, NVR, switch, radio PTP, core). Isi dengan benar agar korelasi bekerja: saat induk down, ratusan perangkat di bawahnya tidak masing-masing mengirim alarm.</li>
+        <li><b>Radio lawan belum terdaftar</b>: di halaman <i>Link radio</i> (atau halaman perangkat AP), station yang tersambung tapi belum ada di ANTAREJA punya tombol <i>Tambahkan</i>. Perangkat baru otomatis memakai AP sebagai induk dan site yang sama. Centang <i>Pakai SNMP yang sama dengan AP</i> bila community station sama dengan AP.</li>
     </ul>
 </div></section>
 

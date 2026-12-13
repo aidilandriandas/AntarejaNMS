@@ -968,3 +968,9 @@ a.kpi:hover { background: color-mix(in oklab, var(--kpi-c) 7%, var(--color-surfa
 .input:focus-visible { border-color: var(--color-brand); box-shadow: 0 0 0 3px rgb(200 16 46 / .16); }
 .check input { accent-color: var(--color-brand); }
 .section-label { color: var(--color-brand-ink); }
+
+/* Link radio: daftarkan radio lawan yang belum terdaftar */
+.wl-reg { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-md); padding: var(--space-sm) var(--space-md);
+  background: color-mix(in srgb, var(--c-blue, #2563eb) 9%, var(--color-surface)); border-bottom: 1px solid var(--color-rule); border-left: 4px solid var(--c-blue, #2563eb); }
+.wl-reg-txt { flex: 1 1 320px; font-size: var(--text-sm); }
+.wl-reg .check { align-items: center; font-size: var(--text-sm); }

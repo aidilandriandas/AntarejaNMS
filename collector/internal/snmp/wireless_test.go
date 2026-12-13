@@ -124,3 +124,21 @@ func TestParseWirelessRouterOS7(t *testing.T) {
 		t.Fatal("sinyal 0 bukan pengukuran")
 	}
 }
+
+// airMAX AC (contoh lapangan: Rocket Prism 5AC): rate dalam bit/s, CCQ bukan persen, kualitas/kapasitas 0.
+func TestParseWirelessAirMaxAC(t *testing.T) {
+	sta := oidUbntSta
+	m := ".1.88.214.31.220.74.35" // MAC 58:d6:1f:dc:4a:23
+	rows := map[string]any{
+		sta + ".2" + m: []byte("Rocket Prism 5AC"), sta + ".3" + m: -58, sta + ".6" + m: 333, sta + ".8" + m: 0, sta + ".9" + m: 0,
+		sta + ".10" + m: "10.17.32.92", sta + ".11" + m: 400000000, sta + ".12" + m: 360000000,
+	}
+	got, err := parseWireless(fakeWalk(rows))
+	if err != nil || len(got) != 1 {
+		t.Fatal("harus 1 link", len(got), err)
+	}
+	a := got[0]
+	if a.MAC != "58:d6:1f:dc:4a:23" || *a.TxMbps != 400 || *a.RxMbps != 360 || a.CCQ != nil || a.Quality != nil || a.Cap != nil {
+		t.Fatalf("airMAX AC salah: %+v", a)
+	}
+}
