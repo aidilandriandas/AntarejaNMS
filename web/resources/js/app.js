@@ -8,6 +8,25 @@ import '@fontsource/ibm-plex-mono/400.css';
 import uPlot from 'uplot';
 import * as chartkit from './chartkit.js';
 
+// Sidebar: ingat posisi gulir antarhalaman supaya tidak kembali ke atas setelah klik menu.
+// Bila belum ada posisi tersimpan (atau menu aktif tidak terlihat), gulir menu aktif ke dalam pandangan.
+(() => {
+    const nav = document.querySelector('.side .nav');
+    if (!nav) return;
+    const KEY = 'antareja.navScroll';
+    let saved = null;
+    try { saved = sessionStorage.getItem(KEY); } catch { /* penyimpanan diblokir */ }
+    if (saved !== null) nav.scrollTop = Number(saved) || 0;
+    const on = nav.querySelector('a.on');
+    if (on) {
+        const n = nav.getBoundingClientRect(), a = on.getBoundingClientRect();
+        if (a.top < n.top || a.bottom > n.bottom) on.scrollIntoView({ block: 'center' });
+    }
+    const save = () => { try { sessionStorage.setItem(KEY, String(nav.scrollTop)); } catch { /* abaikan */ } };
+    nav.addEventListener('click', (e) => { if (e.target.closest('a')) save(); });
+    window.addEventListener('pagehide', save);
+})();
+
 const $ = (s, el = document) => el.querySelector(s);
 const $$ = (s, el = document) => [...el.querySelectorAll(s)];
 const csrf = () => $('meta[name="csrf-token"]')?.content;
