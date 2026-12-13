@@ -31,6 +31,7 @@
     <a href="#cek">Cek layanan</a>
     <a href="#unifi">UniFi</a>
     <a href="#nvr">Kamera di NVR</a>
+    <a href="#kerja">Dashboard dan job</a>
     @if(\App\Support\Fitur::dampak())<a href="#dampak">Peta dampak</a>@endif
     <a href="#site">Collector site</a>
     <a href="#akun">2FA & login kantor</a>
@@ -244,6 +245,16 @@
         <li>Perangkat UniFi yang IP-nya sudah terdaftar ditautkan. Yang belum, ditambahkan otomatis sebagai perangkat ping, plus SNMP v2c bila community SNMP diisi di form controller (penambahan otomatis bisa dimatikan per controller).</li>
         <li>Perangkat yang <b>terputus</b>, <b>heartbeat terlewat</b>, <b>galat inform</b>, atau <b>terisolasi</b> di controller menjadi problem Average. Bila perangkatnya sudah down lewat ping, problem ini ditandai terdampak supaya tidak dobel.</li>
         <li>Bila controller gagal dibaca (password salah, alamat salah), kartunya merah dengan penjelasan, dan data perangkat terakhir tidak dipakai untuk problem.</li>
+    </ul>
+</div></section>
+
+<section class="card" id="kerja"><div class="hd"><h2>Dashboard dan job</h2></div><div class="bd">
+    <ul class="help-list">
+        <li>Menu <b>Dashboard</b> adalah tempat mencatat pekerjaan tim supaya tidak ada yang terlupa. Klik <i>Tambah job</i>, isi judul, PIC, prioritas, dan tenggat. Site dan perangkat terkait boleh dikosongkan.</li>
+        <li>Status job: <b>Pending</b> (belum dimulai), <b>Dikerjakan</b>, <b>Menunggu</b> (tertahan barang, vendor, atau izin; tulis apa yang ditunggu), <b>Selesai</b>, dan <b>Batal</b>. Tombol <i>Mulai</i> dan <i>Selesai</i> di dashboard mengubah status dengan satu klik.</li>
+        <li>Di halaman job, pakai <b>Update progres</b> untuk mengubah status, persen progres, dan menulis catatan. Semua perubahan tersimpan di <b>Riwayat</b> beserta nama dan waktunya.</li>
+        <li>Bagian <b>Perlu perhatian</b> berisi job yang lewat tenggat atau jatuh tempo dalam 3 hari. Angka merah di menu Dashboard adalah jumlah job yang lewat tenggat. Pilih <i>Job saya</i> untuk melihat job dengan PIC Anda saja.</li>
+        <li>Engineer dan admin bisa menambah dan mengubah job. Viewer hanya melihat. Job hanya bisa dihapus oleh pembuatnya atau admin; untuk job yang tidak jadi, lebih baik ubah statusnya ke Batal supaya riwayatnya tetap ada.</li>
     </ul>
 </div></section>
 

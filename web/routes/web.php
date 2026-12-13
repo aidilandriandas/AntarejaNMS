@@ -196,6 +196,13 @@ Route::middleware('auth')->group(function () {
         Route::post('perangkat/{device}/nvr/baca', [\App\Http\Controllers\NvrController::class, 'run'])->name('devices.nvr.run')->middleware('throttle:10,1');
         Route::delete('perangkat/{device}/nvr', [\App\Http\Controllers\NvrController::class, 'destroy'])->name('devices.nvr.destroy');
 
+        Route::get('kerja/job/tambah', [\App\Http\Controllers\Kerja\JobController::class, 'create'])->name('kerja.jobs.create');
+        Route::post('kerja/job', [\App\Http\Controllers\Kerja\JobController::class, 'store'])->name('kerja.jobs.store');
+        Route::get('kerja/job/{job}/ubah', [\App\Http\Controllers\Kerja\JobController::class, 'edit'])->name('kerja.jobs.edit')->whereNumber('job');
+        Route::put('kerja/job/{job}', [\App\Http\Controllers\Kerja\JobController::class, 'update'])->name('kerja.jobs.update')->whereNumber('job');
+        Route::post('kerja/job/{job}/progres', [\App\Http\Controllers\Kerja\JobController::class, 'progress'])->name('kerja.jobs.progress')->whereNumber('job');
+        Route::delete('kerja/job/{job}', [\App\Http\Controllers\Kerja\JobController::class, 'destroy'])->name('kerja.jobs.destroy')->whereNumber('job');
+
         Route::get('cctv/kelola', [CctvController::class, 'manage'])->name('cctv.manage');
         Route::post('cctv/kamera', [CctvController::class, 'store'])->name('cctv.store');
         Route::put('cctv/kamera/{camera}', [CctvController::class, 'update'])->name('cctv.update');
@@ -243,6 +250,10 @@ Route::middleware('auth')->group(function () {
     Route::get('prediksi', [ForecastController::class, 'index'])->name('forecast.index');
     Route::get('runbook', [RunbookController::class, 'index'])->name('runbooks.index')->middleware('fitur:runbook');
     Route::get('runbook/{runbook}', [RunbookController::class, 'show'])->name('runbooks.show')->whereNumber('runbook')->middleware('fitur:runbook');
+    // Dashboard pekerjaan dan job (folder Kerja)
+    Route::get('kerja', \App\Http\Controllers\Kerja\DashboardController::class)->name('kerja.dashboard');
+    Route::get('kerja/job', [\App\Http\Controllers\Kerja\JobController::class, 'index'])->name('kerja.jobs.index');
+    Route::get('kerja/job/{job}', [\App\Http\Controllers\Kerja\JobController::class, 'show'])->name('kerja.jobs.show')->whereNumber('job');
     Route::get('kejadian', [EventController::class, 'index'])->name('events.index');
     Route::get('log', [LogController::class, 'index'])->name('logs.index');
     Route::get('peta', [MapController::class, 'index'])->name('map.index');

@@ -19,6 +19,13 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Dashboard dan job**: menu *Dashboard* baru di sidebar (di bawah Ringkasan) untuk mencatat dan memantau pekerjaan
+  tim. Tiap job punya status (Pending, Dikerjakan, Menunggu, Selesai, Batal), prioritas, progres persen, tenggat, PIC,
+  serta site dan perangkat terkait. Status Menunggu mencatat apa yang ditunggu (barang, vendor, izin). Dashboard
+  menampilkan jumlah per status, job yang lewat tenggat atau jatuh tempo 3 hari lagi, yang sedang dikerjakan, antrean,
+  dan yang baru selesai, dengan tombol cepat Mulai dan Selesai. Setiap perubahan status, progres, dan catatan tersimpan
+  di riwayat job. Angka merah di menu Dashboard menunjukkan job yang lewat tenggat. Filter *Job saya* untuk melihat
+  pekerjaan sendiri. Viewer hanya bisa melihat. Migrasi 0064.
 - **Kamera di NVR**: saat menambah atau mengubah perangkat berkategori NVR, isi login NVR (profil yang ada atau user
   dan password baru) dan semua kamera di NVR langsung ikut ditambahkan begitu disimpan. Bisa juga dari kartu di halaman
   perangkat NVR. ANTAREJA membaca daftar kamera

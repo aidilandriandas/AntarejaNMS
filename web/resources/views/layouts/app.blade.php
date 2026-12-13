@@ -4,6 +4,7 @@
     $probCount = \App\Models\Problem::whereNull('resolved_at')->whereNull('acked_at')->whereNull('suppressed')->count();
     $limited = \App\Support\SiteScope::current() !== null;
     $incCount = $limited ? 0 : \App\Models\Incident::where('status', 'open')->count();
+    $jobLate = $limited ? 0 : \App\Models\Job::overdue()->count();
     [$sysStale, $sysAlerts, $sysBeat] = \App\Http\Controllers\SystemController::brief();
     $sysIssue = $sysStale || $sysAlerts > 0;
     $nav = fn (string $pattern) => request()->routeIs($pattern) ? 'on' : '';
@@ -40,6 +41,8 @@
             <div class="grp">Akses terbatas</div>
             <p class="nav-note">Akun ini hanya melihat site {{ \App\Models\Site::orderBy('code')->pluck('code')->implode(', ') }}.</p>
             @else
+            <a href="{{ route('kerja.dashboard') }}" class="{{ $nav('kerja.*') }}"><x-icon name="grid"/>Dashboard
+                @if($jobLate)<span class="count" title="{{ $jobLate }} job lewat tenggat">{{ $jobLate }}</span>@endif</a>
             <a href="{{ route('noc') }}"><x-icon name="monitor"/>Layar NOC</a>
             <a href="{{ route('problems.index') }}" class="{{ $nav('problems.*') }}"><x-icon name="alert"/>Problem
                 @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>
