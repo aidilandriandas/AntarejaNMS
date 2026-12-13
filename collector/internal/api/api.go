@@ -156,13 +156,8 @@ func (s *Server) test(w http.ResponseWriter, r *http.Request) {
 			so.Error = snmp.Friendly(err)
 		} else {
 			so.OK, so.SysName, so.SysDescr, so.SysObjectID, so.SysLocation, so.UptimeS = true, sys.Name, sys.Descr, sys.ObjectID, sys.Location, sys.UptimeSeconds()
-			if ifs, err := s.Poller.SNMP.Interfaces(in.Host, cr); err == nil {
-				so.Interfaces = len(ifs)
-				for _, i := range ifs {
-					if i.OperUp {
-						so.InterfacesUp++
-					}
-				}
+			if total, up, err := s.Poller.SNMP.PortSummary(in.Host, cr); err == nil {
+				so.Interfaces, so.InterfacesUp = total, up
 			}
 		}
 		out["snmp"] = so

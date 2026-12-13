@@ -273,12 +273,9 @@ func (c Client) Interfaces(host string, cr Credentials) ([]Interface, error) {
 		order = append(order, idx)
 		return it
 	}
-	for _, col := range walkOrder {
-		if cr.Version == "1" && strings.HasPrefix(col, "hc") {
-			continue // SNMPv1 tidak mendukung Counter64
-		}
+	handler := func(col string) func(gosnmp.SnmpPDU) error {
 		base := ifColumns[col]
-		fn := func(v gosnmp.SnmpPDU) error {
+		return func(v gosnmp.SnmpPDU) error {
 			if missing(v) {
 				return nil
 			}
@@ -339,17 +336,25 @@ func (c Client) Interfaces(host string, cr Credentials) ([]Interface, error) {
 			}
 			return nil
 		}
-		var werr error
-		if g.Version == gosnmp.Version1 {
-			werr = g.Walk(base, fn)
-		} else {
-			werr = g.BulkWalk(base, fn)
+	}
+	if g.Version == gosnmp.Version1 {
+		// SNMPv1 tidak punya GetBulk: baca banyak kolom sekaligus per permintaan, bukan satu nilai per permintaan.
+		// SNMPv1 juga tidak mendukung Counter64, jadi kolom hc* dilewati.
+		var bases []string
+		var fns []func(gosnmp.SnmpPDU) error
+		for _, col := range walkOrder {
+			if !strings.HasPrefix(col, "hc") {
+				bases, fns = append(bases, ifColumns[col]), append(fns, handler(col))
+			}
 		}
-		if werr != nil {
-			if col == "descr" {
+		if err := walkColumns(g, bases, func(i int, v gosnmp.SnmpPDU) { _ = fns[i](v) }); err != nil && len(byIdx) == 0 {
+			return nil, err // perangkat tidak menjawab
+		}
+	} else {
+		for _, col := range walkOrder {
+			if werr := g.BulkWalk(ifColumns[col], handler(col)); werr != nil && col == "descr" {
 				return nil, werr // kolom wajib; perangkat tidak menjawab
 			}
-			continue
 		}
 	}
 	out := make([]Interface, 0, len(order))
@@ -383,6 +388,81 @@ func getAll(g *gosnmp.GoSNMP, oids []string) (*gosnmp.SnmpPacket, error) {
 		out.Variables = append(out.Variables, one.Variables...)
 	}
 	return out, nil
+}
+
+// walkColumns membaca beberapa kolom tabel bersamaan: tiap GetNext berisi satu OID per kolom (paling banyak
+// columnsPerPDU), jadi tabel 15 baris x 18 kolom butuh sekitar 45 permintaan, bukan 270. Dipakai untuk SNMPv1 yang tidak
+// punya GetBulk. Kolom yang habis (OID berikutnya di luar kolom) atau tidak ada di perangkat berhenti sendiri.
+const columnsPerPDU = 8
+
+func walkColumns(g *gosnmp.GoSNMP, bases []string, fn func(i int, v gosnmp.SnmpPDU)) error {
+	type cursor struct {
+		i   int
+		oid string
+	}
+	for start := 0; start < len(bases); start += columnsPerPDU {
+		var active []cursor
+		for i := start; i < min(start+columnsPerPDU, len(bases)); i++ {
+			active = append(active, cursor{i, bases[i]})
+		}
+		for guard := 0; len(active) > 0 && guard < 50000; guard++ {
+			oids := make([]string, len(active))
+			for k, c := range active {
+				oids[k] = c.oid
+			}
+			pkt, err := g.GetNext(oids)
+			if err != nil {
+				return err
+			}
+			// SNMPv1: noSuchName menandai OID yang sudah di ujung MIB; buang kolom itu lalu ulangi sisanya.
+			if pkt.Error == gosnmp.NoSuchName && pkt.ErrorIndex > 0 && int(pkt.ErrorIndex) <= len(active) {
+				active = append(active[:pkt.ErrorIndex-1], active[pkt.ErrorIndex:]...)
+				continue
+			}
+			if pkt.Error != gosnmp.NoError {
+				return fmt.Errorf("perangkat menjawab galat SNMP: %s", pkt.Error)
+			}
+			next := make([]cursor, 0, len(active))
+			for k, v := range pkt.Variables {
+				if k >= len(active) {
+					break
+				}
+				c := active[k]
+				if missing(v) || v.Name == c.oid || !strings.HasPrefix(v.Name, bases[c.i]+".") {
+					continue // kolom ini selesai
+				}
+				fn(c.i, v)
+				next = append(next, cursor{c.i, v.Name})
+			}
+			active = next
+		}
+	}
+	return nil
+}
+
+// PortSummary menghitung port dan yang up dari satu kolom ifOperStatus saja. Dipakai tombol Uji supaya cepat
+// juga di perangkat yang agennya lambat (mis. radio dengan SNMPv1).
+func (c Client) PortSummary(host string, cr Credentials) (total, up int, err error) {
+	g, err := c.connect(host, cr)
+	if err != nil {
+		return 0, 0, err
+	}
+	defer g.Conn.Close()
+	count := func(v gosnmp.SnmpPDU) {
+		if missing(v) || !strings.HasPrefix(v.Name, ifColumns["oper"]+".") {
+			return
+		}
+		total++
+		if gosnmp.ToBigInt(v.Value).Int64() == 1 {
+			up++
+		}
+	}
+	if g.Version == gosnmp.Version1 {
+		err = walkColumns(g, []string{ifColumns["oper"]}, func(_ int, v gosnmp.SnmpPDU) { count(v) })
+	} else {
+		err = g.BulkWalk(ifColumns["oper"], func(v gosnmp.SnmpPDU) error { count(v); return nil })
+	}
+	return total, up, err
 }
 
 func missing(v gosnmp.SnmpPDU) bool {

@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **SNMP v1 jauh lebih cepat**: perangkat SNMP v1 (mis. radio PTP/PTMP) sebelumnya dibaca satu nilai per permintaan,
+  sehingga di agen yang lambat tombol *Uji sekarang* bisa habis waktu ("Collector tidak dapat dihubungi: cURL error
+  28") dan polling ikut lambat. Sekarang satu permintaan membaca banyak kolom sekaligus (sekitar 10 kali lebih sedikit
+  permintaan), dan tombol Uji hanya menghitung port dari kolom status.
 - **Tampilan lebih berwarna**: sidebar merah ANTAREJA bergradasi dengan menu aktif berbentuk pil putih, topbar bergaris
   merah, judul halaman bergaris bawah merah, judul panel dengan penanda merah, header tabel berwarna, dan kotak angka
   dengan strip warna. Tombol berwarna sesuai fungsinya: utama merah, unduh/unggah/impor hijau, ubah biru, muat ulang
