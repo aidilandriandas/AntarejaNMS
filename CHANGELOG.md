@@ -19,6 +19,14 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Command Center tambang**: layar video wall baru (tombol di Dashboard, alamat `/command-center`) untuk ruang kendali
+  tambang. Isinya: angka utama (ketersediaan jaringan, perangkat online, CCTV normal, link radio tersambung, problem,
+  insiden, job), status per area dengan yang paling parah di atas, peta tambang, CCTV bergantian 6 kamera tiap 12 detik
+  (kamera bermasalah diberi tanda), dan daftar problem. Panel *Info operasional* diisi operator: jadwal blasting,
+  cuaca, kondisi jalan, K3, dan informasi umum, dengan waktu mulai dan selesai serta hitung mundur. Blasting yang mulai
+  dalam 60 menit muncul sebagai hitung mundur kuning di atas layar dan berkedip merah selama berlangsung. Tombol
+  *Akhiri* untuk menyatakan selesai lebih awal. Layar menyesuaikan TV 1080p, video wall 4K, laptop, dan HP. Engineer dan
+  admin bisa mengelola info, viewer hanya melihat. Migrasi 0066.
 - **Dashboard**: menu *Dashboard* baru di sidebar (di bawah Ringkasan) berisi tombol ke aplikasi tim. Tombol *Job*
   menampilkan jumlah job yang dikerjakan, antre, dan lewat tenggat. Web lain (Grafana, aplikasi tiket, portal vendor,
   dan sebagainya) bisa ditambahkan sendiri lewat *Tambah web*: nama, alamat http atau https, keterangan, warna,

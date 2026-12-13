@@ -32,6 +32,7 @@
     <a href="#unifi">UniFi</a>
     <a href="#nvr">Kamera di NVR</a>
     <a href="#kerja">Dashboard dan Job</a>
+    <a href="#command-center">Command Center</a>
     @if(\App\Support\Fitur::dampak())<a href="#dampak">Peta dampak</a>@endif
     <a href="#site">Collector site</a>
     <a href="#akun">2FA & login kantor</a>
@@ -245,6 +246,16 @@
         <li>Perangkat UniFi yang IP-nya sudah terdaftar ditautkan. Yang belum, ditambahkan otomatis sebagai perangkat ping, plus SNMP v2c bila community SNMP diisi di form controller (penambahan otomatis bisa dimatikan per controller).</li>
         <li>Perangkat yang <b>terputus</b>, <b>heartbeat terlewat</b>, <b>galat inform</b>, atau <b>terisolasi</b> di controller menjadi problem Average. Bila perangkatnya sudah down lewat ping, problem ini ditandai terdampak supaya tidak dobel.</li>
         <li>Bila controller gagal dibaca (password salah, alamat salah), kartunya merah dengan penjelasan, dan data perangkat terakhir tidak dipakai untuk problem.</li>
+    </ul>
+</div></section>
+
+<section class="card" id="command-center"><div class="hd"><h2>Command Center</h2></div><div class="bd">
+    <ul class="help-list">
+        <li>Buka dari <b>Dashboard</b>, tombol <b>Command Center</b>. Halaman ini dibuat untuk TV atau video wall di ruang kendali: tekan tombol layar penuh (atau huruf F) dan biarkan menyala. Data diperbarui tiap 15 detik dan halaman memuat ulang sendiri tiap 6 jam.</li>
+        <li>Bagian atas berisi angka utama: ketersediaan jaringan, perangkat online, CCTV normal, link radio tersambung, problem, insiden, dan job. <b>Status area</b> di kiri mengurutkan site dari yang paling parah: merah bila ada perangkat down, kuning bila ada problem, CCTV bermasalah, atau radio putus.</li>
+        <li>Peta tambang memakai data menu <b>Peta lokasi</b>, jadi isi dulu koordinat site atau perangkat (atau unggah denah tambang). CCTV di kanan bergantian 6 kamera tiap 12 detik; kamera yang gelap, tanpa sinyal, atau perangkatnya down diberi tanda merah.</li>
+        <li><b>Info operasional</b> diisi operator lewat tombol <i>Info</i> di layar atau menu Command Center, Info operasional. Jenisnya: Blasting, Cuaca, Kondisi jalan, K3, dan Informasi, dengan tingkat Biasa, Waspada, atau Bahaya. Info tampil selama berlaku dan 24 jam sebelum mulai, lengkap dengan hitung mundur.</li>
+        <li>Blasting yang mulai dalam 60 menit muncul sebagai hitung mundur kuning di bagian atas layar, lalu berkedip merah selama berlangsung sampai waktu selesai. Bila area sudah aman lebih cepat, klik <i>Akhiri</i> supaya hilang dari layar.</li>
     </ul>
 </div></section>
 

@@ -19,6 +19,7 @@ class LauncherController extends Controller
 
         return view('launcher.index', [
             'jobs' => $jobs,
+            'notices' => \App\Models\CcNotice::onScreen()->count(),
             'links' => WebLink::orderBy('sort')->orderBy('name')->get(),
         ]);
     }

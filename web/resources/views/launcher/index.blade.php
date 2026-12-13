@@ -11,6 +11,11 @@
 
 <div class="section-label">Aplikasi ANTAREJA</div>
 <div class="app-grid">
+    <a class="app-tile c-amber" href="{{ route('cc') }}">
+        <span class="app-ico" aria-hidden="true"><x-icon name="monitor"/></span>
+        <span class="app-txt"><b>Command Center</b><small>Layar video wall tambang: status area, peta, CCTV bergantian, info blasting dan K3</small>
+            @if($notices)<span class="app-stats"><span>{{ $notices }} info operasional tayang</span></span>@endif</span>
+    </a>
     <a class="app-tile c-blue app-job" href="{{ route('job.dashboard') }}">
         <span class="app-ico" aria-hidden="true"><x-icon name="clipboard"/></span>
         <span class="app-txt"><b>Job</b><small>Catatan pekerjaan tim: pending, dikerjakan, menunggu, selesai</small>

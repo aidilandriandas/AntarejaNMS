@@ -66,6 +66,7 @@ class AuthorizationAuditTest extends TestCase
             'maintenance' => DB::table('maintenances')->insertGetId(['title' => 'QA', 'scope' => 'all', 'starts_at' => now()->addDay(), 'ends_at' => now()->addDays(2)]),
             'incident' => DB::table('incidents')->insertGetId(['title' => 'QA', 'severity' => 'high']),
             'job' => DB::table('jobs')->insertGetId(['title' => 'QA job']),
+            'notice' => DB::table('cc_notices')->insertGetId(['title' => 'QA info']),
             'link' => DB::table('web_links')->insertGetId(['name' => 'QA web', 'url' => 'https://example.test']),
             'problem' => DB::table('problems')->insertGetId(['device_id' => $dev, 'kind' => 'down', 'severity' => 'high', 'title' => 'QA']),
             'anomaly' => DB::table('anomalies')->insertGetId(['device_id' => $dev, 'metric' => 'latency', 'direction' => 'up', 'value' => 9, 'baseline' => 1, 'spread' => 1, 'score' => 8]),

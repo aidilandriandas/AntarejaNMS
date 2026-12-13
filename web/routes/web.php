@@ -196,6 +196,13 @@ Route::middleware('auth')->group(function () {
         Route::post('perangkat/{device}/nvr/baca', [\App\Http\Controllers\NvrController::class, 'run'])->name('devices.nvr.run')->middleware('throttle:10,1');
         Route::delete('perangkat/{device}/nvr', [\App\Http\Controllers\NvrController::class, 'destroy'])->name('devices.nvr.destroy');
 
+        Route::get('command-center/info', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'index'])->name('cc.notices.index');
+        Route::get('command-center/info/tambah', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'create'])->name('cc.notices.create');
+        Route::post('command-center/info', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'store'])->name('cc.notices.store');
+        Route::get('command-center/info/{notice}/ubah', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'edit'])->name('cc.notices.edit')->whereNumber('notice');
+        Route::put('command-center/info/{notice}', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'update'])->name('cc.notices.update')->whereNumber('notice');
+        Route::post('command-center/info/{notice}/akhiri', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'finish'])->name('cc.notices.finish')->whereNumber('notice');
+        Route::delete('command-center/info/{notice}', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'destroy'])->name('cc.notices.destroy')->whereNumber('notice');
         Route::get('dashboard/web', [\App\Http\Controllers\Launcher\WebLinkController::class, 'index'])->name('launcher.links.index');
         Route::get('dashboard/web/tambah', [\App\Http\Controllers\Launcher\WebLinkController::class, 'create'])->name('launcher.links.create');
         Route::post('dashboard/web', [\App\Http\Controllers\Launcher\WebLinkController::class, 'store'])->name('launcher.links.store');
@@ -256,6 +263,9 @@ Route::middleware('auth')->group(function () {
     Route::get('prediksi', [ForecastController::class, 'index'])->name('forecast.index');
     Route::get('runbook', [RunbookController::class, 'index'])->name('runbooks.index')->middleware('fitur:runbook');
     Route::get('runbook/{runbook}', [RunbookController::class, 'show'])->name('runbooks.show')->whereNumber('runbook')->middleware('fitur:runbook');
+    // Command Center tambang (layar video wall)
+    Route::get('command-center', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'index'])->name('cc');
+    Route::get('command-center/data', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'data'])->name('cc.data');
     // Dashboard: tombol ke Job dan web lain (folder Launcher)
     Route::get('dashboard', \App\Http\Controllers\Launcher\LauncherController::class)->name('launcher');
     // Dashboard pekerjaan dan job (folder Job)
