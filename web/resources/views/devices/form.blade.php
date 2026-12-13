@@ -29,6 +29,28 @@
                     @foreach(\App\Models\Device::CATEGORIES as $k => $v)<option value="{{ $k }}" @selected(old('category', $device->category) === $k)>{{ $v }}</option>@endforeach
                 </select></div>
         </div>
+        @can('manage-devices')
+        @php($nvrSrc = $device->exists ? \App\Models\NvrSource::find($device->id) : null)
+        <div class="nvr-box" data-show-if="category=nvr">
+            <div class="section-title">Kamera di NVR</div>
+            <div class="field"><label for="nvr_login">Login NVR</label>
+                <select class="input @error('nvr_login') is-err @enderror" id="nvr_login" name="nvr_login">
+                    <option value="">Jangan baca kamera dari NVR</option>
+                    @foreach($camProfiles as $cp)<option value="{{ $cp->id }}" @selected((string) old('nvr_login', $nvrSrc?->profile_id) === (string) $cp->id)>Profil {{ $cp->name }}</option>@endforeach
+                    <option value="new" @selected(old('nvr_login', ($camProfiles->isEmpty() && ! $nvrSrc) ? 'new' : null) === 'new')>Login baru</option>
+                </select>
+                <div class="hint">Untuk NVR Hikvision: semua kamera di NVR ini otomatis ditambahkan sebagai perangkat dan ke CCTV begitu disimpan, lalu dibaca ulang tiap 5 menit. Hanya membaca.</div><x-field-error name="nvr_login"/></div>
+            <div class="row" data-show-if="nvr_login=new">
+                <div class="field"><label for="nvr_user">User NVR</label><input class="input @error('nvr_user') is-err @enderror" id="nvr_user" name="nvr_user" value="{{ old('nvr_user') }}" maxlength="64" autocomplete="off"><x-field-error name="nvr_user"/></div>
+                <div class="field"><label for="nvr_pass">Password NVR</label><input class="input @error('nvr_pass') is-err @enderror" id="nvr_pass" name="nvr_pass" type="password" maxlength="128" autocomplete="new-password">
+                    <div class="hint">Disimpan terenkripsi sebagai profil login, dipakai juga untuk live view.</div><x-field-error name="nvr_pass"/></div>
+            </div>
+            <div class="row">
+                <div class="field"><label for="nvr_port">Port web NVR</label><input class="input mono @error('nvr_port') is-err @enderror" id="nvr_port" name="nvr_port" type="number" min="1" max="65535" value="{{ old('nvr_port', $nvrSrc?->http_port ?? 80) }}"><x-field-error name="nvr_port"/></div>
+                <label class="check"><input type="checkbox" name="nvr_https" value="1" @checked(old('nvr_https', $nvrSrc?->https))><span>Pakai HTTPS</span></label>
+            </div>
+        </div>
+        @endcan
         <div class="field"><label for="parent_id">Perangkat induk (uplink) <span class="muted">(opsional)</span></label>
             <select class="input @error('parent_id') is-err @enderror" id="parent_id" name="parent_id">
                 <option value="">Tanpa induk</option>

@@ -50,19 +50,25 @@ class DeviceController extends Controller
     {
         return view('devices.form', ['device' => new Device(['enabled' => true, 'ping_enabled' => true, 'snmp_version' => '2c', 'snmp_port' => 161, 'category' => 'other']),
             'sites' => Site::orderBy('code')->get(), 'parents' => Device::orderBy('name')->get(['id', 'name', 'host']),
-            'collectors' => \App\Models\SiteCollector::with('site')->orderBy('name')->get(), 'templates' => \App\Models\DeviceTemplate::orderBy('name')->get(['id', 'name'])]);
+            'collectors' => \App\Models\SiteCollector::with('site')->orderBy('name')->get(), 'templates' => \App\Models\DeviceTemplate::orderBy('name')->get(['id', 'name']),
+            'camProfiles' => \App\Models\CameraProfile::orderBy('name')->get(['id', 'name'])]);
     }
 
     public function store(Request $request, Collector $collector)
     {
         $device = new Device;
         $this->fill($device, $request);
+        $nvrIn = NvrController::validateForm($request, $device);
         $device->save();
         Audit::log('created', "Perangkat {$device->name} ({$device->host}) ditambahkan", $device);
         $warn = \App\Services\TemplateSync::apply($device);
         $collector->pollNow($device->id);
+        [$nvrOk, $nvrErr] = NvrController::applyForm($device, $nvrIn, $collector);
+        if ($nvrErr) {
+            $warn[] = $nvrErr;
+        }
 
-        return redirect()->route('devices.show', $device)->with('ok', "{$device->name} ditambahkan. Data pertama muncul dalam beberapa detik.")
+        return redirect()->route('devices.show', $device)->with('ok', "{$device->name} ditambahkan. Data pertama muncul dalam beberapa detik." . ($nvrOk ? ' ' . $nvrOk : ''))
             ->with('error', $warn ? implode(' ', $warn) : null);
     }
 
@@ -128,19 +134,25 @@ class DeviceController extends Controller
     {
         return view('devices.form', ['device' => $device, 'sites' => Site::orderBy('code')->get(),
             'parents' => Device::whereKeyNot($device->id)->orderBy('name')->get(['id', 'name', 'host']),
-            'collectors' => \App\Models\SiteCollector::with('site')->orderBy('name')->get(), 'templates' => \App\Models\DeviceTemplate::orderBy('name')->get(['id', 'name'])]);
+            'collectors' => \App\Models\SiteCollector::with('site')->orderBy('name')->get(), 'templates' => \App\Models\DeviceTemplate::orderBy('name')->get(['id', 'name']),
+            'camProfiles' => \App\Models\CameraProfile::orderBy('name')->get(['id', 'name'])]);
     }
 
     public function update(Request $request, Device $device, Collector $collector)
     {
         $this->fill($device, $request);
+        $nvrIn = NvrController::validateForm($request, $device);
         $changes = Audit::diff($device);
         $device->save();
         Audit::log('updated', "Perangkat {$device->name} diubah", $device, $changes);
         $warn = \App\Services\TemplateSync::apply($device);
         $collector->pollNow($device->id);
+        [$nvrOk, $nvrErr] = NvrController::applyForm($device, $nvrIn, $collector);
+        if ($nvrErr) {
+            $warn[] = $nvrErr;
+        }
 
-        return redirect()->route('devices.show', $device)->with('ok', "Perubahan {$device->name} disimpan.")
+        return redirect()->route('devices.show', $device)->with('ok', "Perubahan {$device->name} disimpan." . ($nvrOk ? ' ' . $nvrOk : ''))
             ->with('error', $warn ? implode(' ', $warn) : null);
     }
 

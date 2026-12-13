@@ -103,4 +103,46 @@ class NvrTest extends TestCase
         $this->assertSame(0, DB::table('nvr_channels')->count());
         $this->assertNotNull(Device::find($cam->id));
     }
+
+    public function test_tambah_nvr_dengan_login_baru_langsung_baca(): void
+    {
+        Http::fake(['*/v1/nvr/*' => Http::response(['ok' => true, 'channels' => 12, 'offline' => 0, 'added' => 12, 'cctv' => 12]), '*' => Http::response(['ok' => true])]);
+        $this->actingAs($this->user('engineer'))->post(route('devices.store'), [
+            'name' => 'NVR 01 - OFFICE', 'host' => '10.24.26.3', 'category' => 'nvr', 'snmp_version' => '2c', 'snmp_port' => 161, 'ping_enabled' => '1', 'enabled' => '1',
+            'nvr_login' => 'new', 'nvr_user' => 'admin', 'nvr_pass' => 'Rahasia-NVR', 'nvr_port' => 80,
+        ])->assertSessionHas('ok', fn ($m) => str_contains($m, '12 kamera') && str_contains($m, '12 perangkat kamera ditambahkan'));
+        $d = Device::where('host', '10.24.26.3')->firstOrFail();
+        $src = NvrSource::findOrFail($d->id);
+        $p = CameraProfile::findOrFail($src->profile_id);
+        $this->assertSame('admin', $p->username);
+        $this->assertSame('Rahasia-NVR', \Illuminate\Support\Facades\Crypt::decryptString($p->password_enc));
+        Http::assertSent(fn ($r) => str_ends_with($r->url(), "/v1/nvr/{$d->id}/run"));
+    }
+
+    public function test_ubah_nvr_pakai_profil_dan_bukan_nvr_diabaikan(): void
+    {
+        Http::fake(['*/v1/nvr/*' => Http::response(['ok' => false, 'error' => 'login NVR ditolak']), '*' => Http::response(['ok' => true])]);
+        $e = $this->user('engineer');
+        $nvr = $this->nvr();
+        $p = $this->profile();
+        $base = ['name' => $nvr->name, 'host' => $nvr->host, 'snmp_version' => '2c', 'snmp_port' => 161, 'enabled' => '1', 'ping_enabled' => '1'];
+        $this->actingAs($e)->put(route('devices.update', $nvr), $base + ['category' => 'nvr', 'nvr_login' => (string) $p->id, 'nvr_port' => 8080])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'login NVR ditolak'));
+        $this->assertSame(8080, NvrSource::findOrFail($nvr->id)->http_port);
+        $this->actingAs($e)->get(route('devices.edit', $nvr))->assertOk()->assertSee('Login NVR')->assertDontSee('Rahasia-1');
+
+        // Kategori bukan NVR: isian NVR diabaikan
+        $sw = Device::create(['name' => 'SW', 'host' => '10.0.0.9']);
+        $this->actingAs($e)->put(route('devices.update', $sw), ['name' => 'SW', 'host' => '10.0.0.9', 'category' => 'access', 'snmp_version' => '2c', 'snmp_port' => 161, 'ping_enabled' => '1', 'nvr_login' => 'new'])
+            ->assertSessionHasNoErrors();
+        $this->assertNull(NvrSource::find($sw->id));
+    }
+
+    public function test_login_baru_wajib_user_dan_password(): void
+    {
+        $this->actingAs($this->user('engineer'))->post(route('devices.store'), [
+            'name' => 'NVR X', 'host' => '10.24.26.9', 'category' => 'nvr', 'snmp_version' => '2c', 'snmp_port' => 161, 'ping_enabled' => '1', 'nvr_login' => 'new', 'nvr_port' => 80,
+        ])->assertSessionHasErrors(["nvr_user", "nvr_pass"]);
+        $this->assertNull(Device::where('host', '10.24.26.9')->first());
+    }
 }

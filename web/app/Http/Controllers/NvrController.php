@@ -53,6 +53,74 @@ class NvrController extends Controller
         return back()->with('ok', "Pembacaan kamera dari NVR {$device->name} dihapus. Perangkat dan CCTV yang sudah ditambahkan tetap ada.");
     }
 
+    /**
+     * Isian "Kamera di NVR" dari form tambah/ubah perangkat. Null bila bukan NVR atau tidak dipilih.
+     * Dipanggil sebelum perangkat disimpan supaya galat validasi tidak meninggalkan data setengah jadi.
+     */
+    public static function validateForm(Request $request, Device $device): ?array
+    {
+        if ($device->category !== 'nvr' || ! $request->filled('nvr_login') || ! $request->user()?->can('manage-devices')) {
+            return null;
+        }
+        $new = $request->input('nvr_login') === 'new';
+
+        return $request->validate([
+            'nvr_login' => $new ? ['required', 'in:new'] : ['required', 'integer', 'exists:camera_profiles,id'],
+            'nvr_user' => $new ? ['required', 'string', 'max:64'] : ['nullable'],
+            'nvr_pass' => $new ? ['required', 'string', 'max:128'] : ['nullable'],
+            'nvr_port' => ['required', 'integer', 'between:1,65535'],
+        ], ['nvr_user.required' => 'Isi user login NVR.', 'nvr_pass.required' => 'Isi password login NVR.']) + ['nvr_https' => $request->boolean('nvr_https')];
+    }
+
+    /** Simpan setelan baca NVR dari form perangkat lalu baca sekarang. Kembali [pesan sukses, pesan galat]. */
+    public static function applyForm(Device $device, ?array $in, Collector $collector): array
+    {
+        if ($in === null) {
+            return [null, null];
+        }
+        if ($in['nvr_login'] === 'new') {
+            $name = 'Login ' . mb_substr($device->name, 0, 60);
+            if (\App\Models\CameraProfile::where('name', $name)->exists()) {
+                $name = mb_substr($name, 0, 70) . ' ' . $device->id;
+            }
+            $p = new \App\Models\CameraProfile(['name' => $name, 'username' => $in['nvr_user'], 'rtsp_port' => 554]);
+            $p->password_enc = \Illuminate\Support\Facades\Crypt::encryptString($in['nvr_pass']);
+            $p->save();
+            Audit::log('created', "Profil login kamera \"{$name}\" dibuat untuk NVR {$device->name}");
+            $profileId = $p->id;
+        } else {
+            $profileId = (int) $in['nvr_login'];
+        }
+        $src = NvrSource::firstOrNew(['device_id' => $device->id]);
+        $src->fill(['device_id' => $device->id, 'profile_id' => $profileId, 'http_port' => $in['nvr_port'], 'https' => $in['nvr_https'], 'enabled' => true]);
+        $src->save();
+        try {
+            $r = $collector->runNvr($device->id);
+        } catch (\Throwable $e) {
+            return [null, 'Kamera di NVR belum terbaca: collector tidak dapat dihubungi. Dicoba lagi otomatis dalam 5 menit.'];
+        }
+
+        return ($r['ok'] ?? false) ? [self::summary($device, $r), null]
+            : [null, "Kamera di NVR {$device->name} gagal dibaca: " . ($r['error'] ?? 'tanpa keterangan')];
+    }
+
+    private static function summary(Device $device, array $r): string
+    {
+        $parts = ["{$r['channels']} kamera"];
+        if ($r['offline'] ?? 0) {
+            $parts[] = "{$r['offline']} terputus";
+        }
+        $msg = "Kamera di {$device->name} terbaca: " . implode(', ', $parts) . '.';
+        if ($r['added'] ?? 0) {
+            $msg .= " {$r['added']} perangkat kamera ditambahkan.";
+        }
+        if ($r['cctv'] ?? 0) {
+            $msg .= " {$r['cctv']} masuk CCTV.";
+        }
+
+        return $msg;
+    }
+
     private function read(Device $device, Collector $collector, string $prefix)
     {
         try {
@@ -63,18 +131,7 @@ class NvrController extends Controller
         if (! ($r['ok'] ?? false)) {
             return back()->with('error', $prefix . "NVR {$device->name} gagal dibaca: " . ($r['error'] ?? 'tanpa keterangan'));
         }
-        $parts = ["{$r['channels']} kamera"];
-        if ($r['offline'] ?? 0) {
-            $parts[] = "{$r['offline']} terputus";
-        }
-        $msg = $prefix . "NVR {$device->name} terbaca: " . implode(', ', $parts) . '.';
-        if ($r['added'] ?? 0) {
-            $msg .= " {$r['added']} perangkat kamera ditambahkan.";
-        }
-        if ($r['cctv'] ?? 0) {
-            $msg .= " {$r['cctv']} masuk CCTV.";
-        }
 
-        return back()->with('ok', $msg);
+        return back()->with('ok', $prefix . self::summary($device, $r));
     }
 }

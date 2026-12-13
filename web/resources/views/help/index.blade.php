@@ -249,8 +249,8 @@
 
 <section class="card" id="nvr"><div class="hd"><h2>Kamera di NVR</h2></div><div class="bd">
     <ul class="help-list">
-        <li>Kamera yang sudah terpasang di NVR Hikvision tidak perlu ditambahkan satu per satu. Buka halaman perangkat NVR (kategori NVR), lalu di kartu <b>Kamera di NVR</b> pilih profil login NVR dan port web-nya, lalu klik <i>Simpan dan baca sekarang</i>.</li>
-        <li>Profil login dibuat di <b>CCTV</b>, <i>Kelola</i>: isi user dan password NVR. Akun yang hanya boleh melihat sudah cukup. Password disimpan terenkripsi.</li>
+        <li>Kamera yang sudah terpasang di NVR Hikvision tidak perlu ditambahkan satu per satu. Saat menambah perangkat, pilih kategori <b>NVR</b>, lalu di bagian <b>Kamera di NVR</b> pilih <i>Login baru</i> dan isi user dan password NVR (atau pilih profil login yang sudah ada). Begitu disimpan, semua kameranya ikut ditambahkan.</li>
+        <li>Untuk NVR yang sudah terdaftar: klik <i>Ubah</i> di halaman perangkatnya lalu isi login NVR, atau pakai kartu <b>Kamera di NVR</b> di halaman perangkat. Akun yang hanya boleh melihat sudah cukup. Password disimpan terenkripsi sebagai profil login dan dipakai juga untuk live view.</li>
         <li>ANTAREJA membaca daftar kamera di NVR tiap 5 menit (hanya membaca, tidak ada setelan NVR yang diubah). Kamera yang IP-nya belum terdaftar dibuat sebagai perangkat CCTV baru di site yang sama dengan NVR, dan masuk menu CCTV lewat channel NVR. Yang sudah ada tidak dobel. IP-nya juga otomatis tercatat di IPAM.</li>
         <li>Kamera yang menurut NVR <b>terputus</b> menjadi problem Average. Ini berguna untuk kamera di port PoE NVR yang tidak bisa di-ping dari server. Bila kameranya sudah down lewat ping, atau NVR-nya sendiri down, problem ini ditandai terdampak supaya tidak dobel.</li>
         <li>Saat ini hanya untuk NVR Hikvision (ISAPI) yang dipantau collector pusat.</li>
