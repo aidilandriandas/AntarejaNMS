@@ -477,6 +477,7 @@ const topoRoot = $('[data-topology]');
 let topoMap = null;
 let pickForLink = () => false;
 let openLinkForm = () => {};
+let showContextMenu = null;
 if (topoRoot) {
     import('./topology.js').then(({ createTopology, bps, STATE_LABEL }) => {
         const siteSel = $('[data-topo-site]', topoRoot);
@@ -547,6 +548,7 @@ if (topoRoot) {
             onData: renderRows,
             onCrowded: (c) => { $('[data-topo-crowded]', topoRoot).hidden = !c; },
             onSelect: (n) => { if (!pickForLink(n)) showInfo(n); },
+            onContext: (n, ev) => showContextMenu?.(n, ev),
         });
         topoMap = topo;
         const switchView = (v) => {
@@ -597,6 +599,51 @@ if (topoRoot) {
             setConnect(null);
             openLinkForm(a.id, n.id);
             return true;
+        };
+        // Menu klik kanan di kartu perangkat
+        const ctxMenu = document.createElement('div');
+        ctxMenu.className = 'topo-menu';
+        ctxMenu.setAttribute('role', 'menu');
+        ctxMenu.hidden = true;
+        document.body.appendChild(ctxMenu);
+        const closeMenu = () => { ctxMenu.hidden = true; };
+        document.addEventListener('click', (e) => { if (!ctxMenu.contains(e.target)) closeMenu(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeMenu(); });
+        window.addEventListener('scroll', closeMenu, { passive: true });
+        window.addEventListener('resize', closeMenu);
+        showContextMenu = (n, ev) => {
+            if (!n) return;
+            const items = [];
+            const known = /^\d+$/.test(String(n.id));
+            if (connectBtn && known) {
+                if (connecting?.length && String(connecting[0].id) !== String(n.id)) {
+                    const a = connecting[0];
+                    items.push([`Sambungkan ${a.label} ke sini`, 'share', () => { setConnect(null); openLinkForm(a.id, n.id); }]);
+                }
+                items.push(['Sambungkan dari sini', 'share', () => setConnect([n])]);
+            }
+            if (n.url) items.push(['Buka detail perangkat', 'external', () => { window.location.href = n.url; }]);
+            items.push(['Tampilkan info', 'info', () => showInfo(n)]);
+            ctxMenu.replaceChildren();
+            const head = document.createElement('div');
+            head.className = 'topo-menu-hd';
+            head.textContent = n.label;
+            ctxMenu.appendChild(head);
+            items.forEach(([label, , fn]) => {
+                const b = document.createElement('button');
+                b.type = 'button';
+                b.setAttribute('role', 'menuitem');
+                b.textContent = label;
+                b.addEventListener('click', () => { closeMenu(); fn(); });
+                ctxMenu.appendChild(b);
+            });
+            document.querySelectorAll('.vis-tooltip').forEach((t) => { t.style.visibility = 'hidden'; });
+            ctxMenu.hidden = false;
+            const w = ctxMenu.offsetWidth;
+            const h = ctxMenu.offsetHeight;
+            ctxMenu.style.left = `${Math.min(ev.clientX, window.innerWidth - w - 8)}px`;
+            ctxMenu.style.top = `${Math.min(ev.clientY, window.innerHeight - h - 8)}px`;
+            ctxMenu.querySelector('button')?.focus({ preventScroll: true });
         };
         const save = $('[data-topo-save]', topoRoot);
         save?.addEventListener('click', async () => {

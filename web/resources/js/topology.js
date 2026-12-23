@@ -391,6 +391,15 @@ export function createTopology(el, opt) {
     network.on('click', (p) => {
         if (p.nodes.length) opt.onSelect?.(byId.get(p.nodes[0]));
     });
+    // Klik kanan pada kartu: menu sendiri (mis. Sambungkan) menggantikan menu bawaan browser
+    network.on('oncontext', (p) => {
+        if (!opt.onContext) return;
+        const id = network.getNodeAt(p.pointer.DOM);
+        if (id == null) return;
+        p.event.preventDefault();
+        network.selectNodes([id]);
+        opt.onContext(byId.get(id), p.event);
+    });
     window.addEventListener('ant-theme', () => { P = palette(); LC = loadColors(); render(); network.redraw(); });
 
     function fit(animate = true) {

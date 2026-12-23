@@ -19,6 +19,9 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Klik kanan di peta topologi**: klik kanan kartu perangkat membuka menu *Sambungkan dari sini*, *Buka detail
+  perangkat*, dan *Tampilkan info*. Setelah memilih perangkat pertama, klik kanan perangkat kedua menampilkan
+  *Sambungkan (perangkat pertama) ke sini* yang langsung membuka popup port.
 - **Sambungkan langsung di peta topologi**: tombol *Sambungkan* di atas peta kini menyalakan mode sambung. Klik dua
   perangkat, pilih port di popup, lalu simpan; garis baru langsung muncul tanpa pindah halaman atau memuat ulang.
   Form sambungan manual di bawah peta juga pindah ke popup yang sama.
