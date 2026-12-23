@@ -89,7 +89,6 @@ function render(d) {
         !k.radio ? '' : k.radio_lost ? 'crit' : k.radio_weak ? 'warn' : 'ok');
     KPI('prob', k.problems, k.crit ? `${k.crit} High/Disaster ${d.ack ? 'belum ACK' : 'aktif'}` : k.problems ? 'tidak ada yang kritis' : 'bersih', k.crit ? 'crit' : k.problems ? 'warn' : 'ok');
     KPI('inc', k.incidents, k.incidents ? 'sedang ditangani' : 'tidak ada', k.incidents ? 'warn' : 'ok');
-    KPI('job', k.jobs, k.jobs_overdue ? `${k.jobs_overdue} lewat tenggat` : 'tidak ada yang telat', k.jobs_overdue ? 'warn' : '');
 
     $('[data-oncall]').innerHTML = d.oncall.length ? `<small>Piket</small> ${d.oncall.map((o) => `<b>${esc(o.name)}</b> s.d. ${esc(o.until)}`).join(', ')}` : '';
 

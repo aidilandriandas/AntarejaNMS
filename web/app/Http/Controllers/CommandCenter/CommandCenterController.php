@@ -91,9 +91,6 @@ class CommandCenterController extends Controller
                 'detail' => $n->detail, 'site' => $n->site?->code, 'phase' => $n->phase(),
                 'starts' => $n->starts_at->toIso8601String(), 'ends' => $n->ends_at?->toIso8601String()])->values();
 
-        $jobs = DB::table('jobs')->selectRaw("count(*) FILTER (WHERE status = 'progress') AS progress,
-            count(*) FILTER (WHERE status IN ('pending','progress','waiting') AND due_date < current_date) AS overdue")->first();
-
         $oc = OncallSlot::brief();
 
         return response()->json([
@@ -107,7 +104,6 @@ class CommandCenterController extends Controller
                 'radio_weak' => $radio->where('connected', true)->filter(fn ($w) => $w->signal_dbm !== null && $w->signal_dbm <= Wireless::SIGNAL_WARN)->unique($pair)->count(),
                 'problems' => $open->count(), 'crit' => $critN,
                 'incidents' => DB::table('incidents')->whereIn('status', ['open', 'handling'])->count(),
-                'jobs' => (int) $jobs->progress, 'jobs_overdue' => (int) $jobs->overdue,
             ],
             'ack' => Fitur::ack(),
             'areas' => $areas,

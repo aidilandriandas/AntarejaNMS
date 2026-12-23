@@ -59,7 +59,7 @@
 .cc-btn svg.i { width: 16px; height: 16px; }
 
 /* KPI */
-.cc-kpis { grid-area: kpi; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.cc-kpis { grid-area: kpi; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; }
 .cc-kpi { position: relative; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px 12px; background: var(--c-panel);
     border: 1px solid var(--c-line); border-radius: 12px; border-top: 3px solid var(--c-dim); min-width: 0; }
 .cc-kpi .lbl { font: 700 11px var(--font-body); letter-spacing: .08em; text-transform: uppercase; color: var(--c-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

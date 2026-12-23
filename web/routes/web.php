@@ -210,12 +210,6 @@ Route::middleware('auth')->group(function () {
         Route::get('dashboard/web/{link}/ubah', [\App\Http\Controllers\Launcher\WebLinkController::class, 'edit'])->name('launcher.links.edit')->whereNumber('link');
         Route::put('dashboard/web/{link}', [\App\Http\Controllers\Launcher\WebLinkController::class, 'update'])->name('launcher.links.update')->whereNumber('link');
         Route::delete('dashboard/web/{link}', [\App\Http\Controllers\Launcher\WebLinkController::class, 'destroy'])->name('launcher.links.destroy')->whereNumber('link');
-        Route::get('job/tambah', [\App\Http\Controllers\Job\JobController::class, 'create'])->name('job.create');
-        Route::post('job', [\App\Http\Controllers\Job\JobController::class, 'store'])->name('job.store');
-        Route::get('job/{job}/ubah', [\App\Http\Controllers\Job\JobController::class, 'edit'])->name('job.edit')->whereNumber('job');
-        Route::put('job/{job}', [\App\Http\Controllers\Job\JobController::class, 'update'])->name('job.update')->whereNumber('job');
-        Route::post('job/{job}/progres', [\App\Http\Controllers\Job\JobController::class, 'progress'])->name('job.progress')->whereNumber('job');
-        Route::delete('job/{job}', [\App\Http\Controllers\Job\JobController::class, 'destroy'])->name('job.destroy')->whereNumber('job');
 
         Route::get('cctv/kelola', [CctvController::class, 'manage'])->name('cctv.manage');
         Route::post('cctv/kamera', [CctvController::class, 'store'])->name('cctv.store');
@@ -267,12 +261,8 @@ Route::middleware('auth')->group(function () {
     // Command Center tambang (layar video wall)
     Route::get('command-center', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'index'])->name('cc');
     Route::get('command-center/data', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'data'])->name('cc.data');
-    // Dashboard: tombol ke Job dan web lain (folder Launcher)
+    // Dashboard: tombol ke web lain (folder Launcher). Disembunyikan dari menu, alamatnya tetap bisa dibuka.
     Route::get('dashboard', \App\Http\Controllers\Launcher\LauncherController::class)->name('launcher');
-    // Dashboard pekerjaan dan job (folder Job)
-    Route::get('job', \App\Http\Controllers\Job\DashboardController::class)->name('job.dashboard');
-    Route::get('job/daftar', [\App\Http\Controllers\Job\JobController::class, 'index'])->name('job.list');
-    Route::get('job/{job}', [\App\Http\Controllers\Job\JobController::class, 'show'])->name('job.show')->whereNumber('job');
     Route::get('kejadian', [EventController::class, 'index'])->name('events.index');
     Route::get('log', [LogController::class, 'index'])->name('logs.index');
     Route::get('peta', [MapController::class, 'index'])->name('map.index');

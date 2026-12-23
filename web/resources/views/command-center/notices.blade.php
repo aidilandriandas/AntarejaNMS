@@ -2,7 +2,7 @@
 @section('title', 'Info operasional')
 @section('content')
 <div class="page-head">
-    <div><div class="crumbs"><a href="{{ route('launcher') }}">Dashboard</a> / <a href="{{ route('cc') }}">Command Center</a> / Info operasional</div>
+    <div><div class="crumbs"><a href="{{ route('cc') }}">Command Center</a> / Info operasional</div>
         <h1>Info operasional</h1>
         <p>Tampil di layar Command Center selama berlaku dan 24 jam sebelum mulai. Blasting yang mulai dalam 60 menit muncul sebagai hitung mundur di bagian atas layar.</p></div>
     <div class="actions">

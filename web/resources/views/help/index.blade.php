@@ -31,7 +31,6 @@
     <a href="#cek">Cek layanan</a>
     <a href="#unifi">UniFi</a>
     <a href="#nvr">Kamera di NVR</a>
-    <a href="#kerja">Dashboard dan Job</a>
     <a href="#command-center">Command Center</a>
     @if(\App\Support\Fitur::dampak())<a href="#dampak">Peta dampak</a>@endif
     <a href="#site">Collector site</a>
@@ -252,22 +251,11 @@
 
 <section class="card" id="command-center"><div class="hd"><h2>Command Center</h2></div><div class="bd">
     <ul class="help-list">
-        <li>Buka dari <b>Dashboard</b>, tombol <b>Command Center</b>. Halaman ini dibuat untuk TV atau video wall di ruang kendali: tekan tombol layar penuh (atau huruf F) dan biarkan menyala. Data diperbarui tiap 15 detik dan halaman memuat ulang sendiri tiap 6 jam.</li>
-        <li>Bagian atas berisi angka utama: ketersediaan jaringan, perangkat online, CCTV normal, link radio tersambung, problem, insiden, dan job. <b>Status area</b> di kiri mengurutkan site dari yang paling parah: merah bila ada perangkat down, kuning bila ada problem, CCTV bermasalah, atau radio putus.</li>
+        <li>Buka dari menu <b>Command Center</b> di sidebar. Halaman ini dibuat untuk TV atau video wall di ruang kendali: tekan tombol layar penuh (atau huruf F) dan biarkan menyala. Data diperbarui tiap 15 detik dan halaman memuat ulang sendiri tiap 6 jam.</li>
+        <li>Bagian atas berisi angka utama: ketersediaan jaringan, perangkat online, CCTV normal, link radio tersambung, problem, dan insiden. <b>Status area</b> di kiri mengurutkan site dari yang paling parah: merah bila ada perangkat down, kuning bila ada problem, CCTV bermasalah, atau radio putus.</li>
         <li>Peta tambang memakai data menu <b>Peta lokasi</b>, jadi isi dulu koordinat site atau perangkat (atau unggah denah tambang). CCTV di kanan bergantian 6 kamera tiap 12 detik; kamera yang gelap, tanpa sinyal, atau perangkatnya down diberi tanda merah.</li>
         <li><b>Info operasional</b> diisi operator lewat tombol <i>Info</i> di layar atau menu Command Center, Info operasional. Jenisnya: Blasting, Cuaca, Kondisi jalan, K3, dan Informasi, dengan tingkat Biasa, Waspada, atau Bahaya. Info tampil selama berlaku dan 24 jam sebelum mulai, lengkap dengan hitung mundur.</li>
         <li>Blasting yang mulai dalam 60 menit muncul sebagai hitung mundur kuning di bagian atas layar, lalu berkedip merah selama berlangsung sampai waktu selesai. Bila area sudah aman lebih cepat, klik <i>Akhiri</i> supaya hilang dari layar.</li>
-    </ul>
-</div></section>
-
-<section class="card" id="kerja"><div class="hd"><h2>Dashboard dan Job</h2></div><div class="bd">
-    <ul class="help-list">
-        <li>Menu <b>Dashboard</b> berisi tombol ke aplikasi tim. Tombol <b>Job</b> membuka catatan pekerjaan. Web lain seperti Grafana, aplikasi tiket, atau portal vendor bisa dipasang lewat <i>Tambah web</i>: isi nama, alamat (harus diawali http:// atau https://, boleh IP lokal), keterangan, dan warna. Klik tombolnya langsung membuka web tersebut. Ubah, hapus, atau atur urutannya lewat <i>Atur web</i>.</li>
-        <li>Di halaman <b>Job</b>, klik <i>Tambah job</i>, isi judul, PIC, prioritas, dan tenggat. Site dan perangkat terkait boleh dikosongkan.</li>
-        <li>Status job: <b>Pending</b> (belum dimulai), <b>Dikerjakan</b>, <b>Menunggu</b> (tertahan barang, vendor, atau izin; tulis apa yang ditunggu), <b>Selesai</b>, dan <b>Batal</b>. Tombol <i>Mulai</i> dan <i>Selesai</i> di dashboard mengubah status dengan satu klik.</li>
-        <li>Di halaman job, pakai <b>Update progres</b> untuk mengubah status, persen progres, dan menulis catatan. Semua perubahan tersimpan di <b>Riwayat</b> beserta nama dan waktunya.</li>
-        <li>Bagian <b>Perlu perhatian</b> berisi job yang lewat tenggat atau jatuh tempo dalam 3 hari. Angka merah di menu Dashboard adalah jumlah job yang lewat tenggat. Pilih <i>Job saya</i> untuk melihat job dengan PIC Anda saja.</li>
-        <li>Engineer dan admin bisa menambah dan mengubah job serta tombol web. Viewer hanya melihat. Job hanya bisa dihapus oleh pembuatnya atau admin; untuk job yang tidak jadi, lebih baik ubah statusnya ke Batal supaya riwayatnya tetap ada.</li>
     </ul>
 </div></section>
 

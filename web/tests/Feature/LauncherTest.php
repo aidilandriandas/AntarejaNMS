@@ -4,20 +4,18 @@ namespace Tests\Feature;
 
 use App\Models\WebLink;
 use Illuminate\Foundation\Testing\DatabaseTransactions;
-use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 class LauncherTest extends TestCase
 {
     use DatabaseTransactions;
 
-    public function test_dashboard_berisi_tombol_job_dan_web(): void
+    public function test_dashboard_berisi_tombol_web_dan_tersembunyi_dari_menu(): void
     {
         WebLink::create(['name' => 'Grafana Tambang', 'url' => 'https://grafana.tambang.local:3000/d/abc', 'description' => 'Grafik produksi', 'color' => 'green']);
-        DB::table('jobs')->insert(['title' => 'Telat', 'status' => 'pending', 'due_date' => now()->subDay()->toDateString()]);
 
         $this->actingAs($this->user('viewer'))->get(route('launcher'))->assertOk()
-            ->assertSee(route('job.dashboard'))->assertSee('1 lewat tenggat')
+            ->assertSee(route('cc'))->assertDontSee('Catatan pekerjaan tim')
             ->assertSee('Grafana Tambang')->assertSee('https://grafana.tambang.local:3000/d/abc', false)
             ->assertSee('grafana.tambang.local:3000')->assertSee('noopener noreferrer', false)->assertSee('GT')
             ->assertDontSee(route('launcher.links.create'));
@@ -62,10 +60,12 @@ class LauncherTest extends TestCase
         $this->post(route('launcher.links.store'), ['name' => 'x', 'url' => 'https://x.local', 'color' => 'blue'])->assertForbidden();
     }
 
-    public function test_job_pindah_ke_alamat_job(): void
+    public function test_job_sudah_dihapus_dan_menu_dashboard_disembunyikan(): void
     {
-        $this->actingAs($this->user('engineer'))->get('/job')->assertOk()->assertSee('Daftar job');
-        $this->get('/job/daftar')->assertOk();
-        $this->get('/kerja')->assertNotFound();
+        $this->actingAs($this->user('engineer'))->get('/job')->assertNotFound();
+        $this->get('/job/daftar')->assertNotFound();
+        $html = $this->get(route('problems.index'))->assertOk()->getContent();
+        $this->assertStringNotContainsString('href="' . route('launcher') . '"', $html);
+        $this->assertStringContainsString('href="' . route('cc') . '"', $html);
     }
 }

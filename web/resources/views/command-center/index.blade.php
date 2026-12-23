@@ -11,7 +11,7 @@
 <body class="cc-body">
 <div class="cc" data-cc data-url="{{ route('cc.data') }}" data-login="{{ route('login') }}">
     <header class="cc-head">
-        <a class="cc-brand" href="{{ route('launcher') }}" title="Kembali ke Dashboard"><img src="/brand/logo.png" alt="" width="40" height="40">
+        <a class="cc-brand" href="{{ route('dashboard') }}" title="Kembali ke Ringkasan"><img src="/brand/logo.png" alt="" width="40" height="40">
             <span><b>MINE COMMAND CENTER</b><small>ANTAREJA, pusat kendali operasi tambang</small></span></a>
         <div class="cc-alarm ok" data-alarm role="status" aria-live="polite"><x-icon name="shield"/><span>Memuat</span></div>
         <div class="cc-blast" data-blast hidden role="alert"></div>
@@ -30,7 +30,6 @@
         <div class="cc-kpi" data-k="radio"><span class="lbl">Link radio tersambung</span><b class="val">?</b><span class="sub"></span></div>
         <div class="cc-kpi" data-k="prob"><span class="lbl">Problem aktif</span><b class="val">?</b><span class="sub"></span></div>
         <div class="cc-kpi" data-k="inc"><span class="lbl">Insiden terbuka</span><b class="val">?</b><span class="sub"></span></div>
-        <div class="cc-kpi" data-k="job"><span class="lbl">Job dikerjakan</span><b class="val">?</b><span class="sub"></span></div>
     </section>
 
     <section class="cc-areas cc-panel"><h2>Status area <small data-area-n></small></h2><ul data-areas></ul></section>

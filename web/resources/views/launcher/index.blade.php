@@ -16,14 +16,6 @@
         <span class="app-txt"><b>Command Center</b><small>Layar video wall tambang: status area, peta, CCTV bergantian, info blasting dan K3</small>
             @if($notices)<span class="app-stats"><span>{{ $notices }} info operasional tayang</span></span>@endif</span>
     </a>
-    <a class="app-tile c-blue app-job" href="{{ route('job.dashboard') }}">
-        <span class="app-ico" aria-hidden="true"><x-icon name="clipboard"/></span>
-        <span class="app-txt"><b>Job</b><small>Catatan pekerjaan tim: pending, dikerjakan, menunggu, selesai</small>
-            <span class="app-stats">
-                <span>{{ $jobs->progress }} dikerjakan</span><span>{{ $jobs->queue }} antre</span>
-                @if($jobs->overdue)<span class="badge crit">{{ $jobs->overdue }} lewat tenggat</span>@endif
-            </span></span>
-    </a>
 </div>
 
 <div class="section-label">Web lain</div>
