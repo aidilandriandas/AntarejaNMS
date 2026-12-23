@@ -11,7 +11,7 @@
 <body class="cc-body">
 <div class="cc" data-cc data-url="{{ route('cc.data') }}" data-login="{{ route('login') }}">
     <header class="cc-head">
-        <a class="cc-brand" href="{{ route('dashboard') }}" title="Kembali ke Ringkasan"><img src="/brand/logo.png" alt="" width="40" height="40">
+        <a class="cc-brand" href="{{ \App\Support\Fitur::on('dashboard') ? route('launcher') : route('dashboard') }}" title="Kembali"><img src="/brand/logo.png" alt="" width="40" height="40">
             <span><b>MINE COMMAND CENTER</b><small>ANTAREJA, pusat kendali operasi tambang</small></span></a>
         <div class="cc-alarm ok" data-alarm role="status" aria-live="polite"><x-icon name="shield"/><span>Memuat</span></div>
         <div class="cc-blast" data-blast hidden role="alert"></div>

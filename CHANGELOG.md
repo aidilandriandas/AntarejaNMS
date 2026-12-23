@@ -19,9 +19,11 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
-- **Job dihapus, menu Dashboard disembunyikan**: fitur Job (catatan pekerjaan) dibuang beserta datanya (migrasi
-  0067). Menu *Dashboard* diganti menu *Command Center* yang langsung membuka layar video wall. Kotak Job di Command
-  Center ikut hilang.
+- **Job dihapus**: fitur Job (catatan pekerjaan) dibuang beserta datanya (migrasi 0067). Kotak Job di Command Center
+  ikut hilang.
+- **Dashboard dan Command Center jadi fitur opsional**: keduanya bawaan mati supaya menu tidak dobel dengan Layar NOC.
+  Nyalakan di *Sistem, Fitur tambahan*. Saat mati, menunya hilang dan alamatnya tidak bisa dibuka. Bila Dashboard nyala,
+  Command Center ada sebagai tombol di Dashboard; bila hanya Command Center yang nyala, ia muncul di menu.
 - **Daftarkan radio lawan dari Link radio**: station yang terbaca tersambung ke AP tapi belum ada di ANTAREJA kini
   bisa ditambahkan langsung, satu per satu (tombol *Tambahkan* di barisnya) atau sekaligus (*Tambahkan semua*), dari
   halaman Link radio maupun halaman perangkat AP. Perangkat baru memakai nama station, IP dari AP, kategori Radio PTP /

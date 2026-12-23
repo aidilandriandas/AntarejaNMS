@@ -197,19 +197,19 @@ Route::middleware('auth')->group(function () {
         Route::post('perangkat/{device}/nvr/baca', [\App\Http\Controllers\NvrController::class, 'run'])->name('devices.nvr.run')->middleware('throttle:10,1');
         Route::delete('perangkat/{device}/nvr', [\App\Http\Controllers\NvrController::class, 'destroy'])->name('devices.nvr.destroy');
 
-        Route::get('command-center/info', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'index'])->name('cc.notices.index');
-        Route::get('command-center/info/tambah', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'create'])->name('cc.notices.create');
-        Route::post('command-center/info', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'store'])->name('cc.notices.store');
-        Route::get('command-center/info/{notice}/ubah', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'edit'])->name('cc.notices.edit')->whereNumber('notice');
-        Route::put('command-center/info/{notice}', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'update'])->name('cc.notices.update')->whereNumber('notice');
-        Route::post('command-center/info/{notice}/akhiri', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'finish'])->name('cc.notices.finish')->whereNumber('notice');
-        Route::delete('command-center/info/{notice}', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'destroy'])->name('cc.notices.destroy')->whereNumber('notice');
-        Route::get('dashboard/web', [\App\Http\Controllers\Launcher\WebLinkController::class, 'index'])->name('launcher.links.index');
-        Route::get('dashboard/web/tambah', [\App\Http\Controllers\Launcher\WebLinkController::class, 'create'])->name('launcher.links.create');
-        Route::post('dashboard/web', [\App\Http\Controllers\Launcher\WebLinkController::class, 'store'])->name('launcher.links.store');
-        Route::get('dashboard/web/{link}/ubah', [\App\Http\Controllers\Launcher\WebLinkController::class, 'edit'])->name('launcher.links.edit')->whereNumber('link');
-        Route::put('dashboard/web/{link}', [\App\Http\Controllers\Launcher\WebLinkController::class, 'update'])->name('launcher.links.update')->whereNumber('link');
-        Route::delete('dashboard/web/{link}', [\App\Http\Controllers\Launcher\WebLinkController::class, 'destroy'])->name('launcher.links.destroy')->whereNumber('link');
+        Route::get('command-center/info', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'index'])->name('cc.notices.index')->middleware('fitur:cc');
+        Route::get('command-center/info/tambah', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'create'])->name('cc.notices.create')->middleware('fitur:cc');
+        Route::post('command-center/info', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'store'])->name('cc.notices.store')->middleware('fitur:cc');
+        Route::get('command-center/info/{notice}/ubah', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'edit'])->name('cc.notices.edit')->whereNumber('notice')->middleware('fitur:cc');
+        Route::put('command-center/info/{notice}', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'update'])->name('cc.notices.update')->whereNumber('notice')->middleware('fitur:cc');
+        Route::post('command-center/info/{notice}/akhiri', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'finish'])->name('cc.notices.finish')->whereNumber('notice')->middleware('fitur:cc');
+        Route::delete('command-center/info/{notice}', [\App\Http\Controllers\CommandCenter\NoticeController::class, 'destroy'])->name('cc.notices.destroy')->whereNumber('notice')->middleware('fitur:cc');
+        Route::get('dashboard/web', [\App\Http\Controllers\Launcher\WebLinkController::class, 'index'])->name('launcher.links.index')->middleware('fitur:dashboard');
+        Route::get('dashboard/web/tambah', [\App\Http\Controllers\Launcher\WebLinkController::class, 'create'])->name('launcher.links.create')->middleware('fitur:dashboard');
+        Route::post('dashboard/web', [\App\Http\Controllers\Launcher\WebLinkController::class, 'store'])->name('launcher.links.store')->middleware('fitur:dashboard');
+        Route::get('dashboard/web/{link}/ubah', [\App\Http\Controllers\Launcher\WebLinkController::class, 'edit'])->name('launcher.links.edit')->whereNumber('link')->middleware('fitur:dashboard');
+        Route::put('dashboard/web/{link}', [\App\Http\Controllers\Launcher\WebLinkController::class, 'update'])->name('launcher.links.update')->whereNumber('link')->middleware('fitur:dashboard');
+        Route::delete('dashboard/web/{link}', [\App\Http\Controllers\Launcher\WebLinkController::class, 'destroy'])->name('launcher.links.destroy')->whereNumber('link')->middleware('fitur:dashboard');
 
         Route::get('cctv/kelola', [CctvController::class, 'manage'])->name('cctv.manage');
         Route::post('cctv/kamera', [CctvController::class, 'store'])->name('cctv.store');
@@ -259,10 +259,10 @@ Route::middleware('auth')->group(function () {
     Route::get('runbook', [RunbookController::class, 'index'])->name('runbooks.index')->middleware('fitur:runbook');
     Route::get('runbook/{runbook}', [RunbookController::class, 'show'])->name('runbooks.show')->whereNumber('runbook')->middleware('fitur:runbook');
     // Command Center tambang (layar video wall)
-    Route::get('command-center', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'index'])->name('cc');
-    Route::get('command-center/data', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'data'])->name('cc.data');
-    // Dashboard: tombol ke web lain (folder Launcher). Disembunyikan dari menu, alamatnya tetap bisa dibuka.
-    Route::get('dashboard', \App\Http\Controllers\Launcher\LauncherController::class)->name('launcher');
+    Route::get('command-center', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'index'])->name('cc')->middleware('fitur:cc');
+    Route::get('command-center/data', [\App\Http\Controllers\CommandCenter\CommandCenterController::class, 'data'])->name('cc.data')->middleware('fitur:cc');
+    // Dashboard: tombol ke Command Center dan web lain (folder Launcher). Fitur opsional, nyalakan di Sistem.
+    Route::get('dashboard', \App\Http\Controllers\Launcher\LauncherController::class)->name('launcher')->middleware('fitur:dashboard');
     Route::get('kejadian', [EventController::class, 'index'])->name('events.index');
     Route::get('log', [LogController::class, 'index'])->name('logs.index');
     Route::get('peta', [MapController::class, 'index'])->name('map.index');

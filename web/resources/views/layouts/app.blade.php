@@ -40,7 +40,8 @@
             <div class="grp">Akses terbatas</div>
             <p class="nav-note">Akun ini hanya melihat site {{ \App\Models\Site::orderBy('code')->pluck('code')->implode(', ') }}.</p>
             @else
-            <a href="{{ route('cc') }}" class="{{ $nav('cc.*') }}"><x-icon name="grid"/>Command Center</a>
+            @if(\App\Support\Fitur::on('dashboard'))<a href="{{ route('launcher') }}" class="{{ request()->routeIs('launcher', 'launcher.*') ? 'on' : '' }}"><x-icon name="grid"/>Dashboard</a>
+            @elseif(\App\Support\Fitur::on('cc'))<a href="{{ route('cc') }}" class="{{ $nav('cc.*') }}"><x-icon name="grid"/>Command Center</a>@endif
             <a href="{{ route('noc') }}"><x-icon name="monitor"/>Layar NOC</a>
             <a href="{{ route('problems.index') }}" class="{{ $nav('problems.*') }}"><x-icon name="alert"/>Problem
                 @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>

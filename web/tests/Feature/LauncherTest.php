@@ -60,12 +60,38 @@ class LauncherTest extends TestCase
         $this->post(route('launcher.links.store'), ['name' => 'x', 'url' => 'https://x.local', 'color' => 'blue'])->assertForbidden();
     }
 
-    public function test_job_sudah_dihapus_dan_menu_dashboard_disembunyikan(): void
+    public function test_job_sudah_dihapus(): void
     {
         $this->actingAs($this->user('engineer'))->get('/job')->assertNotFound();
         $this->get('/job/daftar')->assertNotFound();
-        $html = $this->get(route('problems.index'))->assertOk()->getContent();
+    }
+
+    public function test_saklar_dashboard_dan_command_center(): void
+    {
+        $u = $this->user('engineer');
+        $menu = fn () => $this->actingAs($u)->get(route('problems.index'))->assertOk()->getContent();
+
+        // Dua-duanya nyala: menu Dashboard, Command Center ada di dalamnya, tidak dobel di menu
+        $html = $menu();
+        $this->assertStringContainsString('href="' . route('launcher') . '"', $html);
+        $this->assertStringNotContainsString('href="' . route('cc') . '"', $html);
+
+        // Dua-duanya mati (bawaan): tidak ada di menu dan alamatnya 404
+        \App\Support\Fitur::$force = ['dashboard' => false, 'cc' => false];
+        $html = $menu();
         $this->assertStringNotContainsString('href="' . route('launcher') . '"', $html);
-        $this->assertStringContainsString('href="' . route('cc') . '"', $html);
+        $this->assertStringNotContainsString('href="' . route('cc') . '"', $html);
+        $this->get(route('launcher'))->assertNotFound();
+        $this->get(route('cc'))->assertNotFound();
+        $this->get(route('cc.data'))->assertNotFound();
+        $this->get(route('launcher.links.index'))->assertNotFound();
+
+        // Hanya Command Center: muncul langsung di menu
+        \App\Support\Fitur::$force = ['dashboard' => false, 'cc' => true];
+        $this->assertStringContainsString('href="' . route('cc') . '"', $menu());
+
+        // Hanya Dashboard: kotak Command Center tidak tampil
+        \App\Support\Fitur::$force = ['dashboard' => true, 'cc' => false];
+        $this->get(route('launcher'))->assertOk()->assertDontSee(route('cc'));
     }
 }

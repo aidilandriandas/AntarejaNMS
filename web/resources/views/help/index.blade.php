@@ -251,7 +251,7 @@
 
 <section class="card" id="command-center"><div class="hd"><h2>Command Center</h2></div><div class="bd">
     <ul class="help-list">
-        <li>Buka dari menu <b>Command Center</b> di sidebar. Halaman ini dibuat untuk TV atau video wall di ruang kendali: tekan tombol layar penuh (atau huruf F) dan biarkan menyala. Data diperbarui tiap 15 detik dan halaman memuat ulang sendiri tiap 6 jam.</li>
+        <li>Command Center dan Dashboard bawaannya mati. Nyalakan di <b>Sistem</b>, bagian <i>Fitur tambahan</i>. Bila Dashboard juga nyala, Command Center dibuka dari tombol di Dashboard; bila tidak, dari menu <b>Command Center</b>. Halaman ini dibuat untuk TV atau video wall di ruang kendali: tekan tombol layar penuh (atau huruf F) dan biarkan menyala. Data diperbarui tiap 15 detik dan halaman memuat ulang sendiri tiap 6 jam.</li>
         <li>Bagian atas berisi angka utama: ketersediaan jaringan, perangkat online, CCTV normal, link radio tersambung, problem, dan insiden. <b>Status area</b> di kiri mengurutkan site dari yang paling parah: merah bila ada perangkat down, kuning bila ada problem, CCTV bermasalah, atau radio putus.</li>
         <li>Peta tambang memakai data menu <b>Peta lokasi</b>, jadi isi dulu koordinat site atau perangkat (atau unggah denah tambang). CCTV di kanan bergantian 6 kamera tiap 12 detik; kamera yang gelap, tanpa sinyal, atau perangkatnya down diberi tanda merah.</li>
         <li><b>Info operasional</b> diisi operator lewat tombol <i>Info</i> di layar atau menu Command Center, Info operasional. Jenisnya: Blasting, Cuaca, Kondisi jalan, K3, dan Informasi, dengan tingkat Biasa, Waspada, atau Bahaya. Info tampil selama berlaku dan 24 jam sebelum mulai, lengkap dengan hitung mundur.</li>

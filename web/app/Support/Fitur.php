@@ -17,6 +17,8 @@ class Fitur
         'vlan' => ['VLAN & STP', 'Menu VLAN & STP: VLAN per switch, port akses, root bridge, port terblokir.'],
         'flow' => ['Flow trafik', 'Menu Flow trafik dari NetFlow/sFlow/IPFIX (biasanya hanya MikroTik yang mengirim).'],
         'versi' => ['Versi & jam', 'Menu Versi & jam: firmware per model dan jam perangkat yang meleset.'],
+        'dashboard' => ['Dashboard', 'Menu Dashboard berisi tombol ke web lain (Grafana, aplikasi tiket, portal vendor) dan ke Command Center.'],
+        'cc' => ['Command Center', 'Layar video wall tambang: status area, peta, CCTV bergantian, info blasting dan K3. Dibuka dari Dashboard, atau dari menu bila Dashboard mati.'],
         'piket' => ['Jadwal piket', 'Menu Jadwal piket, widget Piket di Ringkasan, dan pilihan kanal "kirim ke yang sedang piket".'],
     ];
 

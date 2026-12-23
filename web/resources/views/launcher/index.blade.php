@@ -9,6 +9,7 @@
     </div>@endcan
 </div>
 
+@if(\App\Support\Fitur::on('cc'))
 <div class="section-label">Aplikasi ANTAREJA</div>
 <div class="app-grid">
     <a class="app-tile c-amber" href="{{ route('cc') }}">
@@ -17,6 +18,7 @@
             @if($notices)<span class="app-stats"><span>{{ $notices }} info operasional tayang</span></span>@endif</span>
     </a>
 </div>
+@endif
 
 <div class="section-label">Web lain</div>
 @if($links->isEmpty())
