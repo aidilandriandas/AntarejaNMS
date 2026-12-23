@@ -473,6 +473,10 @@ if (toolsCard) {
 
 // ---------- Halaman topologi ----------
 const topoRoot = $('[data-topology]');
+// Dipakai bersama peta (modul dimuat belakangan) dan form sambungan di popup
+let topoMap = null;
+let pickForLink = () => false;
+let openLinkForm = () => {};
 if (topoRoot) {
     import('./topology.js').then(({ createTopology, bps, STATE_LABEL }) => {
         const siteSel = $('[data-topo-site]', topoRoot);
@@ -542,8 +546,9 @@ if (topoRoot) {
             onStats: (s) => { $('[data-topo-stats]', topoRoot).textContent = `${s.devices} perangkat, ${s.links} sambungan, ${s.down} down${s.unknown_neighbors ? `, ${s.unknown_neighbors} tetangga luar${extBox?.checked ? '' : ' (tidak ditampilkan)'}` : ''}`; },
             onData: renderRows,
             onCrowded: (c) => { $('[data-topo-crowded]', topoRoot).hidden = !c; },
-            onSelect: showInfo,
+            onSelect: (n) => { if (!pickForLink(n)) showInfo(n); },
         });
+        topoMap = topo;
         const switchView = (v) => {
             $$('[data-topo-view]', topoRoot).forEach((b) => { const on = b.dataset.topoView === v; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
             $$('[data-topo-panel]', topoRoot).forEach((p) => { p.hidden = p.dataset.topoPanel !== v; });
@@ -568,6 +573,31 @@ if (topoRoot) {
         }
         $('[data-topo-fit]', topoRoot).addEventListener('click', () => topo.fit());
         $('[data-topo-unlock]', topoRoot)?.addEventListener('click', () => topo.setPhysics(true));
+        // Mode sambungkan: klik dua perangkat di peta, lalu pilih port di popup tanpa meninggalkan peta
+        const connectBtn = $('[data-topo-connect]', topoRoot);
+        const hint = $('[data-topo-connect-hint]', topoRoot);
+        let connecting = null; // null = mati, [] = menunggu perangkat pertama, [a] = menunggu perangkat kedua
+        const setConnect = (state) => {
+            connecting = state;
+            connectBtn?.setAttribute('aria-pressed', state ? 'true' : 'false');
+            connectBtn?.classList.toggle('primary', !!state);
+            if (!hint) return;
+            hint.hidden = !state;
+            if (state) $('[data-topo-connect-text]', hint).textContent = state.length ? `${state[0].label} dipilih. Klik perangkat kedua.` : 'Klik perangkat pertama yang mau disambungkan.';
+        };
+        connectBtn?.addEventListener('click', () => setConnect(connecting ? null : []));
+        $('[data-topo-connect-cancel]', topoRoot)?.addEventListener('click', () => { setConnect(null); topo.network.unselectAll(); });
+        document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && connecting) setConnect(null); });
+        pickForLink = (n) => {
+            if (!connecting) return false;
+            if (!n || !/^\d+$/.test(String(n.id))) { $('[data-topo-connect-text]', hint).textContent = 'Perangkat itu belum terdaftar di ANTAREJA. Pilih perangkat lain.'; return true; }
+            if (!connecting.length) { setConnect([n]); return true; }
+            if (String(connecting[0].id) === String(n.id)) return true;
+            const a = connecting[0];
+            setConnect(null);
+            openLinkForm(a.id, n.id);
+            return true;
+        };
         const save = $('[data-topo-save]', topoRoot);
         save?.addEventListener('click', async () => {
             save.disabled = true;
@@ -576,16 +606,49 @@ if (topoRoot) {
         });
     });
 
-    // Form sambungan manual: muat daftar port perangkat terpilih
+    // Form sambungan manual (popup): muat daftar port perangkat terpilih, simpan tanpa memuat ulang halaman
     const lf = $('[data-link-form]');
-    $$('[data-link-device]', lf || document).forEach((sel) => sel.addEventListener('change', async () => {
+    const loadPorts = async (sel) => {
         const portSel = $(`[data-link-port="${sel.dataset.linkDevice}"]`, lf);
         portSel.innerHTML = '<option value="">(tidak diketahui)</option>';
         if (!sel.value) return;
         const r = await fetch(`${lf.dataset.portsUrl}/${sel.value}`, { headers: { Accept: 'application/json' } });
         if (!r.ok) return;
         (await r.json()).forEach((p) => { const o = document.createElement('option'); o.value = p.if_index; o.textContent = p.label; portSel.appendChild(o); });
-    }));
+    };
+    $$('[data-link-device]', lf || document).forEach((sel) => sel.addEventListener('change', () => loadPorts(sel)));
+    openLinkForm = (a, b) => {
+        if (!lf) return;
+        const modal = document.getElementById(lf.dataset.linkModal);
+        $('[data-link-err]', lf).hidden = true;
+        [['a', a], ['b', b]].forEach(([k, id]) => { const sel = $(`[data-link-device="${k}"]`, lf); sel.value = String(id); loadPorts(sel); });
+        $('[name=note]', lf).value = '';
+        if (modal) { modal.hidden = false; focusModal(modal); }
+    };
+    lf?.addEventListener('submit', async (e) => {
+        if (!topoMap) return;
+        e.preventDefault();
+        const err = $('[data-link-err]', lf);
+        const btn = $('button.primary', lf);
+        btn.disabled = true;
+        try {
+            const r = await fetch(lf.action, { method: 'POST', body: new FormData(lf), headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const d = await r.json().catch(() => ({}));
+            if (!r.ok) {
+                err.textContent = d.errors ? Object.values(d.errors).flat().join(' ') : (d.message || `Gagal menyimpan (HTTP ${r.status}).`);
+                err.hidden = false;
+                return;
+            }
+            const modal = document.getElementById(lf.dataset.linkModal);
+            if (modal) $('[data-modal-close]', modal)?.click();
+            await topoMap.load().catch(() => {});
+            const stats = $('[data-topo-stats]', topoRoot);
+            if (stats && d.message) stats.textContent = d.message;
+        } catch (x) {
+            err.textContent = 'Gagal menyimpan, periksa koneksi.';
+            err.hidden = false;
+        } finally { btn.disabled = false; }
+    });
 }
 
 // ---------- CCTV ----------

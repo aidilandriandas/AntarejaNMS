@@ -19,6 +19,13 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Sambungkan langsung di peta topologi**: tombol *Sambungkan* di atas peta kini menyalakan mode sambung. Klik dua
+  perangkat, pilih port di popup, lalu simpan; garis baru langsung muncul tanpa pindah halaman atau memuat ulang.
+  Form sambungan manual di bawah peta juga pindah ke popup yang sama.
+- **Layar NOC ikut tata letak terbaru**: posisi yang disimpan dari halaman Topologi dipakai Layar NOC yang sedang terbuka
+  pada pembaruan berikutnya (paling lama 30 detik), tanpa perlu memuat ulang layar.
+- **Klik di peta tidak meleset**: klik pertama di peta tidak lagi menggulir halaman di tengah klik, yang bisa membuat
+  kartu yang terpilih bukan yang diklik.
 - **Topologi tidak bergoyang lagi**: peta disusun sekali saat dibuka lalu diam. Kartu yang digeser tetap di tempatnya
   tanpa menarik kartu lain, dan tidak tertarik balik saat data diperbarui tiap 30 detik. Susunan awal sama setiap kali
   halaman dibuka. Tekan *Simpan posisi* supaya susunan buatan sendiri dipakai seterusnya; *Atur ulang tata letak*

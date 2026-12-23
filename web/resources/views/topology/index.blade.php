@@ -27,7 +27,7 @@
             @can('manage-devices')
                 <form method="post" action="{{ route('topology.sync') }}" class="inline-form">@csrf<button class="btn sm" title="Baca ulang tetangga LLDP/CDP semua perangkat SNMP sekarang, tanpa menunggu putaran berikutnya"><x-icon name="rotate"/>Sinkron LLDP sekarang</button></form>
                 <button type="button" class="btn sm" data-topo-unlock title="Lepas semua posisi dan biarkan peta menyusun ulang"><x-icon name="refresh"/>Atur ulang tata letak</button>
-                <a class="btn sm" href="#sambung"><x-icon name="share"/>Sambungkan</a>
+                <button type="button" class="btn sm" data-topo-connect aria-pressed="false" title="Klik dua perangkat di peta untuk menyambungkannya"><x-icon name="share"/>Sambungkan</button>
                 <a class="btn sm" href="{{ route('devices.create') }}"><x-icon name="plus"/>Tambah perangkat</a>
                 <button type="button" class="btn sm primary" data-topo-save>Simpan posisi</button>
             @endcan
@@ -41,6 +41,7 @@
     @endif
     <p class="alert info" data-topo-crowded hidden><x-icon name="info"/><span>Posisi yang tersimpan membuat kartu perangkat bertumpuk (tata letak lama), jadi peta disusun ulang otomatis.@can('manage-devices') Tekan <b>Simpan posisi</b> untuk menyimpan susunan baru.@endcan</span></p>
     <section class="topo-wrap" data-topo-panel="map">
+        <div class="topo-hint" data-topo-connect-hint role="status" hidden><span data-topo-connect-text></span><button type="button" class="btn sm" data-topo-connect-cancel>Batal</button></div>
         <div class="topo" data-topo-canvas role="application" aria-label="Peta topologi. Seret untuk menggeser, roda tetikus atau tombol plus dan minus untuk zoom, panah untuk menggeser saat peta difokuskan. Versi teks ada di tab Daftar sambungan."></div>
         <div class="topo-legend" data-topo-legend-panel hidden>
             <b>Perangkat</b>
@@ -79,24 +80,9 @@
         <section class="card"><div class="hd"><h2>Perangkat terpilih</h2></div><div class="bd" data-topo-info><span class="muted">Klik perangkat di peta, atau nama perangkat di daftar sambungan.</span></div></section>
         <div class="stack">
             @can('manage-devices')
-            <section class="card" id="sambung"><div class="hd"><h2>Tambah sambungan manual</h2></div><div class="bd">
-                <form method="post" action="{{ route('topology.links.store') }}" class="form" data-link-form data-ports-url="{{ url('topologi/port') }}">
-                    @csrf
-                    @foreach(['a' => 'Perangkat A', 'b' => 'Perangkat B'] as $k => $label)
-                        <div class="row">
-                            <div class="field"><label for="{{ $k }}_device_id">{{ $label }}</label>
-                                <select class="input @error($k.'_device_id') is-err @enderror" id="{{ $k }}_device_id" name="{{ $k }}_device_id" data-link-device="{{ $k }}" required>
-                                    <option value="">Pilih perangkat</option>
-                                    @foreach($devices as $d)<option value="{{ $d->id }}" @selected(old($k.'_device_id') == $d->id)>{{ $d->name }}</option>@endforeach
-                                </select><x-field-error :name="$k.'_device_id'"/></div>
-                            <div class="field"><label for="{{ $k }}_if_index">Port</label>
-                                <select class="input" id="{{ $k }}_if_index" name="{{ $k }}_if_index" data-link-port="{{ $k }}"><option value="">(tidak diketahui)</option></select></div>
-                        </div>
-                    @endforeach
-                    <div class="field"><label for="note">Keterangan <span class="muted">(opsional)</span></label><input class="input" id="note" name="note" placeholder="mis. FO 12 core jalur hauling"></div>
-                    <div class="form-foot"><button class="btn primary"><x-icon name="plus"/>Tambah</button></div>
-                </form>
-                <p class="hint muted" style="margin:10px 0 0">Untuk perangkat tanpa LLDP/CDP (radio, NVR, kamera). Pilih port di sisi yang ber-SNMP agar trafik live tampil.</p>
+            <section class="card" id="sambung"><div class="hd"><h2>Tambah sambungan</h2></div><div class="bd">
+                <p class="muted" style="margin-top:0">Untuk perangkat tanpa LLDP/CDP (radio, NVR, kamera). Paling cepat: tekan <b>Sambungkan</b> di atas peta lalu klik dua perangkat.</p>
+                <button type="button" class="btn" data-modal-open="link-modal"><x-icon name="plus"/>Tambah sambungan</button>
             </div></section>
             @endcan
             @if($links->isNotEmpty())
@@ -111,4 +97,26 @@
         </div>
     </div>
 </div>
+@can('manage-devices')
+<x-modal id="link-modal" title="Sambungkan perangkat" width="640px" :open="$errors->hasAny(['a_device_id', 'b_device_id'])">
+                <form method="post" action="{{ route('topology.links.store') }}" class="form" data-link-form data-link-modal="link-modal" data-ports-url="{{ url('topologi/port') }}">
+                    @csrf
+                    @foreach(['a' => 'Perangkat A', 'b' => 'Perangkat B'] as $k => $label)
+                        <div class="row">
+                            <div class="field"><label for="{{ $k }}_device_id">{{ $label }}</label>
+                                <select class="input @error($k.'_device_id') is-err @enderror" id="{{ $k }}_device_id" name="{{ $k }}_device_id" data-link-device="{{ $k }}" required>
+                                    <option value="">Pilih perangkat</option>
+                                    @foreach($devices as $d)<option value="{{ $d->id }}" @selected(old($k.'_device_id') == $d->id)>{{ $d->name }}</option>@endforeach
+                                </select><x-field-error :name="$k.'_device_id'"/></div>
+                            <div class="field"><label for="{{ $k }}_if_index">Port</label>
+                                <select class="input" id="{{ $k }}_if_index" name="{{ $k }}_if_index" data-link-port="{{ $k }}"><option value="">(tidak diketahui)</option></select></div>
+                        </div>
+                    @endforeach
+                    <div class="field"><label for="note">Keterangan <span class="muted">(opsional)</span></label><input class="input" id="note" name="note" placeholder="mis. FO 12 core jalur hauling"></div>
+                    <p class="alert crit" data-link-err hidden></p>
+                    <div class="form-foot"><button class="btn primary"><x-icon name="plus"/>Sambungkan</button></div>
+                </form>
+    <p class="hint muted" style="margin:10px 0 0">Pilih port di sisi yang ber-SNMP agar trafik live tampil.</p>
+</x-modal>
+@endcan
 @endsection

@@ -97,6 +97,12 @@ export function createTopology(el, opt) {
         edges: { smooth: { enabled: true, type: 'continuous', roundness: 0.1 },
             font: { face: 'IBM Plex Mono', size: 11, strokeWidth: 4, align: 'horizontal' }, selectionWidth: 1.5, hoverWidth: 0.5 },
     });
+    // Klik pertama di peta memberi fokus keyboard; tanpa preventScroll halaman ikut tergulir di tengah klik sehingga
+    // kartu yang terpilih bukan yang diklik.
+    [el, el.querySelector('.vis-network')].filter(Boolean).forEach((f) => {
+        const focus = f.focus.bind(f);
+        f.focus = (o) => focus({ ...(o || {}), preventScroll: true });
+    });
 
     const short = (ctx, s, max) => {
         if (ctx.measureText(s).width <= max) return s;
@@ -179,12 +185,15 @@ export function createTopology(el, opt) {
         };
     }
 
-    // Posisi hanya dikirim saat node pertama kali masuk (atau saat disusun ulang): putaran data berikutnya tidak
-    // menarik balik kartu yang sedang/baru digeser pengguna.
+    // Posisi tersimpan dipasang saat node pertama kali masuk dan setiap kali posisi tersimpannya berubah (mis. disusun
+    // dari halaman Topologi sementara Layar NOC terbuka). Kartu yang baru digeser tapi belum disimpan tidak ditarik balik.
     let placeAll = true;
+    const applied = new Map(); // id -> "x,y" posisi tersimpan terakhir yang dipasang
     const nodeStyle = (n) => {
         const fixed = n.x != null && !freeLayout && !crowded;
-        const pos = fixed && (placeAll || !nodes.get(n.id)) ? { x: n.x, y: n.y } : {};
+        const key = fixed ? `${Math.round(n.x)},${Math.round(n.y)}` : null;
+        const pos = fixed && (placeAll || !nodes.get(n.id) || applied.get(n.id) !== key) ? { x: n.x, y: n.y } : {};
+        if (key) applied.set(n.id, key);
         return {
         id: n.id,
         label: n.label,
@@ -416,7 +425,7 @@ export function createTopology(el, opt) {
                 body: JSON.stringify({ positions: out }),
             });
             if (!r.ok) throw new Error(`HTTP ${r.status}`);
-            graph.nodes.forEach((n) => { const p = pos[n.id]; if (p && /^\d+$/.test(String(n.id))) { n.x = p.x; n.y = p.y; } });
+            graph.nodes.forEach((n) => { const p = pos[n.id]; if (p && /^\d+$/.test(String(n.id))) { n.x = Math.round(p.x); n.y = Math.round(p.y); applied.set(n.id, `${n.x},${n.y}`); } });
             freeLayout = false;
             nodes.update(graph.nodes.map(nodeStyle));
         },

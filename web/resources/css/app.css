@@ -944,3 +944,9 @@ a.kpi:hover { background: color-mix(in oklab, var(--kpi-c) 7%, var(--color-surfa
   background: color-mix(in srgb, var(--c-blue, #2563eb) 9%, var(--color-surface)); border-bottom: 1px solid var(--color-rule); border-left: 4px solid var(--c-blue, #2563eb); }
 .wl-reg-txt { flex: 1 1 320px; font-size: var(--text-sm); }
 .wl-reg .check { align-items: center; font-size: var(--text-sm); }
+
+/* Topologi: mode sambungkan */
+.topo-hint { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 5; display: flex; align-items: center; gap: var(--space-sm);
+  max-width: calc(100% - 24px); padding: 8px 8px 8px 14px; border-radius: var(--radius-card); background: var(--color-surface);
+  border: 1px solid var(--color-rule); border-left: 4px solid var(--color-accent); box-shadow: 0 6px 20px rgb(0 0 0 / .18); font-size: var(--text-sm); }
+.topo-hint[hidden] { display: none; }

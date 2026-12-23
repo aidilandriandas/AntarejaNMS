@@ -68,8 +68,12 @@ class TopologyController extends Controller
         $id = DB::table('device_links')->insertGetId($d + ['created_by' => $request->user()->id, 'created_at' => now()]);
         $names = Device::whereIn('id', [$d['a_device_id'], $d['b_device_id']])->pluck('name', 'id');
         Audit::log('created', "Sambungan manual #{$id}: {$names[$d['a_device_id']]} ke {$names[$d['b_device_id']]}");
+        $msg = "Sambungan {$names[$d['a_device_id']]} ke {$names[$d['b_device_id']]} ditambahkan.";
+        if ($request->expectsJson()) {
+            return response()->json(['ok' => true, 'id' => $id, 'message' => $msg]);
+        }
 
-        return back()->with('ok', "Sambungan {$names[$d['a_device_id']]} ke {$names[$d['b_device_id']]} ditambahkan.");
+        return back()->with('ok', $msg);
     }
 
     public function destroyLink(int $link)
