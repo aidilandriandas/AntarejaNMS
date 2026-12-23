@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Topologi tidak bergoyang lagi**: peta disusun sekali saat dibuka lalu diam. Kartu yang digeser tetap di tempatnya
+  tanpa menarik kartu lain, dan tidak tertarik balik saat data diperbarui tiap 30 detik. Susunan awal sama setiap kali
+  halaman dibuka. Tekan *Simpan posisi* supaya susunan buatan sendiri dipakai seterusnya; *Atur ulang tata letak*
+  menyusun ulang otomatis lalu diam lagi.
 - **Job dihapus**: fitur Job (catatan pekerjaan) dibuang beserta datanya (migrasi 0067). Kotak Job di Command Center
   ikut hilang.
 - **Dashboard dan Command Center jadi fitur opsional**: keduanya bawaan mati supaya menu tidak dobel dengan Layar NOC.

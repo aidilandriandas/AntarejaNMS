@@ -87,9 +87,10 @@ export function createTopology(el, opt) {
     el.tabIndex = el.tabIndex >= 0 ? el.tabIndex : 0; // fokus keyboard: panah menggeser, +/- zoom
     const network = new Network(el, { nodes, edges }, {
         autoResize: true,
+        layout: { randomSeed: 7 }, // susunan awal sama tiap halaman dibuka (sebelum posisi disimpan)
         interaction: { hover: true, tooltipDelay: 150, multiselect: false, navigationButtons: false,
             keyboard: { enabled: true, bindToWindow: false, speed: { x: 12, y: 12, zoom: 0.03 } } },
-        physics: { solver: 'forceAtlas2Based', forceAtlas2Based: { gravitationalConstant: -160, springLength: 260, springConstant: 0.04, avoidOverlap: 1 },
+        physics: { enabled: false, solver: 'forceAtlas2Based', forceAtlas2Based: { gravitationalConstant: -160, springLength: 260, springConstant: 0.04, avoidOverlap: 1 },
             stabilization: { iterations: 300 } },
         // size = setengah lebar kartu: fisika (hindari tumpang tindih) memakai radius ini sebelum kartu pertama kali digambar
         nodes: { shape: 'custom', ctxRenderer: drawCard, size: CARD_W / 2 },
@@ -178,13 +179,32 @@ export function createTopology(el, opt) {
         };
     }
 
-    const nodeStyle = (n) => ({
+    // Posisi hanya dikirim saat node pertama kali masuk (atau saat disusun ulang): putaran data berikutnya tidak
+    // menarik balik kartu yang sedang/baru digeser pengguna.
+    let placeAll = true;
+    const nodeStyle = (n) => {
+        const fixed = n.x != null && !freeLayout && !crowded;
+        const pos = fixed && (placeAll || !nodes.get(n.id)) ? { x: n.x, y: n.y } : {};
+        return {
         id: n.id,
         label: n.label,
         title: [n.label, n.host, n.site ? `Site ${n.site}` : null, STATE_LABEL[n.state], n.reason,
             n.rtt != null ? `RTT ${Number(n.rtt).toFixed(1)} ms` : null, n.platform].filter(Boolean).join('\n'),
-        ...(n.x != null && !freeLayout && !crowded ? { x: n.x, y: n.y, physics: false } : { physics: true }),
-    });
+        ...pos,
+        physics: !fixed,
+        };
+    };
+
+    // Fisika hanya dipakai sebentar untuk menyusun kartu yang belum punya posisi, lalu dimatikan supaya peta diam:
+    // kartu yang digeser tetap di tempatnya dan kartu lain tidak ikut bergoyang.
+    let settling = false;
+    const freeze = () => { settling = false; network.setOptions({ physics: { enabled: false } }); };
+    const settle = (iterations) => {
+        settling = true;
+        network.setOptions({ physics: { enabled: true } });
+        network.once('stabilizationIterationsDone', freeze);
+        network.stabilize(iterations);
+    };
 
     const edgeInfo = (e) => {
         const l = live.get(e.id);
@@ -292,7 +312,10 @@ export function createTopology(el, opt) {
         if (crowded !== was) opt.onCrowded?.(crowded);
         byId.clear();
         graph.nodes.forEach((n) => byId.set(n.id, n));
+        const fresh = graph.nodes.some((n) => !nodes.get(n.id) && (n.x == null || freeLayout || crowded));
         nodes.update(graph.nodes.map(nodeStyle));
+        placeAll = false;
+        if ((fresh || crowded !== was) && !settling) settle(crowded !== was ? 300 : 150);
         edges.update(graph.edges.map(edgeStyle));
     };
 
@@ -382,7 +405,7 @@ export function createTopology(el, opt) {
         },
         stopLive() { opt.live = false; clearInterval(liveTimer); live.clear(); render(); },
         setLoadMode(on) { opt.loadMode = on; edges.update(graph.edges.map(edgeStyle)); },
-        setPhysics(on) { freeLayout = on; nodes.update(graph.nodes.map(nodeStyle)); if (on) network.stabilize(200); },
+        setPhysics(on) { freeLayout = on; nodes.update(graph.nodes.map(nodeStyle)); if (on) settle(300); },
         async savePositions() {
             const pos = network.getPositions();
             const out = {};
