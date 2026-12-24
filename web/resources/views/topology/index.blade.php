@@ -34,8 +34,8 @@
         </div>
     </div>
 
-    @if($hiddenCount)
-        <p class="alert info"><x-icon name="info"/><span>{{ $hiddenCount }} tetangga luar disembunyikan dari peta.</span>
+    @if($hiddenCount || $cutCount)
+        <p class="alert info"><x-icon name="info"/><span>{{ collect([$hiddenCount ? "{$hiddenCount} tetangga luar" : null, $cutCount ? "{$cutCount} garis otomatis yang diputus" : null])->filter()->implode(' dan ') }} disembunyikan dari peta.</span>
             @can('manage-devices')<form method="post" action="{{ route('topology.unhide') }}" class="inline-form">@csrf @method('DELETE')<button class="btn sm">Tampilkan lagi</button></form>@endcan
         </p>
     @endif

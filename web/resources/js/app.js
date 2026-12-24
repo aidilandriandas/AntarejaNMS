@@ -478,6 +478,7 @@ let topoMap = null;
 let pickForLink = () => false;
 let openLinkForm = () => {};
 let showContextMenu = null;
+let showEdgeMenu = null;
 if (topoRoot) {
     import('./topology.js').then(({ createTopology, bps, STATE_LABEL }) => {
         const siteSel = $('[data-topo-site]', topoRoot);
@@ -549,6 +550,7 @@ if (topoRoot) {
             onCrowded: (c) => { $('[data-topo-crowded]', topoRoot).hidden = !c; },
             onSelect: (n) => { if (!pickForLink(n)) showInfo(n); },
             onContext: (n, ev) => showContextMenu?.(n, ev),
+            onEdgeContext: (e, a, b, ev) => showEdgeMenu?.(e, a, b, ev),
         });
         topoMap = topo;
         const switchView = (v) => {
@@ -624,10 +626,45 @@ if (topoRoot) {
             }
             if (n.url) items.push(['Buka detail perangkat', 'external', () => { window.location.href = n.url; }]);
             items.push(['Tampilkan info', 'info', () => showInfo(n)]);
+            openMenu(n.label, items, ev);
+        };
+        showEdgeMenu = (e, a, b, ev) => {
+            if (!connectBtn || e.external || !a || !b) return;
+            const name = `${a.label} ke ${b.label}`;
+            const auto = (e.sources || []).filter((s) => s !== 'manual');
+            const SRC = { lldp: 'LLDP', cdp: 'CDP', mac: 'tabel MAC switch', induk: 'perangkat induk', wifi: 'link radio' };
+            const autoText = [...new Set(auto.map((s) => SRC[s] || s.toUpperCase()))].join(', ');
+            const items = [['Putuskan sambungan', 'x', async () => {
+                const how = auto.length
+                    ? `Garis ini terdeteksi otomatis dari ${autoText}, jadi disembunyikan dari peta dan tidak muncul lagi meski terbaca ulang.`
+                    : 'Sambungan manual ini dihapus.';
+                if (!window.confirm(`Putuskan ${name}?\n${how}\nKabel atau perangkatnya sendiri tidak diubah.`)) return;
+                const fd = new FormData();
+                fd.append('pair', e.pair);
+                if (e.link_id) fd.append('link_id', e.link_id);
+                fd.append('hide', auto.length ? '1' : '0');
+                const stats = $('[data-topo-stats]', topoRoot);
+                const post = () => fetch('/topologi/putus', { method: 'POST', body: fd, headers: { Accept: 'application/json', 'X-CSRF-TOKEN': csrf() } });
+                let r = await post();
+                if (r.status === 419) {
+                    const t = await fetch('/sesi/token', { headers: { Accept: 'application/json' } });
+                    const tok = t.ok && !t.redirected ? (await t.json().catch(() => ({}))).token : null;
+                    const m = document.querySelector('meta[name="csrf-token"]');
+                    if (tok && m) { m.content = tok; r = await post(); }
+                }
+                const d = await r.json().catch(() => ({}));
+                if (!r.ok) { if (stats) stats.textContent = d.message || `Gagal memutus (HTTP ${r.status}).`; return; }
+                await topoMap.load().catch(() => {});
+                document.querySelectorAll('.vis-tooltip').forEach((t) => { t.style.visibility = 'hidden'; });
+                if (stats && d.message) stats.textContent = d.message;
+            }]];
+            openMenu(name, items, ev);
+        };
+        const openMenu = (title, items, ev) => {
             ctxMenu.replaceChildren();
             const head = document.createElement('div');
             head.className = 'topo-menu-hd';
-            head.textContent = n.label;
+            head.textContent = title;
             ctxMenu.appendChild(head);
             items.forEach(([label, , fn]) => {
                 const b = document.createElement('button');

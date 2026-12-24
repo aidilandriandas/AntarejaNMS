@@ -20,6 +20,7 @@ class TopologyController extends Controller
         return view('topology.index', [
             'sites' => Site::orderBy('code')->get(),
             'hiddenCount' => count((array) Setting::get('topology.hidden', [])),
+            'cutCount' => count((array) Setting::get('topology.hidden_links', [])),
             'devices' => Device::where('enabled', true)->orderBy('name')->get(['id', 'name', 'host']),
             'links' => DB::table('device_links as l')->join('devices as a', 'a.id', '=', 'l.a_device_id')->join('devices as b', 'b.id', '=', 'l.b_device_id')
                 ->leftJoin('interfaces as ia', fn ($j) => $j->on('ia.device_id', '=', 'l.a_device_id')->on('ia.if_index', '=', 'l.a_if_index'))
@@ -66,6 +67,7 @@ class TopologyController extends Controller
             'note' => ['nullable', 'string', 'max:255'],
         ], ['b_device_id.different' => 'Pilih dua perangkat yang berbeda.']);
         $id = DB::table('device_links')->insertGetId($d + ['created_by' => $request->user()->id, 'created_at' => now()]);
+        $this->uncut(min($d['a_device_id'], $d['b_device_id']) . '-' . max($d['a_device_id'], $d['b_device_id']));
         $names = Device::whereIn('id', [$d['a_device_id'], $d['b_device_id']])->pluck('name', 'id');
         Audit::log('created', "Sambungan manual #{$id}: {$names[$d['a_device_id']]} ke {$names[$d['b_device_id']]}");
         $msg = "Sambungan {$names[$d['a_device_id']]} ke {$names[$d['b_device_id']]} ditambahkan.";
@@ -82,6 +84,45 @@ class TopologyController extends Controller
         Audit::log('deleted', "Sambungan manual #{$link} dihapus");
 
         return back()->with('ok', 'Sambungan dihapus.');
+    }
+
+    /**
+     * Klik kanan garis di peta, Putuskan: sambungan manual dihapus; garis yang dibuat otomatis (LLDP/CDP/MAC/induk)
+     * disembunyikan per pasangan perangkat, karena data tetangganya akan terbaca lagi dari perangkat.
+     */
+    public function cutLink(Request $request): JsonResponse
+    {
+        $d = $request->validate(['pair' => ['required', 'string', 'regex:/^\d+-\d+$/'], 'link_id' => ['nullable', 'integer'], 'hide' => ['boolean']]);
+        [$a, $b] = array_map('intval', explode('-', $d['pair']));
+        abort_if($a === $b, 422);
+        $pair = min($a, $b) . '-' . max($a, $b);
+        $names = Device::whereIn('id', [$a, $b])->pluck('name', 'id');
+        abort_unless($names->count() === 2, 404);
+        $label = "{$names[$a]} ke {$names[$b]}";
+        if (! empty($d['link_id'])) {
+            DB::table('device_links')->where('id', $d['link_id'])
+                ->where(fn ($q) => $q->where(fn ($q) => $q->where('a_device_id', $a)->where('b_device_id', $b))
+                    ->orWhere(fn ($q) => $q->where('a_device_id', $b)->where('b_device_id', $a)))->delete();
+            Audit::log('deleted', "Sambungan manual #{$d['link_id']} diputus dari peta: {$label}");
+        }
+        if ($request->boolean('hide')) {
+            $list = (array) Setting::get('topology.hidden_links', []);
+            if (! in_array($pair, $list, true)) {
+                $list[] = $pair;
+                Setting::put('topology.hidden_links', array_values($list));
+            }
+            Audit::log('updated', "Garis otomatis {$label} disembunyikan dari topologi");
+        }
+
+        return response()->json(['ok' => true, 'message' => "Sambungan {$label} diputus dari peta."]);
+    }
+
+    private function uncut(string $pair): void
+    {
+        $list = (array) Setting::get('topology.hidden_links', []);
+        if (in_array($pair, $list, true)) {
+            Setting::put('topology.hidden_links', array_values(array_diff($list, [$pair])));
+        }
     }
 
     public function savePositions(Request $request): JsonResponse
@@ -117,10 +158,12 @@ class TopologyController extends Controller
     public function unhideNeighbors()
     {
         $n = count((array) Setting::get('topology.hidden', []));
+        $c = count((array) Setting::get('topology.hidden_links', []));
         Setting::put('topology.hidden', []);
-        Audit::log('updated', "{$n} tetangga topologi ditampilkan lagi");
+        Setting::put('topology.hidden_links', []);
+        Audit::log('updated', "{$n} tetangga dan {$c} garis topologi yang disembunyikan ditampilkan lagi");
 
-        return back()->with('ok', "{$n} tetangga yang disembunyikan ditampilkan lagi.");
+        return back()->with('ok', 'Tetangga dan garis yang disembunyikan ditampilkan lagi.');
     }
 
     /** Tombol "Sinkron LLDP sekarang": baca ulang tetangga LLDP/CDP semua perangkat SNMP tanpa menunggu jadwal. */

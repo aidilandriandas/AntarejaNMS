@@ -400,12 +400,21 @@ export function createTopology(el, opt) {
     });
     // Klik kanan pada kartu: menu sendiri (mis. Sambungkan) menggantikan menu bawaan browser
     network.on('oncontext', (p) => {
-        if (!opt.onContext) return;
         const id = network.getNodeAt(p.pointer.DOM);
-        if (id == null) return;
+        if (id != null) {
+            if (!opt.onContext) return;
+            p.event.preventDefault();
+            network.selectNodes([id]);
+            opt.onContext(byId.get(id), p.event);
+            return;
+        }
+        // Klik kanan pada garis sambungan
+        const eid = network.getEdgeAt(p.pointer.DOM);
+        const edge = eid != null && graph.edges.find((e) => e.id === eid);
+        if (!edge || !opt.onEdgeContext) return;
         p.event.preventDefault();
-        network.selectNodes([id]);
-        opt.onContext(byId.get(id), p.event);
+        network.selectEdges([eid]);
+        opt.onEdgeContext(edge, byId.get(edge.from), byId.get(edge.to), p.event);
     });
     window.addEventListener('ant-theme', () => { P = palette(); LC = loadColors(); render(); network.redraw(); });
 

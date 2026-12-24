@@ -187,6 +187,7 @@ Route::middleware('auth')->group(function () {
         Route::post('topologi/sambungan', [TopologyController::class, 'storeLink'])->name('topology.links.store');
         Route::delete('topologi/sambungan/{link}', [TopologyController::class, 'destroyLink'])->name('topology.links.destroy')->whereNumber('link');
         Route::post('topologi/posisi', [TopologyController::class, 'savePositions'])->name('topology.positions');
+        Route::post('topologi/putus', [TopologyController::class, 'cutLink'])->name('topology.cut');
         Route::post('topologi/sembunyikan', [TopologyController::class, 'hideNeighbor'])->name('topology.hide');
         Route::delete('topologi/sembunyikan', [TopologyController::class, 'unhideNeighbors'])->name('topology.unhide');
         Route::post('topologi/sinkron', [TopologyController::class, 'sync'])->name('topology.sync')->middleware('throttle:4,1');

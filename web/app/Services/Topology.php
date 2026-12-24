@@ -157,6 +157,12 @@ class Topology
             }
         }
 
+        // Garis otomatis (LLDP/CDP/MAC/induk) yang diputus engineer dari peta tidak ditampilkan lagi; sambungan manual tetap
+        $cut = array_flip((array) Setting::get('topology.hidden_links', []));
+        if ($cut) {
+            $edges = array_values(array_filter($edges, fn ($e) => ! isset($cut[$e['pair']]) || in_array('manual', $e['sources'], true)));
+        }
+
         $state = $devices->pluck('status', 'id');
         $radio = \App\Support\Wireless::edgeInfo();
         foreach ($edges as &$e) {
@@ -179,7 +185,6 @@ class Topology
                 || ($pa && $pa->oper_up === false) || ($pb && $pb->oper_up === false);
             $e['logical'] = $e['sources'] === ['induk'];
             $e['radio'] = in_array('wifi', $e['sources'], true) ? ($radio[min($e['from'], $e['to']) . '-' . max($e['from'], $e['to'])] ?? null) : null;
-            unset($e['pair']);
         }
         unset($e);
 

@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Putuskan sambungan dari peta**: klik kanan garis di peta Topologi, pilih *Putuskan sambungan*. Sambungan manual
+  dihapus; garis yang terdeteksi otomatis (LLDP, CDP, tabel MAC, perangkat induk) disembunyikan dan tidak muncul lagi
+  meski terbaca ulang. Kabel dan perangkatnya tidak diubah. Tombol *Tampilkan lagi* di atas peta mengembalikan semua
+  garis yang disembunyikan; menyambungkan dua perangkat itu lagi secara manual juga memunculkannya kembali.
 - **Susunan topologi yang disimpan tidak lagi diacak ulang**: sebelumnya, satu pasang kartu yang ditaruh berdekatan
   sudah cukup membuat seluruh susunan dianggap tata letak lama dan disusun ulang otomatis. Sekarang penyusunan ulang
   hanya terjadi bila sebagian besar kartu benar-benar bertumpuk (tata letak dari versi lama).
