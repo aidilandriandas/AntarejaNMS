@@ -305,14 +305,21 @@ export function createTopology(el, opt) {
     // Posisi tersimpan dari tata letak lama (node lingkaran kecil) membuat kartu bertumpuk. Bila begitu, semua posisi
     // tersimpan diabaikan dan peta disusun ulang (mengunci sebagian node membuat sisanya tidak bisa menghindar).
     let crowded = false;
+    // Tata letak lama (disimpan saat perangkat masih berupa titik kecil) membuat hampir semua kartu bertumpuk.
+    // Hanya itu yang disusun ulang: satu dua kartu yang sengaja didekatkan engineer tidak boleh membuang susunannya.
     const findCrowded = () => {
         const fixed = graph.nodes.filter((n) => n.x != null);
+        if (fixed.length < 4) return false;
+        const hit = new Set();
         for (let i = 0; i < fixed.length; i++) {
             for (let j = i + 1; j < fixed.length; j++) {
-                if (Math.abs(fixed[i].x - fixed[j].x) < CARD_W + 12 && Math.abs(fixed[i].y - fixed[j].y) < CARD_H + 12) return true;
+                if (Math.abs(fixed[i].x - fixed[j].x) < CARD_W * 0.6 && Math.abs(fixed[i].y - fixed[j].y) < CARD_H * 0.6) {
+                    hit.add(i);
+                    hit.add(j);
+                }
             }
         }
-        return false;
+        return hit.size >= fixed.length * 0.4;
     };
 
     const render = () => {
