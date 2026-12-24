@@ -65,6 +65,10 @@
         <tr><td>SNMP tidak terbaca</td><td>SNMP gagal ≥ 2 putaran sementara ping normal</td><td><span class="badge warn plain">Warning</span></td></tr>
         <tr><td>Port putus</td><td>Port yang ditandai <i>Pantau</i> aktif tetapi link down</td><td><span class="badge crit plain">High</span></td></tr>
         <tr><td>Port penuh</td><td>Port <i>Pantau</i> terpakai ≥ 90%</td><td><span class="badge warn plain">Average</span></td></tr>
+        <tr><td>Kecepatan port turun</td><td>Port <i>Pantau</i> yang up berjalan lebih lambat dari kecepatan tertinggi yang pernah terbaca, mis. 10G jadi 1G (kabel, SFP, atau port lawan). Bila memang disengaja, tekan <i>Terima kecepatan sekarang</i> di baris problem</td><td><span class="badge warn plain">Warning</span></td></tr>
+        <tr><td>FortiGate</td><td>Tunnel VPN IPsec down, anggota cluster HA hilang, sensor hardware alarm (kipas, power supply, suhu), CPU/memori/disk di atas ambang</td><td><span class="badge crit plain">High</span> untuk VPN, HA, hardware; Warning/High untuk CPU dan memori</td></tr>
+        <tr><td>Kesehatan site UniFi</td><td>Subsystem WAN, LAN, WLAN, internet, atau VPN di controller tidak <i>ok</i></td><td><span class="badge warn plain">Average</span> bermasalah, Warning peringatan, Info tidak diketahui</td></tr>
+        <tr><td>Update firmware UniFi</td><td>Ada perangkat UniFi yang bisa di-update menurut controller</td><td><span class="badge plain">Info</span></td></tr>
         <tr><td>Sensor</td><td>Di luar ambang (lihat <a href="#sensor">tabel</a>)</td><td><span class="badge warn plain">Warning</span>; <span class="badge crit plain">High</span> bila kritis</td></tr>
         <tr><td>Kamera CCTV</td><td>Gambar gelap / tertutup / beku / tanpa sinyal</td><td><span class="badge warn plain">Warning</span>; <span class="badge warn plain">Average</span> untuk tanpa sinyal</td></tr>
         <tr><td>Konflik IP</td><td>Satu IP bergantian di 2 MAC ≥ 3× dalam 6 jam</td><td><span class="badge warn plain">Average</span></td></tr>
@@ -246,6 +250,7 @@
         <li>Perangkat UniFi yang IP-nya sudah terdaftar ditautkan. Yang belum, ditambahkan otomatis sebagai perangkat ping, plus SNMP v2c bila community SNMP diisi di form controller (penambahan otomatis bisa dimatikan per controller).</li>
         <li>Perangkat yang <b>terputus</b>, <b>heartbeat terlewat</b>, <b>galat inform</b>, atau <b>terisolasi</b> di controller menjadi problem Average. Bila perangkatnya sudah down lewat ping, problem ini ditandai terdampak supaya tidak dobel.</li>
         <li>Bila controller gagal dibaca (password salah, alamat salah), kartunya merah dengan penjelasan, dan data perangkat terakhir tidak dipakai untuk problem.</li>
+        <li><b>Kesehatan site</b>: status WAN, LAN, WLAN, internet, dan VPN dari controller tampil di kartu controller. Yang tidak <i>ok</i> jadi problem, begitu juga perangkat yang <b>bisa di-update</b> firmware-nya (Info). Problem ini dicatat di perangkat yang dipilih di form controller; bila kosong, perangkat dengan IP sama dengan alamat controller, lalu gateway UniFi. VPN atau WAN yang memang tidak dipakai biasanya berstatus tidak diketahui; ACK atau abaikan, karena severity-nya Info.</li>
     </ul>
 </div></section>
 

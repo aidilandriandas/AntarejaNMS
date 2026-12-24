@@ -11,6 +11,7 @@
             @if($p->relationLoaded('incidents') && ($inc = $p->incidents->first()))<a class="inc-tag" href="{{ route('incidents.show', $inc) }}">Insiden #{{ $inc->id }}</a>, @endif
             @if($p->suppressed)<span style="color:var(--info)">{{ $p->suppressed_note }}</span>@else{{ $p->detail }}@endif
             @if(\App\Support\Fitur::dampak() && ! empty($impactLines[$p->device_id]) && $p->kind === 'down')<a class="impact-tag" href="{{ route('impact.index') }}">Dampak: {{ $impactLines[$p->device_id] }}</a>@endif
+            @if($p->kind === 'port_speed' && ! $p->resolved_at)@can('manage-devices')<form method="post" action="{{ route('problems.port-speed', $p) }}" class="inline-form" data-confirm="Jadikan kecepatan sekarang sebagai patokan normal port ini?">@csrf<button class="linkbtn" title="Pakai bila kecepatan baru memang disengaja, mis. uplink sengaja dipindah ke 1G">Terima kecepatan sekarang</button></form>@endcan @endif
             @if(\App\Support\Fitur::runbook() && ! empty($runbookFor[$p->id]))<a class="runbook-tag" href="{{ route('runbooks.show', $runbookFor[$p->id]) }}"><x-icon name="list"/> Runbook: {{ $runbookFor[$p->id]->title }}</a>@endif
         </small>
     </td>

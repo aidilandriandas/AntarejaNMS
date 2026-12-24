@@ -62,11 +62,14 @@ func (f *fake) handler() http.Handler {
 		}
 		_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":` + f.devices + `}`))
 	})
+	mux.HandleFunc("GET "+prefix+"/api/s/{site}/stat/health", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":[{"subsystem":"wlan","status":"ok","num_ap":3},{"subsystem":"WAN","status":"Unknown"},{"subsystem":"vpn","status":"unknown"},{"status":"ok"}]}`))
+	})
 	return mux
 }
 
 const twoDevices = `[
- {"mac":"AA:BB:CC:00:00:01","name":"AP Workshop","model":"U6LR","type":"uap","ip":"10.9.0.11","version":"6.6.77","state":1,"adopted":true,"uptime":3600,"num_sta":12,"satisfaction":97,"last_seen":1700000000},
+ {"mac":"AA:BB:CC:00:00:01","name":"AP Workshop","model":"U6LR","type":"uap","ip":"10.9.0.11","version":"6.6.77","state":1,"adopted":true,"uptime":3600,"num_sta":12,"satisfaction":97,"last_seen":1700000000,"upgradable":true,"upgrade_to_firmware":"6.7.10"},
  {"mac":"aa:bb:cc:00:00:02","name":"","model":"US8P60","type":"usw","ip":"10.9.0.12","version":"7.1.26","state":0,"adopted":true,"uptime":0,"last_seen":1690000000}
 ]`
 
@@ -134,5 +137,26 @@ func TestOfflineDanKategori(t *testing.T) {
 	}
 	if Category("uap") != "wireless" || Category("usw") != "access" || Category("udm") != "firewall" || Category("uck") != "other" {
 		t.Fatal("kategori")
+	}
+}
+
+func TestClientHealthDanUpgrade(t *testing.T) {
+	f := &fake{devices: twoDevices}
+	srv := httptest.NewTLSServer(f.handler())
+	defer srv.Close()
+	c := NewClient(srv.URL, "", "antareja", "rahasia", false, 5*time.Second)
+	devs, err := c.Devices(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !devs[0].Upgradable || devs[0].UpgradeTo != "6.7.10" || devs[1].Upgradable {
+		t.Fatalf("%+v", devs)
+	}
+	hs, err := c.Health(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(hs) != 3 || hs[1].Subsystem != "wan" || hs[1].Status != "unknown" {
+		t.Fatalf("%+v", hs)
 	}
 }

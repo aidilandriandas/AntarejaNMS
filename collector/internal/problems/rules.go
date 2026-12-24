@@ -5,6 +5,7 @@ package problems
 import (
 	"fmt"
 	"math"
+	"strconv"
 	"strings"
 )
 
@@ -76,6 +77,8 @@ type Port struct {
 	OperUp    bool
 	UtilKnown bool
 	Util      float64
+	Speed     int64 // bit/detik saat ini
+	SpeedMax  int64 // tertinggi yang pernah terbaca saat port up
 }
 
 // Cond adalah satu kondisi problem yang sedang terjadi.
@@ -191,6 +194,15 @@ func Evaluate(devs []Device, th Thresholds) Result {
 					add(Cond{Kind: "port_down", IfIndex: &idx, Severity: "high", Title: fmt.Sprintf("%s: port %s putus", d.Name, p.Name),
 						Detail: "port dipantau dalam keadaan down"})
 				}
+				// Kecepatan turun (mis. 10G jadi 1G karena kabel, SFP, atau negosiasi): hanya port yang dipantau dan sedang up
+				if p.AdminUp && p.OperUp && p.Speed > 0 && p.SpeedMax > p.Speed {
+					v := float64(p.Speed) / 1e6
+					add(Cond{Kind: "port_speed", IfIndex: &idx, Severity: "warning", Value: &v,
+						Title:  fmt.Sprintf("%s: port %s turun ke %s (biasanya %s)", d.Name, p.Name, SpeedLabel(p.Speed), SpeedLabel(p.SpeedMax)),
+						Detail: "kecepatan negosiasi lebih rendah dari yang pernah terbaca; cek kabel, SFP, atau port lawan"})
+				} else if !p.OperUp {
+					unknown(d.ID, "port_speed", &idx)
+				}
 				if !p.UtilKnown {
 					unknown(d.ID, "port_util", &idx)
 				} else if p.Util >= th.UtilPct {
@@ -208,6 +220,7 @@ func Evaluate(devs []Device, th Thresholds) Result {
 				idx := p.Index
 				unknown(d.ID, "port_down", &idx)
 				unknown(d.ID, "port_util", &idx)
+				unknown(d.ID, "port_speed", &idx)
 			}
 		}
 
@@ -295,6 +308,17 @@ func downAncestor(d Device, byID map[int64]*Device) *Device {
 	return nil
 }
 
+// SpeedLabel menulis kecepatan port, mis. 10 Gbps, 100 Mbps, 2,5 Gbps.
+func SpeedLabel(bps int64) string {
+	switch {
+	case bps >= 1e9:
+		return strings.Replace(strconv.FormatFloat(float64(bps)/1e9, 'f', -1, 64), ".", ",", 1) + " Gbps"
+	case bps >= 1e6:
+		return strings.Replace(strconv.FormatFloat(float64(bps)/1e6, 'f', -1, 64), ".", ",", 1) + " Mbps"
+	}
+	return strconv.FormatInt(bps, 10) + " bps"
+}
+
 // Summary membuat ringkasan singkat untuk log.
 func Summary(r Result) string {
 	n := map[string]int{}
@@ -302,7 +326,7 @@ func Summary(r Result) string {
 		n[c.Kind]++
 	}
 	var parts []string
-	for _, k := range []string{"down", "loss", "latency", "snmp", "port_down", "port_util", "port_flap", "custom", "anomaly"} {
+	for _, k := range []string{"down", "loss", "latency", "snmp", "port_down", "port_util", "port_speed", "port_flap", "custom", "anomaly", "unifi_health", "unifi_update"} {
 		if n[k] > 0 {
 			parts = append(parts, fmt.Sprintf("%s=%d", k, n[k]))
 		}

@@ -958,3 +958,6 @@ a.kpi:hover { background: color-mix(in oklab, var(--kpi-c) 7%, var(--color-surfa
 .topo-menu-hd { padding: 6px 10px 6px; font-size: var(--text-xs); font-weight: 700; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-bottom: 1px solid var(--color-rule); margin-bottom: 4px; }
 .topo-menu button { all: unset; box-sizing: border-box; padding: 8px 10px; border-radius: 6px; font-size: var(--text-sm); color: var(--color-ink); cursor: pointer; }
 .topo-menu button:hover, .topo-menu button:focus-visible { background: var(--color-accent-soft); color: var(--color-accent); }
+
+/* UniFi: kesehatan site per subsystem di kartu controller */
+.unifi-health { display: flex; flex-wrap: wrap; gap: 6px; margin: var(--space-xs) 0; }

@@ -84,7 +84,7 @@ berlisensi tertutup milik perusahaan. Lihat [`LICENSE`](LICENSE), [`docs/CLEAN-R
 | API baca-saja | `/api/v1` untuk SOC atau sistem lain: perangkat, site, problem, insiden, kejadian, anomali, layanan (JSON, kursor `after_id`). Token dibuat admin di *Token API* (tampil sekali, disimpan sebagai hash, masa berlaku, batas IP, bisa dicabut). Hanya GET, tanpa kredensial. Lihat [`docs/API.md`](docs/API.md) |
 | Notifikasi | **Telegram**, **Email (SMTP)**, **Webhook** (gateway WhatsApp, n8n, sistem tiket). Per kanal: severity minimal, site, kirim saat pulih. Banyak problem sekaligus → 1 pesan ringkasan |
 | Eskalasi | Kanal dengan jeda (mis. 30 menit) hanya dikirimi problem yang **belum di-ACK** selama itu — untuk supervisor/manajemen |
-| **Profil & sensor** | Deteksi otomatis: MikroTik (suhu, tegangan, sinyal/CCQ/rate wireless, sinyal modem 4G/LTE), Ubiquiti airMAX (sinyal, CCQ, quality, capacity, jarak link), Ubiquiti airFiber (daya terima kedua rantai dan sisi lawan, kapasitas, jarak, status link), Cisco (CPU, memori, suhu), UPS-MIB & APC (di baterai, muatan, waktu cadangan, beban), plus CPU/memori/disk/suhu standar. Sensor di luar ambang jadi problem. Halaman **Sensor**: Radio & PTP, Daya & UPS, Sistem & suhu |
+| **Profil & sensor** | Deteksi otomatis: MikroTik (suhu, tegangan, sinyal/CCQ/rate wireless, sinyal modem 4G/LTE), Ubiquiti airMAX (sinyal, CCQ, quality, capacity, jarak link), Ubiquiti airFiber (daya terima kedua rantai dan sisi lawan, kapasitas, jarak, status link), Cisco (CPU, memori, suhu), Fortinet FortiGate (CPU, memori, disk log, session, sensor hardware, tunnel VPN IPsec, cluster HA), UPS-MIB & APC (di baterai, muatan, waktu cadangan, beban), plus CPU/memori/disk/suhu standar. Sensor di luar ambang jadi problem. Halaman **Sensor**: Radio & PTP, Daya & UPS, Sistem & suhu |
 | **IPAM** | Subnet otomatis dari IP interface perangkat + manual (nama, site, VLAN); pemakaian dari tabel ARP router/L3; peta alamat /24 berwarna, daftar IP kosong, cari IP/MAC (di router & port mana) |
 | **Modbus TCP** | Halaman perangkat → *Modbus*: membaca solar controller, baterai, genset, atau meter daya di menara lewat Modbus TCP tiap menit (port dan unit ID, juga lewat gateway RS485). **Hanya baca**: klien ditulis sendiri dan hanya mengenal fungsi 03 dan 04, tidak bisa menulis ke perangkat. Titik baca diisi dari tabel register di manual perangkat: input/holding register, alamat, tipe (16/32-bit bertanda/tanpa tanda, float), tukar urutan word, skala, tambahan, ambang warning dan kritis. Hasilnya menjadi sensor biasa: tab *Daya & UPS* di halaman Sensor (tegangan, arus, daya, bahan bakar), grafik, problem (warning = Warning, kritis = High), dan trigger. *Uji baca* menampilkan nilai dan register mentah; titik bisa disalin dari menara lain. Dibaca dari server pusat, atau dari collector site untuk perangkat miliknya |
 | **Flow trafik** | Menu *Flow trafik*: router/switch mengirim **NetFlow v5/v9 atau IPFIX** ke port 2055/UDP, atau **sFlow v5** ke 6343/UDP. Per port dan arah: sumber terbesar, tujuan terbesar, aplikasi (protokol + port layanan, mis. RTSP kamera, HTTPS, DNS, MySQL), percakapan terbesar, untuk 1 jam sampai 7 hari; IP diberi nama perangkat bila terdaftar. Laju sampling diperhitungkan. Ringkasan 5 menit, 50 percakapan terbesar per port + "lainnya", disimpan 7 hari (`flow.keep_days`). Halaman port menampilkan pemakai terbesar 1 jam. Hanya diterima dari IP perangkat yang terdaftar |
@@ -391,6 +391,14 @@ authorization agar hanya perintah `show` yang diizinkan.
 
 *Configuration → Network → Advanced → SNMP*: aktifkan **SNMP v2c**, isi *Read community* (jangan aktifkan *Write*).
 Untuk CCTV live view: siapkan user **khusus lihat** (operator/viewer) di NVR untuk RTSP.
+
+### Fortinet FortiGate
+
+*System → SNMP*: aktifkan SNMP agent, buat community **v2c** (atau user v3) hanya-baca dengan host IP VM ANTAREJA, dan
+izinkan akses SNMP di interface yang dipakai (*Network → Interfaces → Administrative Access → SNMP*). Profil FortiGate
+membaca FORTINET-FORTIGATE-MIB: CPU, memori, disk log, jumlah session, sensor hardware (kipas, PSU, suhu; status dari
+alarm perangkat sendiri), tunnel VPN IPsec (down jadi problem High), dan cluster HA (anggota kurang dari dua jadi
+problem). Profil ini ditulis dari MIB publik Fortinet dan belum dicocokkan dengan `snmpwalk` FortiGate di lapangan.
 
 ### UPS (APC dll.)
 

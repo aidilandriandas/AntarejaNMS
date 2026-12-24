@@ -6,6 +6,7 @@ use App\Models\Problem;
 use App\Models\Site;
 use App\Services\Audit;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class ProblemController extends Controller
 {
@@ -65,6 +66,19 @@ class ProblemController extends Controller
         Audit::log('ack', "ACK problem #{$problem->id}: {$problem->title}" . (! empty($data['note']) ? ", {$data['note']}" : ''), $problem);
 
         return back()->with('ok', 'Problem di-ACK. Eskalasi untuk problem ini dihentikan.');
+    }
+
+    /** Problem "kecepatan port turun": jadikan kecepatan sekarang patokan normal (perubahan disengaja). */
+    public function acceptSpeed(Problem $problem)
+    {
+        abort_unless($problem->kind === 'port_speed' && $problem->if_index !== null, 404);
+        abort_if($problem->resolved_at !== null, 422, 'Problem sudah selesai.');
+        $n = DB::table('interfaces')->where('device_id', $problem->device_id)->where('if_index', $problem->if_index)
+            ->where('speed_bps', '>', 0)->update(['speed_max' => DB::raw('speed_bps')]);
+        abort_if($n === 0, 422, 'Kecepatan port belum terbaca.');
+        Audit::log('updated', "Kecepatan normal port diterima dari problem #{$problem->id}: {$problem->title}", $problem);
+
+        return back()->with('ok', 'Kecepatan sekarang dipakai sebagai patokan. Problem selesai sendiri dalam satu menit.');
     }
 
     public function unack(Problem $problem)

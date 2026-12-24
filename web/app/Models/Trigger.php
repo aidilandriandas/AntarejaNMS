@@ -31,6 +31,7 @@ class Trigger extends Model
         'load' => 'Beban (UPS dll.)', 'battery' => 'Baterai', 'runtime' => 'Cadangan waktu UPS', 'fan' => 'Kipas', 'ups_status' => 'Status UPS',
         'clock_skew' => 'Selisih jam (detik)', 'service' => 'Layanan server (exporter)', 'lte_rsrp' => 'RSRP LTE', 'lte_rsrq' => 'RSRQ LTE', 'lte_sinr' => 'SINR LTE', 'lte_rssi' => 'RSSI LTE',
         'fuel' => 'Bahan bakar (Modbus)', 'other' => 'Lainnya (Modbus)',
+        'sessions' => 'Session firewall', 'vpn' => 'Tunnel VPN', 'ha' => 'Cluster HA', 'power_supply' => 'Power supply', 'hw' => 'Sensor hardware lain',
     ];
 
     public const OPS = ['>' => 'lebih dari', '>=' => 'paling sedikit', '<' => 'kurang dari', '<=' => 'paling banyak'];

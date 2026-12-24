@@ -14,7 +14,7 @@ class DeviceSensor extends Model
 
     public $timestamps = false;
 
-    public const GROUPS = ['radio' => 'Radio / wireless', 'daya' => 'Daya & UPS', 'sistem' => 'Sistem', 'lingkungan' => 'Suhu & lingkungan'];
+    public const GROUPS = ['radio' => 'Radio / wireless', 'daya' => 'Daya & UPS', 'sistem' => 'Sistem', 'lingkungan' => 'Suhu & lingkungan', 'jaringan' => 'VPN & cluster'];
 
     public const PROFILES = [
         'host-resources' => 'HOST-RESOURCES', 'entity-sensor' => 'ENTITY-SENSOR', 'mikrotik' => 'MikroTik RouterOS',

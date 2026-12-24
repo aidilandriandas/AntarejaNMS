@@ -13,18 +13,44 @@ use Illuminate\Support\Facades\Crypt;
  */
 class UnifiController extends Model
 {
-    protected $fillable = ['name', 'url', 'site', 'username', 'verify_tls', 'enabled', 'auto_add', 'site_id'];
+    protected $fillable = ['name', 'url', 'site', 'username', 'verify_tls', 'enabled', 'auto_add', 'site_id', 'device_id'];
+
+    /** Urutan dan nama subsystem dari stat/health controller. */
+    public const SUBSYSTEMS = ['wan' => 'WAN', 'www' => 'Internet', 'lan' => 'LAN', 'wlan' => 'WLAN', 'vpn' => 'VPN'];
 
     protected $hidden = ['password_enc', 'snmp_community_enc'];
 
     protected function casts(): array
     {
-        return ['verify_tls' => 'boolean', 'enabled' => 'boolean', 'auto_add' => 'boolean', 'unifi_os' => 'boolean', 'last_at' => 'datetime'];
+        return ['verify_tls' => 'boolean', 'enabled' => 'boolean', 'auto_add' => 'boolean', 'unifi_os' => 'boolean', 'last_at' => 'datetime',
+            'health' => 'array', 'health_at' => 'datetime'];
     }
 
     public function devices(): HasMany
     {
         return $this->hasMany(UnifiDevice::class, 'controller_id');
+    }
+
+    public function device(): BelongsTo
+    {
+        return $this->belongsTo(Device::class, 'device_id');
+    }
+
+    /** @return list<array{label: string, status: string, tone: string}> subsystem yang dilaporkan controller */
+    public function healthList(): array
+    {
+        $by = collect($this->health ?? [])->mapWithKeys(fn ($h) => [strtolower((string) ($h['subsystem'] ?? '')) => strtolower((string) ($h['status'] ?? ''))]);
+        $out = [];
+        foreach (self::SUBSYSTEMS as $k => $label) {
+            if (! $by->has($k)) {
+                continue;
+            }
+            $st = $by[$k];
+            $out[] = ['label' => $label, 'status' => match ($st) { 'ok' => 'baik', 'warning' => 'peringatan', 'error' => 'bermasalah', default => 'tidak diketahui' },
+                'tone' => match ($st) { 'ok' => 'ok', 'warning' => 'warn', 'error' => 'crit', default => '' }];
+        }
+
+        return $out;
     }
 
     public function antarejaSite(): BelongsTo

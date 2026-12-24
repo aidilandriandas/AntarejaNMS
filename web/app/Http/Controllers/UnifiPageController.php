@@ -18,7 +18,7 @@ class UnifiPageController extends Controller
 {
     public function index(Request $request)
     {
-        $f = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'kondisi' => ['nullable', 'in:putus,belum'],
+        $f = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'kondisi' => ['nullable', 'in:putus,belum,update'],
             'jenis' => ['nullable', Rule::in(array_keys(UnifiDevice::TYPES))], 'controller' => ['nullable', 'integer']]);
         $controllers = UnifiController::orderBy('name')->get();
         $q = UnifiDevice::with('controller:id,name', 'device:id,name,status')
@@ -26,12 +26,13 @@ class UnifiPageController extends Controller
                 ->orWhere('model', 'ilike', "%{$t}%")->orWhere('ip', $t)->orWhere('mac', 'ilike', "%{$t}%")))
             ->when(($f['kondisi'] ?? null) === 'putus', fn ($q) => $q->whereIn('state', UnifiDevice::OFFLINE)->where('adopted', true)->where('disabled', false))
             ->when(($f['kondisi'] ?? null) === 'belum', fn ($q) => $q->whereNull('device_id'))
+            ->when(($f['kondisi'] ?? null) === 'update', fn ($q) => $q->where('upgradable', true))
             ->when($f['jenis'] ?? null, fn ($q, $j) => $q->where('type', $j))
             ->when($f['controller'] ?? null, fn ($q, $c) => $q->where('controller_id', $c));
         // Yang terputus paling atas, lalu urut nama
         $devices = $q->orderByRaw('CASE WHEN state IN (' . implode(',', UnifiDevice::OFFLINE) . ') AND adopted AND NOT disabled THEN 0 ELSE 1 END')
             ->orderBy('name')->limit(1000)->get();
-        $all = UnifiDevice::get(['state', 'adopted', 'disabled', 'clients', 'device_id', 'type']);
+        $all = UnifiDevice::get(['state', 'adopted', 'disabled', 'clients', 'device_id', 'type', 'upgradable']);
 
         return view('unifi.index', ['controllers' => $controllers, 'devices' => $devices, 'f' => $f,
             'types' => $all->pluck('type')->filter()->unique()->sort()->values(),
@@ -40,13 +41,14 @@ class UnifiPageController extends Controller
                 'down' => $all->filter(fn ($d) => $d->adopted && ! $d->disabled && in_array((int) $d->state, UnifiDevice::OFFLINE, true))->count(),
                 'clients' => (int) $all->sum('clients'),
                 'unlinked' => $all->whereNull('device_id')->count(),
+                'update' => $all->where('upgradable', true)->count(),
             ]]);
     }
 
     public function create()
     {
         return view('unifi.form', ['c' => new UnifiController(['site' => 'default', 'enabled' => true, 'auto_add' => true, 'verify_tls' => false]),
-            'sites' => Site::orderBy('code')->get()]);
+            'sites' => Site::orderBy('code')->get(), 'devices' => \App\Models\Device::orderBy('name')->get(['id', 'name', 'host'])]);
     }
 
     public function store(Request $request)
@@ -62,7 +64,7 @@ class UnifiPageController extends Controller
 
     public function edit(UnifiController $controller)
     {
-        return view('unifi.form', ['c' => $controller, 'sites' => Site::orderBy('code')->get()]);
+        return view('unifi.form', ['c' => $controller, 'sites' => Site::orderBy('code')->get(), 'devices' => \App\Models\Device::orderBy('name')->get(['id', 'name', 'host'])]);
     }
 
     public function update(Request $request, UnifiController $controller)
@@ -134,6 +136,7 @@ class UnifiPageController extends Controller
             'password' => [$creating ? 'required' : 'nullable', 'string', 'max:256'],
             'snmp_community' => ['nullable', 'string', 'max:128'],
             'site_id' => ['nullable', 'integer', 'exists:sites,id'],
+            'device_id' => ['nullable', 'integer', 'exists:devices,id'],
         ], [
             'url.regex' => 'Isi alamat dasar controller saja, mis. https://10.17.0.20:8443 (tanpa /manage atau path lain).',
             'site.regex' => 'Nama site di controller: huruf, angka, garis bawah. Bawaan "default".',

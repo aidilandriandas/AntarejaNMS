@@ -168,3 +168,53 @@ func TestDeviceOverride(t *testing.T) {
 		t.Fatalf("%+v", r.Conds)
 	}
 }
+
+func TestPortSpeedTurun(t *testing.T) {
+	devs := []Device{{ID: 1, Name: "SW CISCO", Status: "up",
+		Ports: []Port{{Index: 3, Name: "Te1/0/3", AdminUp: true, OperUp: true, Speed: 1e9, SpeedMax: 1e10},
+			{Index: 4, Name: "Te1/0/4", AdminUp: true, OperUp: true, Speed: 1e10, SpeedMax: 1e10},
+			{Index: 5, Name: "Te1/0/5", AdminUp: true, OperUp: false, Speed: 1e7, SpeedMax: 1e10}}}}
+	r := Evaluate(devs, th)
+	var got []Cond
+	for _, c := range r.Conds {
+		if c.Kind == "port_speed" {
+			got = append(got, c)
+		}
+	}
+	if len(got) != 1 || *got[0].IfIndex != 3 || got[0].Title != "SW CISCO: port Te1/0/3 turun ke 1 Gbps (biasanya 10 Gbps)" {
+		t.Fatalf("%+v", got)
+	}
+	if !r.Unknown["1/port_speed/5"] {
+		t.Fatal("port yang sedang putus: kecepatan belum bisa dinilai")
+	}
+	if SpeedLabel(2500000000) != "2,5 Gbps" || SpeedLabel(100000000) != "100 Mbps" {
+		t.Fatal(SpeedLabel(2500000000), SpeedLabel(100000000))
+	}
+}
+
+func TestUnifiSiteConds(t *testing.T) {
+	devs := []Device{{ID: 7, Name: "Unifi Server", Status: "up"}}
+	list := []UnifiSite{
+		{ControllerID: 2, Controller: "Kantor", Site: "office", AnchorID: 7, Readable: true,
+			Health: map[string]string{"wan": "unknown", "lan": "error", "wlan": "ok", "www": "warning"}, Pending: []string{"AP Workshop"}},
+		{ControllerID: 3, Controller: "Pit", AnchorID: 7, Readable: false},
+		{ControllerID: 4, Controller: "Tanpa perangkat", AnchorID: 99, Readable: true, Health: map[string]string{"wan": "error"}},
+	}
+	conds, unk := UnifiSiteConds(list, devs)
+	sev := map[string]string{}
+	for _, c := range conds {
+		sev[c.Sensor] = c.Severity
+	}
+	want := map[string]string{"unifih:2:wan": "info", "unifih:2:lan": "average", "unifih:2:www": "warning", "unifiup:2": "info"}
+	if len(sev) != len(want) {
+		t.Fatalf("%+v", conds)
+	}
+	for k, v := range want {
+		if sev[k] != v {
+			t.Fatalf("%s: %q, ingin %q", k, sev[k], v)
+		}
+	}
+	if len(unk) != 6 || unk[0] != "7/sensor/unifih:3:wan" {
+		t.Fatalf("controller gagal dibaca harus unknown: %v", unk)
+	}
+}

@@ -39,6 +39,9 @@ class Problem extends Model
         'stp' => 'STP tidak stabil',
         'unifi' => 'UniFi Controller',
         'nvr' => 'Kamera di NVR',
+        'port_speed' => 'Kecepatan port turun',
+        'unifi_health' => 'Kesehatan site UniFi',
+        'unifi_update' => 'Update firmware UniFi',
     ];
 
     protected function casts(): array

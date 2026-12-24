@@ -196,13 +196,16 @@ func (s Store) SaveInterfaces(ctx context.Context, deviceID int64, rows []Interf
 			}
 		}
 		idx = append(idx, int32(r.Index))
-		if _, err := tx.Exec(ctx, `INSERT INTO interfaces (device_id, if_index, name, alias, descr, if_type, speed_bps, admin_up, oper_up, mac, in_bps, out_bps, util_pct, err_rate, discard_rate, last_change_at, updated_at)
-			VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,NULLIF($10,''),$11,$12,$13,$14,$15, now(), now())
+		// speed_max: kecepatan tertinggi yang pernah terbaca saat port up, patokan problem "kecepatan port turun"
+		if _, err := tx.Exec(ctx, `INSERT INTO interfaces (device_id, if_index, name, alias, descr, if_type, speed_bps, admin_up, oper_up, mac, in_bps, out_bps, util_pct, err_rate, discard_rate, speed_max, last_change_at, updated_at)
+			VALUES ($1,$2,$3,$4,$5,$6,$7::bigint,$8,$9::boolean,NULLIF($10,''),$11,$12,$13,$14,$15, CASE WHEN $9::boolean AND $7::bigint > 0 THEN $7::bigint END, now(), now())
 			ON CONFLICT (device_id, if_index) DO UPDATE SET name = EXCLUDED.name, alias = EXCLUDED.alias, descr = EXCLUDED.descr,
 				if_type = EXCLUDED.if_type, speed_bps = EXCLUDED.speed_bps, admin_up = EXCLUDED.admin_up, mac = EXCLUDED.mac,
 				last_change_at = CASE WHEN interfaces.oper_up IS DISTINCT FROM EXCLUDED.oper_up THEN now() ELSE interfaces.last_change_at END,
 				oper_up = EXCLUDED.oper_up, in_bps = EXCLUDED.in_bps, out_bps = EXCLUDED.out_bps, util_pct = EXCLUDED.util_pct,
-				err_rate = EXCLUDED.err_rate, discard_rate = EXCLUDED.discard_rate, updated_at = now()`,
+				err_rate = EXCLUDED.err_rate, discard_rate = EXCLUDED.discard_rate,
+				speed_max = CASE WHEN EXCLUDED.oper_up AND EXCLUDED.speed_bps > 0 THEN GREATEST(COALESCE(interfaces.speed_max, 0), EXCLUDED.speed_bps) ELSE interfaces.speed_max END,
+				updated_at = now()`,
 			deviceID, r.Index, r.Name, r.Alias, r.Descr, r.Type, r.SpeedBps, r.AdminUp, r.OperUp, r.MAC, r.InBps, r.OutBps, r.Util, r.ErrRate, r.DiscardRate); err != nil {
 			return err
 		}

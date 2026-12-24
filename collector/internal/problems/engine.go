@@ -75,6 +75,15 @@ func (e *Engine) Run(ctx context.Context) (Outcome, error) {
 	} else {
 		res.Conds = append(res.Conds, UnifiConds(uf, devs)...)
 	}
+	if us, err := e.loadUnifiSites(ctx); err != nil {
+		return out, err
+	} else {
+		c, unk := UnifiSiteConds(us, devs)
+		res.Conds = append(res.Conds, c...)
+		for _, k := range unk {
+			res.Unknown[k] = true
+		}
+	}
 	if nv, err := e.loadNvr(ctx); err != nil {
 		return out, err
 	} else {
@@ -246,7 +255,8 @@ func (e *Engine) load(ctx context.Context, th Thresholds) ([]Device, error) {
 		return nil, err
 	}
 
-	prow, err := e.DB.Query(ctx, `SELECT i.device_id, i.if_index, COALESCE(NULLIF(i.name, ''), 'if' || i.if_index), COALESCE(i.admin_up, false), COALESCE(i.oper_up, false)
+	prow, err := e.DB.Query(ctx, `SELECT i.device_id, i.if_index, COALESCE(NULLIF(i.name, ''), 'if' || i.if_index), COALESCE(i.admin_up, false), COALESCE(i.oper_up, false),
+		COALESCE(i.speed_bps, 0), COALESCE(i.speed_max, 0)
 		FROM monitored_ports mp JOIN interfaces i ON i.device_id = mp.device_id AND i.if_index = mp.if_index`)
 	if err != nil {
 		return nil, err
@@ -255,7 +265,7 @@ func (e *Engine) load(ctx context.Context, th Thresholds) ([]Device, error) {
 	for prow.Next() {
 		var dev int64
 		var p Port
-		if err := prow.Scan(&dev, &p.Index, &p.Name, &p.AdminUp, &p.OperUp); err != nil {
+		if err := prow.Scan(&dev, &p.Index, &p.Name, &p.AdminUp, &p.OperUp, &p.Speed, &p.SpeedMax); err != nil {
 			return nil, err
 		}
 		i, ok := idx[dev]

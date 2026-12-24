@@ -251,3 +251,48 @@ func contains(xs []string, s string) bool {
 	}
 	return false
 }
+
+func TestFortiGate(t *testing.T) {
+	q := fakeQ{
+		fgSysVersion: "v7.2.8,build1639", fgSysCPU: 12.0, fgSysMem: 91.0, fgSysDiskUsed: 500.0, fgSysDiskCap: 1000.0, fgSysSessions: 4321.0,
+		fgHwName + ".1": "Fan 1", fgHwValue + ".1": "4200", fgHwAlarm + ".1": 0.0,
+		fgHwName + ".2": "PS1 Status", fgHwValue + ".2": "not present", fgHwAlarm + ".2": 1.0,
+		fgHwName + ".3": "CPU Temp", fgHwValue + ".3": "71", fgHwAlarm + ".3": 0.0,
+		fgVpnP1 + ".1": "HO-SITE", fgVpnP2 + ".1": "HO-SITE", fgVpnGw + ".1": "203.0.113.9", fgVpnStatus + ".1": 1.0,
+		fgVpnP1 + ".2": "BACKUP", fgVpnP2 + ".2": "lan2", fgVpnStatus + ".2": 2.0,
+		fgHaMode: 3.0, fgHaSerial + ".1": "FG100F0000000001",
+	}
+	ids := Detect(q, ".1.3.6.1.4.1.12356.101.1.1004")
+	if !strings.Contains(strings.Join(ids, ","), "fortigate") {
+		t.Fatal(ids)
+	}
+	rs := Collect(q, []string{"fortigate"})
+	if r := find(rs, "memory"); r == nil || r.Status != "warn" {
+		t.Fatal("memori 91% harus warn", r)
+	}
+	if r := find(rs, "disk:fg"); r == nil || r.Value != 50 {
+		t.Fatal(r)
+	}
+	if r := find(rs, "fg:hw:fan-1"); r == nil || r.Class != "fan" || r.Value != 4200 || r.Status != "ok" {
+		t.Fatal(r)
+	}
+	if r := find(rs, "fg:hw:ps1-status"); r == nil || r.Status != "crit" || !strings.Contains(r.Text, "alarm") {
+		t.Fatal(r)
+	}
+	if r := find(rs, "fg:hw:cpu-temp"); r == nil || r.Status != "ok" {
+		t.Fatal("suhu ikut alarm perangkat, bukan ambang bawaan", r)
+	}
+	if r := find(rs, "fg:vpn:ho-site"); r == nil || r.Status != "crit" || !strings.Contains(r.Text, "203.0.113.9") {
+		t.Fatal(r)
+	}
+	if r := find(rs, "fg:vpn:backup-lan2"); r == nil || r.Status != "ok" {
+		t.Fatal(r)
+	}
+	if r := find(rs, "fg:ha"); r == nil || r.Status != "crit" || !strings.Contains(r.Text, "active-passive") {
+		t.Fatal(r)
+	}
+	q[fgHaSerial+".2"] = "FG100F0000000002"
+	if r := find(Collect(q, []string{"fortigate"}), "fg:ha"); r.Status != "ok" {
+		t.Fatal(r)
+	}
+}

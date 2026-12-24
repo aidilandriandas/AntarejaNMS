@@ -5,6 +5,9 @@
 //   - GET / tanpa mengikuti redirect: 200 tanpa penanda <base href="/manage/"> berarti UniFi OS (UDM, Cloud Key Gen2+).
 //   - Login: POST /api/login (software biasa) atau POST /api/auth/login (UniFi OS), body {"username","password"}.
 //   - Daftar perangkat: GET /api/s/<site>/stat/device; di UniFi OS diawali /proxy/network.
+//     Field upgradable dan upgrade_to_firmware menandai firmware baru yang tersedia.
+//   - Kesehatan site: GET /api/s/<site>/stat/health, satu baris per subsystem (wlan, wan, www, lan, vpn) dengan
+//     status "ok", "warning", "error", atau "unknown".
 //   - Jawaban berbentuk {"meta":{"rc":"ok"|"error","msg":...},"data":[...]}.
 //
 // Klien hanya memakai GET setelah login. Tidak ada perintah yang mengubah controller atau perangkat.
@@ -47,6 +50,14 @@ type Device struct {
 	Satisfaction *int     `json:"satisfaction"`
 	Temperature  *float64 `json:"general_temperature"`
 	LastSeen     int64    `json:"last_seen"`
+	Upgradable   bool     `json:"upgradable"`
+	UpgradeTo    string   `json:"upgrade_to_firmware"`
+}
+
+// Subsystem satu baris stat/health.
+type Subsystem struct {
+	Subsystem string `json:"subsystem"`
+	Status    string `json:"status"`
 }
 
 // Client sesi ke satu controller. Cookie sesi disimpan dan dipakai ulang antarputaran.
@@ -168,22 +179,50 @@ func (c *Client) apiPath(p string) string {
 
 // Devices membaca semua perangkat di site. Login otomatis, dan sekali login ulang bila sesi habis.
 func (c *Client) Devices(ctx context.Context) ([]Device, error) {
-	if !c.loggedIn {
-		if err := c.Login(ctx); err != nil {
-			return nil, err
+	var data []Device
+	if err := c.get(ctx, "stat/device", &data); err != nil {
+		return nil, err
+	}
+	for i := range data {
+		data[i].MAC = strings.ToLower(data[i].MAC)
+	}
+	return data, nil
+}
+
+// Health membaca status subsystem site (WAN, LAN, WLAN, WWW, VPN).
+func (c *Client) Health(ctx context.Context) ([]Subsystem, error) {
+	var data []Subsystem
+	if err := c.get(ctx, "stat/health", &data); err != nil {
+		return nil, err
+	}
+	out := data[:0]
+	for _, s := range data {
+		s.Subsystem, s.Status = strings.ToLower(strings.TrimSpace(s.Subsystem)), strings.ToLower(strings.TrimSpace(s.Status))
+		if s.Subsystem != "" {
+			out = append(out, s)
 		}
 	}
-	path := c.apiPath("/api/s/" + url.PathEscape(c.Site) + "/stat/device")
+	return out, nil
+}
+
+// get membaca /api/s/<site>/<rel> dan mengisi data dari amplop {"meta","data"}.
+func (c *Client) get(ctx context.Context, rel string, data any) error {
+	if !c.loggedIn {
+		if err := c.Login(ctx); err != nil {
+			return err
+		}
+	}
+	path := c.apiPath("/api/s/" + url.PathEscape(c.Site) + "/" + rel)
 	resp, body, err := c.do(ctx, http.MethodGet, path, nil)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden {
 		if err := c.Login(ctx); err != nil {
-			return nil, err
+			return err
 		}
 		if resp, body, err = c.do(ctx, http.MethodGet, path, nil); err != nil {
-			return nil, err
+			return err
 		}
 	}
 	var env struct {
@@ -191,27 +230,30 @@ func (c *Client) Devices(ctx context.Context) ([]Device, error) {
 			RC  string `json:"rc"`
 			Msg string `json:"msg"`
 		} `json:"meta"`
-		Data []Device `json:"data"`
+		Data json.RawMessage `json:"data"`
 	}
 	if err := json.Unmarshal(body, &env); err != nil {
 		if resp.StatusCode >= 300 {
-			return nil, fmt.Errorf("HTTP %d dari controller", resp.StatusCode)
+			return fmt.Errorf("HTTP %d dari controller", resp.StatusCode)
 		}
-		return nil, fmt.Errorf("jawaban controller bukan JSON: %w", err)
+		return fmt.Errorf("jawaban controller bukan JSON: %w", err)
 	}
 	if env.Meta.RC == "error" || resp.StatusCode >= 300 {
 		if env.Meta.Msg == "api.err.NoSiteContext" || resp.StatusCode == http.StatusNotFound {
-			return nil, fmt.Errorf("site %q tidak ada di controller", c.Site)
+			return fmt.Errorf("site %q tidak ada di controller", c.Site)
 		}
 		if env.Meta.Msg == "api.err.LoginRequired" {
 			c.loggedIn = false
 		}
-		return nil, fmt.Errorf("controller menjawab galat: HTTP %d %s", resp.StatusCode, env.Meta.Msg)
+		return fmt.Errorf("controller menjawab galat: HTTP %d %s", resp.StatusCode, env.Meta.Msg)
 	}
-	for i := range env.Data {
-		env.Data[i].MAC = strings.ToLower(env.Data[i].MAC)
+	if len(env.Data) == 0 || string(env.Data) == "null" {
+		return nil
 	}
-	return env.Data, nil
+	if err := json.Unmarshal(env.Data, data); err != nil {
+		return fmt.Errorf("data controller tidak terbaca: %w", err)
+	}
+	return nil
 }
 
 // StateLabel nama status perangkat (kode dari controller).

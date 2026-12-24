@@ -2,6 +2,7 @@ package unifi
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -173,6 +174,19 @@ func (r *Runner) poll(ctx context.Context, k controller) Result {
 		k.ID, now, c.UnifiOS, len(seen)); err != nil {
 		r.Log.Warn("simpan status controller gagal", "galat", err)
 	}
+	// Kesehatan site: gagal dibaca tidak menggagalkan pembacaan perangkat; disimpan NULL supaya problem-nya tidak
+	// dianggap pulih hanya karena datanya hilang.
+	var health any
+	if hs, err := c.Health(ctx); err != nil {
+		r.Log.Warn("baca kesehatan site UniFi gagal", "controller", k.Name, "galat", err)
+	} else {
+		b, _ := json.Marshal(hs)
+		health = string(b)
+	}
+	if _, err := r.DB.Exec(ctx, `UPDATE unifi_controllers SET health = $2::jsonb, health_at = CASE WHEN $2::jsonb IS NULL THEN health_at ELSE $3 END WHERE id = $1`,
+		k.ID, health, now); err != nil {
+		r.Log.Warn("simpan kesehatan site UniFi gagal", "galat", err)
+	}
 	if err := r.Writer.Write(ctx, &batch); err != nil {
 		r.Log.Warn("metrik UniFi tidak terkirim", "galat", err)
 	}
@@ -246,16 +260,17 @@ func (r *Runner) save(ctx context.Context, k controller, d Device, now time.Time
 	state := int16(d.State)
 	if id == 0 {
 		_, err = r.DB.Exec(ctx, `INSERT INTO unifi_devices (controller_id, mac, device_id, name, model, type, ip, version, state, adopted, disabled,
-			uptime_s, clients, satisfaction, temperature, last_seen, state_since, updated_at)
-			VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $17)`,
+			uptime_s, clients, satisfaction, temperature, last_seen, upgradable, upgrade_to, state_since, updated_at)
+			VALUES ($1, $2, $3, $4, $5, $6, NULLIF($7, ''), $8, $9, $10, $11, $12, $13, $14, $15, $16, $18, NULLIF($19, ''), $17, $17)`,
 			k.ID, d.MAC, devID, trim(name, 128), trim(d.Model, 64), trim(d.Type, 8), ip, trim(d.Version, 64), state, d.Adopted, d.Disabled,
-			d.Uptime, d.NumSta, sat, temp, lastSeen, now)
+			d.Uptime, d.NumSta, sat, temp, lastSeen, now, d.Upgradable, trim(d.UpgradeTo, 64))
 	} else {
 		_, err = r.DB.Exec(ctx, `UPDATE unifi_devices SET device_id = $2, name = $3, model = $4, type = $5, ip = NULLIF($6, ''), version = $7,
 			state_since = CASE WHEN state IS DISTINCT FROM $8 THEN $16 ELSE state_since END, state = $8, adopted = $9, disabled = $10,
-			uptime_s = $11, clients = $12, satisfaction = $13, temperature = $14, last_seen = $15, updated_at = $16 WHERE id = $1`,
+			uptime_s = $11, clients = $12, satisfaction = $13, temperature = $14, last_seen = $15, updated_at = $16,
+			upgradable = $17, upgrade_to = NULLIF($18, '') WHERE id = $1`,
 			id, devID, trim(name, 128), trim(d.Model, 64), trim(d.Type, 8), ip, trim(d.Version, 64), state, d.Adopted, d.Disabled,
-			d.Uptime, d.NumSta, sat, temp, lastSeen, now)
+			d.Uptime, d.NumSta, sat, temp, lastSeen, now, d.Upgradable, trim(d.UpgradeTo, 64))
 	}
 	if err != nil {
 		return added, err

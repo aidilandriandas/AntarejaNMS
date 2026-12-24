@@ -133,4 +133,28 @@ class UnifiTest extends TestCase
 
         $this->actingAs($admin)->from(route('unifi.index'))->post(route('unifi.run', $c))->assertSessionHas('error', 'Controller Kantor gagal dibaca: login ditolak');
     }
+
+    public function test_kesehatan_site_dan_update_firmware_tampil(): void
+    {
+        $dev = Device::create(['name' => 'Unifi Server', 'host' => '10.24.19.5']);
+        $c = UnifiController::create(['name' => 'Kantor', 'url' => 'https://10.24.19.5:8443', 'site' => 'default', 'username' => 'ro', 'device_id' => $dev->id]);
+        DB::table('unifi_controllers')->where('id', $c->id)->update(['status' => 'ok',
+            'health' => json_encode([['subsystem' => 'wan', 'status' => 'unknown'], ['subsystem' => 'lan', 'status' => 'error'], ['subsystem' => 'wlan', 'status' => 'ok']])]);
+        DB::table('unifi_devices')->insert(['controller_id' => $c->id, 'mac' => 'aa:00:00:00:00:01', 'name' => 'AP Workshop', 'type' => 'uap',
+            'state' => 1, 'version' => '6.6.77', 'upgradable' => true, 'upgrade_to' => '6.7.10']);
+
+        $this->actingAs($this->user('admin'))->get(route('unifi.index'))->assertOk()
+            ->assertSee('WAN: tidak diketahui')->assertSee('LAN: bermasalah')->assertSee('WLAN: baik')
+            ->assertSee('Bisa di-update')->assertSee('update ke 6.7.10');
+    }
+
+    public function test_perangkat_untuk_problem_site_bisa_dipilih(): void
+    {
+        $dev = Device::create(['name' => 'Unifi Server', 'host' => '10.24.19.5']);
+        $admin = $this->user('admin');
+        $this->actingAs($admin)->get(route('unifi.create'))->assertOk()->assertSee('Perangkat untuk problem site');
+        $this->actingAs($admin)->post(route('unifi.store'), ['name' => 'Kantor', 'url' => 'https://10.24.19.5:8443', 'site' => 'default',
+            'username' => 'ro', 'password' => 'x', 'device_id' => $dev->id])->assertRedirect(route('unifi.index'));
+        $this->assertSame($dev->id, UnifiController::firstOrFail()->device_id);
+    }
 }

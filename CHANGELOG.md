@@ -19,6 +19,17 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Problem baru ala Zabbix**, tidak hanya down atau tidak:
+  - **FortiGate**: profil SNMP baru dari FORTINET-FORTIGATE-MIB. CPU, memori, disk log, session aktif, sensor hardware
+    (kipas, power supply, suhu, mengikuti alarm perangkat), tiap tunnel VPN IPsec, dan cluster HA. Tunnel down, anggota
+    HA hilang, dan sensor alarm menjadi problem.
+  - **Kesehatan site UniFi**: status subsystem WAN, LAN, WLAN, internet, dan VPN dibaca dari controller tiap menit,
+    tampil di kartu controller, dan yang tidak ok jadi problem. Perangkat UniFi yang punya firmware baru ditandai
+    *update ke versi X*, dengan kartu *Bisa di-update* dan problem Info per site. Di form controller bisa dipilih
+    perangkat tempat problem site dicatat.
+  - **Kecepatan port turun**: port yang dipantau dan berjalan lebih lambat dari kecepatan tertinggi yang pernah terbaca
+    (mis. 10G jadi 1G) menjadi problem Warning. Tombol *Terima kecepatan sekarang* untuk perubahan yang disengaja.
+  - Migrasi 0068 berjalan otomatis saat update.
 - **Klik kanan di peta topologi**: klik kanan kartu perangkat membuka menu *Sambungkan dari sini*, *Buka detail
   perangkat*, dan *Tampilkan info*. Setelah memilih perangkat pertama, klik kanan perangkat kedua menampilkan
   *Sambungkan (perangkat pertama) ke sini* yang langsung membuka popup port.

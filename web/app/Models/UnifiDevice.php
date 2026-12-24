@@ -23,7 +23,7 @@ class UnifiDevice extends Model
 
     protected function casts(): array
     {
-        return ['adopted' => 'boolean', 'disabled' => 'boolean', 'last_seen' => 'datetime', 'state_since' => 'datetime', 'updated_at' => 'datetime'];
+        return ['adopted' => 'boolean', 'disabled' => 'boolean', 'upgradable' => 'boolean', 'last_seen' => 'datetime', 'state_since' => 'datetime', 'updated_at' => 'datetime'];
     }
 
     public function controller(): BelongsTo

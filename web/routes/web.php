@@ -86,6 +86,7 @@ Route::middleware('auth')->group(function () {
     });
     Route::middleware('can:manage-devices')->group(function () {
         Route::post('link-radio/daftarkan', [\App\Http\Controllers\WirelessRegisterController::class, 'store'])->name('wireless.register')->middleware('throttle:30,1');
+        Route::post('problem/{problem}/terima-kecepatan', [ProblemController::class, 'acceptSpeed'])->name('problems.port-speed');
         Route::get('perangkat/tambah', [DeviceController::class, 'create'])->name('devices.create');
         Route::get('perangkat/impor', [DeviceImportController::class, 'form'])->name('devices.import');
         Route::get('discovery', [DiscoveryController::class, 'index'])->name('discovery.index');
