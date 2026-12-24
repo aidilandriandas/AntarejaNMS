@@ -33,4 +33,11 @@ class TopologyLinkTest extends TestCase
         $this->postJson(route('topology.links.store'), ['a_device_id' => $a, 'b_device_id' => $a])
             ->assertStatus(422)->assertJsonValidationErrors('b_device_id');
     }
+
+    public function test_token_baru_untuk_form_ajax(): void
+    {
+        $this->get(route('session.token'))->assertRedirect();
+        $r = $this->actingAs($this->user('engineer'))->getJson(route('session.token'))->assertOk();
+        $this->assertNotEmpty($r->json('token'));
+    }
 }

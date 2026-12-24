@@ -76,6 +76,8 @@ Route::middleware('guest')->group(function () {
 
 Route::middleware('auth')->group(function () {
     Route::post('logout', [AuthController::class, 'logout'])->name('logout');
+    // Token CSRF terbaru untuk form AJAX di halaman yang dibiarkan terbuka lama (token di halaman sudah basi)
+    Route::get('sesi/token', fn () => response()->json(['token' => csrf_token()])->header('Cache-Control', 'no-store'))->name('session.token');
     Route::get('/', DashboardController::class)->name('dashboard');
     Route::put('ringkasan/susunan', [DashboardController::class, 'layout'])->name('dashboard.layout');
 

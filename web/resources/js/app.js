@@ -679,7 +679,22 @@ if (topoRoot) {
         const btn = $('button.primary', lf);
         btn.disabled = true;
         try {
-            const r = await fetch(lf.action, { method: 'POST', body: new FormData(lf), headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            const send = () => fetch(lf.action, { method: 'POST', body: new FormData(lf), headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' } });
+            let r = await send();
+            if (r.status === 419) {
+                // Token di halaman sudah basi (halaman terbuka lama, atau login ulang di tab lain): ambil yang baru, kirim sekali lagi
+                const t = await fetch('/sesi/token', { headers: { Accept: 'application/json' } });
+                const tok = t.ok && !t.redirected ? (await t.json().catch(() => ({}))).token : null;
+                if (!tok) {
+                    err.textContent = 'Sesi login sudah habis. Muat ulang halaman lalu login lagi.';
+                    err.hidden = false;
+                    return;
+                }
+                document.querySelectorAll('input[name="_token"]').forEach((i) => { i.value = tok; });
+                const m = document.querySelector('meta[name="csrf-token"]');
+                if (m) m.content = tok;
+                r = await send();
+            }
             const d = await r.json().catch(() => ({}));
             if (!r.ok) {
                 err.textContent = d.errors ? Object.values(d.errors).flat().join(' ') : (d.message || `Gagal menyimpan (HTTP ${r.status}).`);
