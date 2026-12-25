@@ -13,6 +13,7 @@
     <a href="#problem">Problem & severity</a>
     <a href="#tangani">Saat ada perangkat down</a>
     <a href="#ack">{{ \App\Support\Fitur::ack() ? 'ACK, eskalasi & notifikasi' : 'Eskalasi & notifikasi' }}</a>
+    <a href="#riwayat-down">Riwayat down</a>
     <a href="#insiden">Insiden</a>
     <a href="#layanan">SLA layanan</a>
     <a href="#trigger">Trigger</a>
@@ -101,7 +102,11 @@
     </ul>
 </div></section>
 
+<section class="card" id="riwayat-down"><div class="hd"><h2>Riwayat down</h2></div><div class="bd">
+    <p>Menu <b>Riwayat down</b> (juga tab di halaman Problem) mencatat setiap kali perangkat tidak menjawab ping: jam mulai down, jam UP lagi, dan lama down. Perangkat yang masih down ada di paling atas dengan lama down sampai sekarang. Saring per site, nama/IP, status, dan rentang tanggal (bawaan 7 hari terakhir), lalu <b>Unduh CSV</b> untuk laporan. Notifikasi PULIH di Telegram/email juga mencantumkan jam down, jam UP, dan lama gangguan.</p>
+</div></section>
 <section class="card" id="insiden"><div class="hd"><h2>Insiden</h2></div><div class="bd">
+    <p class="muted">Fitur ini bawaan mati. Nyalakan di halaman Sistem bagian Fitur bila dibutuhkan.</p>
     <ul class="help-list">
         <li><b>Problem</b> = satu kondisi di satu perangkat. <b>Insiden</b> = satu gangguan nyata yang bisa berisi banyak problem (mis. PLN padam di satu pit: core, radio, dan kamera down sekaligus).</li>
         <li><b>Dibuat otomatis</b> bila ada problem <b>Disaster</b>, atau ≥ 3 problem <b>High</b> di satu site yang muncul dalam 10 menit. Problem baru di site yang sama dalam 60 menit, dan perangkat yang <i>terdampak induk</i>, otomatis digabung ke insiden yang sama.</li>

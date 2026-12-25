@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Riwayat down**: menu dan tab baru di Problem berisi tiap kejadian down, jam down, jam UP, dan lama down, dengan
+  saringan site, status, rentang tanggal, dan unduh CSV. Notifikasi PULIH sekarang menyebut jam down dan jam UP.
+- **Insiden jadi fitur opsional, bawaan mati**: menu Insiden, Insiden bulanan, tombol Buat insiden, dan pengelompokan
+  otomatis di collector hilang sampai dinyalakan di Sistem bagian Fitur. Data insiden lama tidak dihapus.
 - **Putuskan sambungan dari peta**: klik kanan garis di peta Topologi, pilih *Putuskan sambungan*. Sambungan manual
   dihapus; garis yang terdeteksi otomatis (LLDP, CDP, tabel MAC, perangkat induk) disembunyikan dan tidak muncul lagi
   meski terbaca ulang. Kabel dan perangkatnya tidak diubah. Tombol *Tampilkan lagi* di atas peta mengembalikan semua

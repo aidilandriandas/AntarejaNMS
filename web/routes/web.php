@@ -168,12 +168,12 @@ Route::middleware('auth')->group(function () {
         Route::post('layanan/{service}/komponen', [ServiceController::class, 'storeComponent'])->name('services.components.store')->whereNumber('service');
         Route::put('layanan/{service}/komponen/{component}', [ServiceController::class, 'updateComponent'])->name('services.components.update')->whereNumber(['service', 'component']);
         Route::delete('layanan/{service}/komponen/{component}', [ServiceController::class, 'destroyComponent'])->name('services.components.destroy')->whereNumber(['service', 'component']);
-        Route::post('insiden', [IncidentController::class, 'store'])->name('incidents.store');
-        Route::post('insiden/{incident}/tangani', [IncidentController::class, 'take'])->name('incidents.take')->whereNumber('incident');
-        Route::post('insiden/{incident}/catatan', [IncidentController::class, 'note'])->name('incidents.note')->whereNumber('incident');
-        Route::post('insiden/{incident}/analisis', [IncidentController::class, 'rca'])->name('incidents.rca')->whereNumber('incident');
-        Route::post('insiden/{incident}/tutup', [IncidentController::class, 'close'])->name('incidents.close')->whereNumber('incident');
-        Route::post('insiden/{incident}/buka', [IncidentController::class, 'reopen'])->name('incidents.reopen')->whereNumber('incident');
+        Route::post('insiden', [IncidentController::class, 'store'])->name('incidents.store')->middleware('fitur:insiden');
+        Route::post('insiden/{incident}/tangani', [IncidentController::class, 'take'])->name('incidents.take')->whereNumber('incident')->middleware('fitur:insiden');
+        Route::post('insiden/{incident}/catatan', [IncidentController::class, 'note'])->name('incidents.note')->whereNumber('incident')->middleware('fitur:insiden');
+        Route::post('insiden/{incident}/analisis', [IncidentController::class, 'rca'])->name('incidents.rca')->whereNumber('incident')->middleware('fitur:insiden');
+        Route::post('insiden/{incident}/tutup', [IncidentController::class, 'close'])->name('incidents.close')->whereNumber('incident')->middleware('fitur:insiden');
+        Route::post('insiden/{incident}/buka', [IncidentController::class, 'reopen'])->name('incidents.reopen')->whereNumber('incident')->middleware('fitur:insiden');
 
         Route::post('maintenance', [MaintenanceController::class, 'store'])->name('maintenance.store');
         Route::post('maintenance/{maintenance}/akhiri', [MaintenanceController::class, 'finish'])->name('maintenance.finish');
@@ -274,9 +274,11 @@ Route::middleware('auth')->group(function () {
     Route::get('peta/data', [MapController::class, 'data'])->name('map.data');
     Route::get('peta/denah/{plan}', [MapController::class, 'planImage'])->name('map.plan.image')->whereNumber('plan');
     Route::get('problem', [ProblemController::class, 'index'])->name('problems.index');
-    Route::get('insiden', [IncidentController::class, 'index'])->name('incidents.index');
-    Route::get('insiden.csv', [IncidentController::class, 'csv'])->name('incidents.csv');
-    Route::get('insiden/{incident}', [IncidentController::class, 'show'])->name('incidents.show')->whereNumber('incident');
+    Route::get('problem/down', [\App\Http\Controllers\DownHistoryController::class, 'index'])->name('problems.downs');
+    Route::get('problem/down.csv', [\App\Http\Controllers\DownHistoryController::class, 'csv'])->name('problems.downs.csv');
+    Route::get('insiden', [IncidentController::class, 'index'])->name('incidents.index')->middleware('fitur:insiden');
+    Route::get('insiden.csv', [IncidentController::class, 'csv'])->name('incidents.csv')->middleware('fitur:insiden');
+    Route::get('insiden/{incident}', [IncidentController::class, 'show'])->name('incidents.show')->whereNumber('incident')->middleware('fitur:insiden');
     Route::get('maintenance', [MaintenanceController::class, 'index'])->name('maintenance.index');
     Route::get('piket', [OncallController::class, 'index'])->name('oncall.index')->middleware('fitur:piket');
     Route::get('anomali', [AnomalyController::class, 'index'])->name('anomalies.index');
@@ -298,8 +300,8 @@ Route::middleware('auth')->group(function () {
     Route::get('layanan', [ServiceController::class, 'index'])->name('services.index');
     Route::get('layanan.csv', [ServiceController::class, 'csv'])->name('services.csv');
     Route::get('layanan/{service}', [ServiceController::class, 'show'])->name('services.show')->whereNumber('service');
-    Route::get('laporan/insiden', [IncidentReportController::class, 'index'])->name('reports.incidents');
-    Route::get('laporan/insiden.csv', [IncidentReportController::class, 'csv'])->name('reports.incidents.csv');
+    Route::get('laporan/insiden', [IncidentReportController::class, 'index'])->name('reports.incidents')->middleware('fitur:insiden');
+    Route::get('laporan/insiden.csv', [IncidentReportController::class, 'csv'])->name('reports.incidents.csv')->middleware('fitur:insiden');
     Route::get('laporan/sla', [ReportController::class, 'sla'])->name('reports.sla');
     Route::get('laporan/sla-isp', [IspSlaController::class, 'index'])->name('isp.index');
     Route::get('laporan/sla-isp/{isp}', [IspSlaController::class, 'show'])->name('isp.show')->whereNumber('isp');

@@ -55,8 +55,12 @@ func Single(kind string, p Problem, delay int, base string) Message {
 		}
 		m.Event = "problem.resolve"
 		m.Subject = "[ANTAREJA] PULIH: " + p.Title
-		m.Text = fmt.Sprintf("PULIH: %s\n%s\nLama gangguan: %s", p.Title, where(p), dur(d))
-		m.HTML = fmt.Sprintf("✅ <b>PULIH</b>\n<b>%s</b>\n%s\nLama gangguan: %s", esc(p.Title), esc(where(p)), dur(d))
+		up := ""
+		if p.ResolvedAt != nil {
+			up = "\nUP " + when(*p.ResolvedAt)
+		}
+		m.Text = fmt.Sprintf("PULIH: %s\n%s\nDown %s%s\nLama gangguan: %s", p.Title, where(p), when(p.StartedAt), up, dur(d))
+		m.HTML = fmt.Sprintf("✅ <b>PULIH</b>\n<b>%s</b>\n%s\nDown %s%s\nLama gangguan: %s", esc(p.Title), esc(where(p)), esc(when(p.StartedAt)), esc(up), dur(d))
 	} else {
 		m.Event = "problem.open"
 		head := "PROBLEM " + sevLabel[p.Severity]

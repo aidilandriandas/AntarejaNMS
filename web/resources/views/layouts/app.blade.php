@@ -3,7 +3,7 @@
     $downCount = \App\Models\Device::where('enabled', true)->where('status', 'down')->count();
     $probCount = \App\Models\Problem::whereNull('resolved_at')->whereNull('acked_at')->whereNull('suppressed')->count();
     $limited = \App\Support\SiteScope::current() !== null;
-    $incCount = $limited ? 0 : \App\Models\Incident::where('status', 'open')->count();
+    $incCount = $limited || ! \App\Support\Fitur::on('insiden') ? 0 : \App\Models\Incident::where('status', 'open')->count();
     [$sysStale, $sysAlerts, $sysBeat] = \App\Http\Controllers\SystemController::brief();
     $sysIssue = $sysStale || $sysAlerts > 0;
     $nav = fn (string $pattern) => request()->routeIs($pattern) ? 'on' : '';
@@ -29,8 +29,9 @@
         <nav class="nav">
             <a href="{{ route('dashboard') }}" class="{{ $nav('dashboard') }}"><x-icon name="home"/>Ringkasan</a>
             @if($limited)
-            <a href="{{ route('problems.index') }}" class="{{ $nav('problems.*') }}"><x-icon name="alert"/>Problem
+            <a href="{{ route('problems.index') }}" class="{{ request()->routeIs('problems.downs*') ? '' : $nav('problems.*') }}"><x-icon name="alert"/>Problem
                 @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>
+            <a href="{{ route('problems.downs') }}" class="{{ $nav('problems.downs*') }}"><x-icon name="arrow-down"/>Riwayat down</a>
             <a href="{{ route('devices.index') }}" class="{{ $nav('devices.*') }}"><x-icon name="server"/>Perangkat
                 @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</a>
             <a href="{{ route('graphs.index') }}" class="{{ $nav('graphs.*') }}"><x-icon name="chart"/>Grafik trafik</a>
@@ -43,10 +44,11 @@
             @if(\App\Support\Fitur::on('dashboard'))<a href="{{ route('launcher') }}" class="{{ request()->routeIs('launcher', 'launcher.*') ? 'on' : '' }}"><x-icon name="grid"/>Dashboard</a>
             @elseif(\App\Support\Fitur::on('cc'))<a href="{{ route('cc') }}" class="{{ $nav('cc.*') }}"><x-icon name="grid"/>Command Center</a>@endif
             <a href="{{ route('noc') }}"><x-icon name="monitor"/>Layar NOC</a>
-            <a href="{{ route('problems.index') }}" class="{{ $nav('problems.*') }}"><x-icon name="alert"/>Problem
+            <a href="{{ route('problems.index') }}" class="{{ request()->routeIs('problems.downs*') ? '' : $nav('problems.*') }}"><x-icon name="alert"/>Problem
                 @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>
-            <a href="{{ route('incidents.index') }}" class="{{ $nav('incidents.*') }}"><x-icon name="flag"/>Insiden
-                @if($incCount)<span class="count" title="{{ $incCount }} insiden terbuka belum ditangani">{{ $incCount }}</span>@endif</a>
+            <a href="{{ route('problems.downs') }}" class="{{ $nav('problems.downs*') }}"><x-icon name="arrow-down"/>Riwayat down</a>
+            @if(\App\Support\Fitur::on('insiden'))<a href="{{ route('incidents.index') }}" class="{{ $nav('incidents.*') }}"><x-icon name="flag"/>Insiden
+                @if($incCount)<span class="count" title="{{ $incCount }} insiden terbuka belum ditangani">{{ $incCount }}</span>@endif</a>@endif
             @if(\App\Support\Fitur::dampak())<a href="{{ route('impact.index') }}" class="{{ $nav('impact.*') }}"><x-icon name="layers"/>Dampak</a>@endif
             @if(\App\Support\Fitur::runbook())<a href="{{ route('runbooks.index') }}" class="{{ $nav('runbooks.*') }}"><x-icon name="list"/>Runbook</a>@endif
 
@@ -93,7 +95,7 @@
                 <a href="{{ route('reports.sla') }}" class="{{ $nav('reports.sla*') }}"><x-icon name="chart"/>SLA perangkat</a>
                 <a href="{{ route('isp.index') }}" class="{{ $nav('isp.*') }}"><x-icon name="pulse"/>SLA link ISP</a>
                 <a href="{{ route('reports.downtime') }}" class="{{ $nav('reports.downtime*') }}"><x-icon name="arrow-down"/>Down bulanan</a>
-                <a href="{{ route('reports.incidents') }}" class="{{ $nav('reports.incidents*') }}"><x-icon name="flag"/>Insiden bulanan</a>
+                @if(\App\Support\Fitur::on('insiden'))<a href="{{ route('reports.incidents') }}" class="{{ $nav('reports.incidents*') }}"><x-icon name="flag"/>Insiden bulanan</a>@endif
                 <a href="{{ route('capacity.index') }}" class="{{ $nav('capacity.*') }}"><x-icon name="gauge"/>Kapasitas port</a>
                 <a href="{{ route('forecast.index') }}" class="{{ $nav('forecast.*') }}"><x-icon name="clock"/>Prediksi habis</a>
                 @can('admin')<a href="{{ route('reports.schedules') }}" class="{{ $nav('reports.schedules*') }}"><x-icon name="bell"/>Laporan terjadwal</a>@endcan

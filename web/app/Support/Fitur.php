@@ -19,6 +19,7 @@ class Fitur
         'versi' => ['Versi & jam', 'Menu Versi & jam: firmware per model dan jam perangkat yang meleset.'],
         'dashboard' => ['Dashboard', 'Menu Dashboard berisi tombol ke web lain (Grafana, aplikasi tiket, portal vendor) dan ke Command Center.'],
         'cc' => ['Command Center', 'Layar video wall tambang: status area, peta, CCTV bergantian, info blasting dan K3. Dibuka dari Dashboard, atau dari menu bila Dashboard mati.'],
+        'insiden' => ['Insiden', 'Menu Insiden dan Insiden bulanan, pengelompokan problem jadi insiden otomatis, dan tombol Buat insiden di Problem.'],
         'piket' => ['Jadwal piket', 'Menu Jadwal piket, widget Piket di Ringkasan, dan pilihan kanal "kirim ke yang sedang piket".'],
     ];
 

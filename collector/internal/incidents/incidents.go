@@ -85,6 +85,11 @@ func (r *Runner) settings(ctx context.Context) cfg {
 
 // Run satu putaran: gabung/buat insiden, lalu tandai insiden yang pulih.
 func (r *Runner) Run(ctx context.Context) error {
+	// Fitur Insiden bisa dimatikan dari halaman Sistem (bawaan mati): tidak ada insiden dibuat atau diubah
+	var on string
+	if err := r.DB.QueryRow(ctx, `SELECT value::text FROM settings WHERE key = 'fitur.insiden'`).Scan(&on); err != nil || on != "true" {
+		return nil
+	}
 	c := r.settings(ctx)
 	if c.Auto {
 		if err := r.group(ctx, c); err != nil {
