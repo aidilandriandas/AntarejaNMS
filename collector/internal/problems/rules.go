@@ -225,6 +225,10 @@ func Evaluate(devs []Device, th Thresholds) Result {
 		}
 
 		for _, s := range d.Sensors {
+			// Selisih jam hanya informasi (halaman Versi & jam), tidak dijadikan problem; problem lama selesai sendiri.
+			if s.Class == "clock_skew" {
+				continue
+			}
 			if !s.Fresh || d.Status != "up" {
 				res.Unknown[SensorKey(d.ID, s.Key)] = true
 				continue

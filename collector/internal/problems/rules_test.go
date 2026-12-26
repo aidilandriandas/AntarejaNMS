@@ -218,3 +218,14 @@ func TestUnifiSiteConds(t *testing.T) {
 		t.Fatalf("controller gagal dibaca harus unknown: %v", unk)
 	}
 }
+
+func TestSelisihJamBukanProblem(t *testing.T) {
+	v := -2.87e7
+	devs := []Device{{ID: 1, Name: "AP VIEW POINT", Status: "up", Sensors: []Sensor{
+		{Key: "clock", Label: "Selisih jam", Unit: "detik", Status: "crit", Value: &v, Fresh: true, Class: "clock_skew"},
+	}}}
+	res := Evaluate(devs, Thresholds{})
+	if len(res.Conds) != 0 || res.Unknown[SensorKey(1, "clock")] {
+		t.Fatalf("selisih jam tidak boleh jadi problem: %+v", res)
+	}
+}

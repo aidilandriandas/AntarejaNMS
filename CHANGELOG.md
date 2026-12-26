@@ -19,6 +19,8 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Selisih jam tidak lagi jadi problem**: hanya tampil di halaman Versi & jam. Problem selisih jam yang masih terbuka
+  selesai sendiri di putaran berikutnya setelah update.
 - **Global view**: layar TV baru (menu *Global view*, alamat `/pantau`) ala dashboard Zabbix. Isinya problem terkini
   berwarna per severity dengan durasi berjalan, ubin ping WAN (waktu respons, berkedip merah saat down), ubin uptime,
   dan grafik bandwidth tiap link ISP, total bandwidth semua ISP, serta port uplink pilihan, lengkap dengan angka
