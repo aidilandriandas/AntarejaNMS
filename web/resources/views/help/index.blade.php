@@ -13,6 +13,7 @@
     <a href="#problem">Problem & severity</a>
     <a href="#tangani">Saat ada perangkat down</a>
     <a href="#ack">{{ \App\Support\Fitur::ack() ? 'ACK, eskalasi & notifikasi' : 'Eskalasi & notifikasi' }}</a>
+    <a href="#global-view">Global view</a>
     <a href="#riwayat-down">Riwayat down</a>
     <a href="#insiden">Insiden</a>
     <a href="#layanan">SLA layanan</a>
@@ -102,6 +103,9 @@
     </ul>
 </div></section>
 
+<section class="card" id="global-view"><div class="hd"><h2>Global view</h2></div><div class="bd">
+    <p>Menu <b>Global view</b> membuka layar untuk TV: problem terkini dengan warna severity, ubin ping WAN, ubin uptime, dan grafik bandwidth. Grafik link ISP dan total bandwidth semua ISP muncul otomatis dari <b>Laporan, SLA link ISP</b> (isi port router ke ISP dan perangkat ping-nya). Engineer bisa memilih perangkat ping, perangkat uptime, dan port uplink tambahan lewat tombol <b>Atur isi</b>. Tekan F untuk layar penuh.</p>
+</div></section>
 <section class="card" id="riwayat-down"><div class="hd"><h2>Riwayat down</h2></div><div class="bd">
     <p>Menu <b>Riwayat down</b> (juga tab di halaman Problem) mencatat setiap kali perangkat tidak menjawab ping: jam mulai down, jam UP lagi, dan lama down. Perangkat yang masih down ada di paling atas dengan lama down sampai sekarang. Saring per site, nama/IP, status, dan rentang tanggal (bawaan 7 hari terakhir), lalu <b>Unduh CSV</b> untuk laporan. Notifikasi PULIH di Telegram/email juga mencantumkan jam down, jam UP, dan lama gangguan.</p>
 </div></section>

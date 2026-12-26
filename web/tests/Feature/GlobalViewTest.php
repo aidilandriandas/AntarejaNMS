@@ -1,0 +1,81 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Device;
+use App\Models\IspLink;
+use App\Models\Problem;
+use App\Models\Setting;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
+use Tests\TestCase;
+
+class GlobalViewTest extends TestCase
+{
+    use DatabaseTransactions;
+
+    public function test_problem_ping_uptime_dan_grafik_isp(): void
+    {
+        $fg = Device::create(['name' => 'FORTIGATE', 'host' => '10.0.0.1']);
+        $wan1 = Device::create(['name' => 'WAN METRO', 'host' => '8.8.8.8']);
+        $wan2 = Device::create(['name' => 'WAN STARLINK', 'host' => '1.1.1.1']);
+        $fg->forceFill(['status' => 'up', 'uptime_seconds' => 86400 * 9, 'last_snmp_at' => now()->subMinute()])->save();
+        $wan1->forceFill(['status' => 'up', 'last_rtt_ms' => 40.87])->save();
+        $wan2->forceFill(['status' => 'down'])->save();
+        DB::table('interfaces')->insert([['device_id' => $fg->id, 'if_index' => 15, 'name' => 'port15', 'alias' => 'Metro Patria', 'oper_up' => true],
+            ['device_id' => $fg->id, 'if_index' => 16, 'name' => 'port16', 'alias' => 'Starlink', 'oper_up' => true]]);
+        IspLink::create(['name' => 'METRO PATRIA', 'device_id' => $fg->id, 'if_index' => 15, 'ping_device_id' => $wan1->id, 'bandwidth_mbps' => 50]);
+        IspLink::create(['name' => 'STARLINK', 'device_id' => $fg->id, 'if_index' => 16, 'ping_device_id' => $wan2->id]);
+        Problem::forceCreate(['device_id' => $wan2->id, 'kind' => 'down', 'severity' => 'high', 'title' => 'WAN STARLINK down', 'started_at' => now()->subMinutes(5)]);
+
+        $u = $this->user('viewer');
+        $this->actingAs($u)->get(route('globalview'))->assertOk()->assertSee('Global view')->assertDontSee('Atur isi');
+        $d = $this->getJson(route('globalview.data'))->assertOk()->json();
+        $this->assertSame('WAN STARLINK down', $d['problems'][0]['title']);
+        $this->assertSame('high', $d['problems'][0]['sev']);
+        $this->assertSame(['WAN METRO', 'WAN STARLINK'], array_column($d['ping'], 'name')); // otomatis dari link ISP
+        $this->assertSame(40.87, $d['ping'][0]['rtt']);
+        $this->assertSame('down', $d['ping'][1]['state']);
+        $this->assertSame([], $d['uptime']);
+
+        $t = time() - time() % 60;
+        Http::fake(['*query_range*' => fn ($req) => Http::response(['status' => 'success', 'data' => ['resultType' => 'matrix', 'result' => str_contains($req['query'], 'ping')
+            ? [['metric' => ['device_id' => (string) $wan1->id], 'values' => [[$t - 120, '41.5']]]]
+            : [['metric' => ['device_id' => (string) $fg->id, 'if_index' => '15'], 'values' => [[$t - 120, str_contains($req['query'], '_in_') ? '30000000' : '5000000']]],
+                ['metric' => ['device_id' => (string) $fg->id, 'if_index' => '16'], 'values' => [[$t - 120, str_contains($req['query'], '_in_') ? '10000000' : '2000000']]],
+                ['metric' => ['device_id' => (string) $fg->id, 'if_index' => '9'], 'values' => [[$t - 120, '99']]]]]])]);
+        $g = $this->getJson(route('globalview.graphs', ['range' => '1h']))->assertOk()->json();
+        $this->assertSame(['ISP METRO PATRIA', 'ISP STARLINK'], array_column($g['panels'], 'title'));
+        $this->assertSame('FORTIGATE, port15 (Metro Patria)', $g['panels'][0]['port']);
+        $this->assertEquals(50e6, $g['panels'][0]['cap']);
+        $this->assertContains(30000000, array_filter($g['panels'][0]['in']));
+        $this->assertContains(41.5, array_filter($g['panels'][0]['lat']));
+        $this->assertContains(40000000, array_filter($g['total']['in'])); // 30 + 10 Mbps
+        $this->assertSame(2, $g['total']['count']);
+
+        // viewer tidak boleh mengatur
+        $this->get(route('globalview.edit'))->assertForbidden();
+        $this->put(route('globalview.update'), ['isp' => 0])->assertForbidden();
+    }
+
+    public function test_atur_isi(): void
+    {
+        $fg = Device::create(['name' => 'CRS TOWER', 'host' => '10.0.0.2']);
+        $fg->forceFill(['status' => 'up', 'uptime_seconds' => 3600, 'last_snmp_at' => now()])->save();
+        DB::table('interfaces')->insert(['device_id' => $fg->id, 'if_index' => 3, 'name' => 'sfp-sfpplus1', 'alias' => 'UPLINK BGE', 'oper_up' => true]);
+        $this->actingAs($this->user('engineer'))->get(route('globalview.edit'))->assertOk()->assertSee('CRS TOWER, sfp-sfpplus1 (UPLINK BGE)');
+        $this->put(route('globalview.update'), ['isp' => 0, 'ping' => [$fg->id], 'uptime' => [$fg->id],
+            'ports' => [['port' => $fg->id . ':3', 'label' => 'UPLINK PIK ke BGE'], ['port' => '', 'label' => '']]])->assertRedirect(route('globalview'));
+        $c = Setting::get('globalview');
+        $this->assertSame([['d' => $fg->id, 'i' => 3, 'label' => 'UPLINK PIK ke BGE']], $c['ports']);
+        $d = $this->getJson(route('globalview.data'))->json();
+        $this->assertSame('CRS TOWER', $d['uptime'][0]['name']);
+        $this->assertGreaterThanOrEqual(3600, $d['uptime'][0]['base']);
+        Http::fake(['*' => Http::response(['status' => 'success', 'data' => ['resultType' => 'matrix', 'result' => []]])]);
+        $g = $this->getJson(route('globalview.graphs'))->json();
+        $this->assertSame('UPLINK PIK ke BGE', $g['panels'][0]['title']);
+        $this->assertNull($g['total']);
+        $this->put(route('globalview.update'), ['ping' => [999999]])->assertSessionHasErrors('ping.0');
+    }
+}

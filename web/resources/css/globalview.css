@@ -1,0 +1,75 @@
+/* Global view: layar TV ala dashboard Zabbix. Memakai panel dan header dari noc.css. */
+.gv-body { overflow-y: auto; }
+.gv { position: relative; z-index: 1; display: grid; gap: 12px; padding: 14px; min-height: 100vh;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: 64px minmax(380px, 46vh) auto;
+    grid-template-areas: "head head" "prob tiles" "graphs graphs"; }
+.gv .n-head { grid-area: head; }
+.gv-problems { grid-area: prob; }
+.gv-tiles { grid-area: tiles; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; min-height: 0; }
+.gv.no-uptime .gv-tiles { grid-template-columns: minmax(0, 1fr); }
+.gv-graphs { grid-area: graphs; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
+
+.gv-scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 -4px; }
+.gv-ptable { width: 100%; border-collapse: separate; border-spacing: 0 3px; font-size: 13px; }
+.gv-ptable th { position: sticky; top: 0; z-index: 1; text-align: left; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    color: var(--n-muted); padding: 4px 8px; background: rgba(13, 22, 40, .96); }
+.gv-ptable td { padding: 6px 8px; vertical-align: top; color: var(--n-ink); }
+.gv-ptable a { color: inherit; text-decoration: none; }
+.gv-ptable a:hover { text-decoration: underline; }
+.gv-at { white-space: nowrap; color: var(--n-muted); font-variant-numeric: tabular-nums; }
+.gv-host { font-weight: 600; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.gv-dur { white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--n-muted); }
+.gv-none { text-align: center; color: var(--n-ok) !important; padding: 28px 8px !important; }
+/* warna sel problem per severity, mengikuti kebiasaan Zabbix */
+.gv-sev { border-radius: 6px; font-weight: 600; color: #10151f !important; }
+.gv-sev small.gv-ack { margin-left: 8px; font-size: 10px; padding: 1px 5px; border-radius: 4px; background: rgba(0, 0, 0, .22); color: inherit; }
+.sev-disaster { background: #e45959; color: #fff !important; }
+.sev-high { background: #e97659; }
+.sev-average { background: #ffa059; }
+.sev-warning { background: #ffc859; }
+.sev-info { background: #7499ff; }
+.is-sup .gv-sev { opacity: .5; }
+
+.gv-tilegrid { flex: 1; min-height: 0; overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); grid-auto-rows: minmax(118px, 1fr); gap: 10px; }
+.gv-tile { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 4px; padding: 10px; border-radius: 12px; text-decoration: none;
+    background: rgba(255, 255, 255, .03); border: 1px solid var(--n-line); color: var(--n-ink); text-align: center; }
+.gv-tile .nm { font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--n-muted); }
+.gv-tile .v { font-size: clamp(26px, 2.6vw, 42px); font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+.gv-tile .lb { font-size: 12px; color: var(--n-muted); }
+.gv-tile.up { border-color: rgba(52, 211, 153, .3); }
+.gv-tile.down { background: var(--n-crit-soft); border-color: var(--n-crit); animation: gv-blink 1.4s ease-in-out infinite; }
+.gv-tile.down .v { color: var(--n-crit); }
+.gv-tile.unknown .v { color: var(--n-off); }
+@keyframes gv-blink { 50% { border-color: transparent; } }
+@media (prefers-reduced-motion: reduce) { .gv-tile.down { animation: none; } }
+
+.gv-uplist { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }
+.gv-uprow { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--n-line); color: var(--n-ink); text-decoration: none; }
+.gv-uprow .nm { font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--n-muted); }
+.gv-uprow .v { font-size: 20px; font-variant-numeric: tabular-nums; }
+.gv-uprow.down { border-color: var(--n-crit); } .gv-uprow.down .v { color: var(--n-crit); }
+
+.gv-graph h2 { display: flex; align-items: baseline; gap: 8px; }
+.gv-graph h2 .cap { font-size: 11px; font-weight: 500; letter-spacing: 0; text-transform: none; color: var(--n-muted); margin-left: auto; }
+.gv-graph.total { border-color: rgba(45, 212, 191, .35); }
+.gv-port { font-size: 12px; color: var(--n-muted); margin: -4px 0 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gv-plot { height: 170px; }
+.gv-plot .empty { height: 100%; display: grid; place-items: center; color: var(--n-muted); font-size: 13px; }
+.gv-legend { width: 100%; margin-top: 8px; font-size: 12px; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.gv-legend th { font-weight: 500; color: var(--n-dim); text-align: right; padding: 0 4px 2px; }
+.gv-legend td { text-align: right; padding: 2px 4px; color: var(--n-ink); white-space: nowrap; }
+.gv-legend td.k { text-align: left; color: var(--n-muted); }
+.gv-legend td.k i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: -1px; }
+.gv-hint { color: var(--n-muted); font-size: 13px; padding: 12px; }
+
+@media (max-width: 1100px) {
+    .gv { grid-template-columns: minmax(0, 1fr); grid-template-rows: 64px auto auto auto; grid-template-areas: "head" "prob" "tiles" "graphs"; }
+    .gv-problems { max-height: 60vh; }
+    .gv-tiles { grid-template-columns: minmax(0, 1fr); }
+    .gv-graphs { grid-template-columns: minmax(0, 1fr); }
+}
+.gv-graph { padding-bottom: 10px; }
+.gv-graph .gv-port, .gv-graph .gv-plot, .gv-graph .gv-legend, .gv-graph > p { margin-left: 14px; margin-right: 14px; width: auto; }
+.gv-graph .gv-legend { width: calc(100% - 28px); }
+.gv-problems .gv-scroll { margin: 0 6px 8px; }
+.gv-tiles .gv-tilegrid, .gv-tiles .gv-uplist { padding: 0 12px 12px; }

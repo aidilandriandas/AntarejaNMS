@@ -1,0 +1,55 @@
+@extends('layouts.app')
+@section('title', 'Atur Global view')
+@section('content')
+<div class="page-head">
+    <div><h1>Atur Global view</h1><p>Pilih perangkat untuk ubin ping dan uptime, dan port untuk grafik bandwidth. Berlaku untuk semua yang membuka Global view.</p></div>
+    <a class="btn" href="{{ route('globalview') }}"><x-icon name="monitor"/>Buka Global view</a>
+</div>
+<form method="post" action="{{ route('globalview.update') }}">@csrf @method('PUT')
+<section class="card"><div class="hd"><h2>Link ISP</h2></div><div class="bd">
+    <label class="check"><input type="hidden" name="isp" value="0"><input type="checkbox" name="isp" value="1" @checked($c['isp'])>
+        <span>Tampilkan grafik tiap link ISP dan total bandwidth semua ISP, plus ping WAN-nya bila daftar ping di bawah kosong</span></label>
+    <p class="muted" style="margin-top:8px">
+        @if($isps->isEmpty())Belum ada link ISP. Tambahkan di <a href="{{ route('isp.manage') }}">Laporan, SLA link ISP, Atur</a> dengan memilih port router ke ISP dan perangkat ping-nya.
+        @else Link ISP terdaftar: {{ $isps->pluck('name')->implode(', ') }}. Ubah di <a href="{{ route('isp.manage') }}">SLA link ISP</a>.@endif
+    </p>
+</div></section>
+
+<section class="card"><div class="hd"><h2>Ubin ping</h2></div><div class="bd">
+    <div class="field"><label for="ping">Perangkat yang ditampilkan waktu respons ping-nya (maks {{ \App\Http\Controllers\GlobalViewController::MAX_TILES }})</label>
+    <select class="input" id="ping" name="ping[]" multiple size="10" style="height:auto">
+        @foreach($devices as $d)<option value="{{ $d->id }}" @selected(in_array($d->id, $c['ping'], true))>{{ $d->name }} ({{ $d->host }})</option>@endforeach
+    </select>
+    <p class="muted">Tahan Ctrl untuk memilih beberapa. Kosongkan untuk memakai perangkat ping dari link ISP. Contoh isi: gateway WAN, server penting, NVR.</p>
+    <x-field-error name="ping"/></div>
+</div></section>
+
+<section class="card"><div class="hd"><h2>Ubin uptime</h2></div><div class="bd">
+    <div class="field"><label for="uptime">Perangkat yang ditampilkan lama hidupnya sejak terakhir restart (dibaca lewat SNMP)</label>
+    <select class="input" id="uptime" name="uptime[]" multiple size="8" style="height:auto">
+        @foreach($devices as $d)<option value="{{ $d->id }}" @selected(in_array($d->id, $c['uptime'], true))>{{ $d->name }} ({{ $d->host }})</option>@endforeach
+    </select>
+    <p class="muted">Kosongkan untuk menyembunyikan panel uptime.</p>
+    <x-field-error name="uptime"/></div>
+</div></section>
+
+<section class="card"><div class="hd"><h2>Grafik port tambahan</h2></div><div class="bd">
+    <p class="muted">Untuk uplink antar site, WiFi pengguna, atau port lain yang ingin dipantau trafiknya. Judul boleh kosong.</p>
+    @php($rows = array_pad($c['ports'], max(count($c['ports']) + 3, 6), null))
+    <div class="table-wrap"><table class="t"><thead><tr><th>Port</th><th>Judul grafik</th></tr></thead><tbody>
+    @foreach(array_slice($rows, 0, \App\Http\Controllers\GlobalViewController::MAX_PORTS) as $n => $r)
+        <tr>
+            <td><select class="input" name="ports[{{ $n }}][port]" aria-label="Port {{ $n + 1 }}"><option value="">Tidak dipakai</option>
+                @foreach($ports as $dev => $list)<optgroup label="{{ $dev }}">
+                    @foreach($list as $p)<option value="{{ $p->device_id }}:{{ $p->if_index }}" @selected($r && $r['d'] === (int) $p->device_id && $r['i'] === (int) $p->if_index)>{{ $dev }}, {{ $p->name }}{{ $p->alias ? ' ('.$p->alias.')' : '' }}</option>@endforeach
+                </optgroup>@endforeach
+            </select></td>
+            <td><input class="input" name="ports[{{ $n }}][label]" maxlength="60" value="{{ $r['label'] ?? '' }}" placeholder="mis. UPLINK PIK ke BGE" aria-label="Judul grafik {{ $n + 1 }}"></td>
+        </tr>
+    @endforeach
+    </tbody></table></div>
+    <p class="muted">Hanya port yang sedang up atau punya deskripsi yang muncul di daftar. Simpan lalu buka lagi halaman ini untuk menambah baris.</p>
+</div></section>
+<div class="form-foot"><a class="btn" href="{{ route('globalview') }}">Batal</a><button class="btn primary">Simpan</button></div>
+</form>
+@endsection

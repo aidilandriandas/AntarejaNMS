@@ -44,6 +44,7 @@
             @if(\App\Support\Fitur::on('dashboard'))<a href="{{ route('launcher') }}" class="{{ request()->routeIs('launcher', 'launcher.*') ? 'on' : '' }}"><x-icon name="grid"/>Dashboard</a>
             @elseif(\App\Support\Fitur::on('cc'))<a href="{{ route('cc') }}" class="{{ $nav('cc.*') }}"><x-icon name="grid"/>Command Center</a>@endif
             <a href="{{ route('noc') }}"><x-icon name="monitor"/>Layar NOC</a>
+            <a href="{{ route('globalview') }}"><x-icon name="grid"/>Global view</a>
             <a href="{{ route('problems.index') }}" class="{{ request()->routeIs('problems.downs*') ? '' : $nav('problems.*') }}"><x-icon name="alert"/>Problem
                 @if($probCount)<span class="count" title="{{ $probCount }} problem {{ \App\Support\Fitur::ack() ? 'belum di-ACK' : 'aktif' }}">{{ $probCount }}</span>@endif</a>
             <a href="{{ route('problems.downs') }}" class="{{ $nav('problems.downs*') }}"><x-icon name="arrow-down"/>Riwayat down</a>

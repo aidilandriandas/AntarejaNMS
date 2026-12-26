@@ -87,6 +87,8 @@ Route::middleware('auth')->group(function () {
         Route::delete('problem/{problem}/ack', [ProblemController::class, 'unack'])->name('problems.unack')->middleware('fitur:ack');
     });
     Route::middleware('can:manage-devices')->group(function () {
+        Route::get('pantau/atur', [\App\Http\Controllers\GlobalViewController::class, 'edit'])->name('globalview.edit');
+        Route::put('pantau/atur', [\App\Http\Controllers\GlobalViewController::class, 'update'])->name('globalview.update');
         Route::post('link-radio/daftarkan', [\App\Http\Controllers\WirelessRegisterController::class, 'store'])->name('wireless.register')->middleware('throttle:30,1');
         Route::post('problem/{problem}/terima-kecepatan', [ProblemController::class, 'acceptSpeed'])->name('problems.port-speed');
         Route::get('perangkat/tambah', [DeviceController::class, 'create'])->name('devices.create');
@@ -314,6 +316,9 @@ Route::middleware('auth')->group(function () {
     Route::post('topologi/live', [TopologyController::class, 'live'])->name('topology.live')->middleware('throttle:40,1');
     Route::get('topologi/port/{device}', [TopologyController::class, 'ports'])->name('topology.ports');
     Route::get('noc', [NocController::class, 'index'])->name('noc');
+    Route::get('pantau', [\App\Http\Controllers\GlobalViewController::class, 'index'])->name('globalview');
+    Route::get('pantau/data', [\App\Http\Controllers\GlobalViewController::class, 'data'])->name('globalview.data');
+    Route::get('pantau/grafik', [\App\Http\Controllers\GlobalViewController::class, 'graphs'])->name('globalview.graphs')->middleware('throttle:60,1');
     Route::get('noc/data', [NocController::class, 'data'])->name('noc.data');
     Route::get('noc/state', [NocController::class, 'state'])->name('noc.state');
 

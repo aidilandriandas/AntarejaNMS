@@ -19,6 +19,11 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Global view**: layar TV baru (menu *Global view*, alamat `/pantau`) ala dashboard Zabbix. Isinya problem terkini
+  berwarna per severity dengan durasi berjalan, ubin ping WAN (waktu respons, berkedip merah saat down), ubin uptime,
+  dan grafik bandwidth tiap link ISP, total bandwidth semua ISP, serta port uplink pilihan, lengkap dengan angka
+  sekarang, min, rata-rata, maks, dan latensi ping. Problem dan ping dimuat tiap 15 detik, grafik tiap menit.
+  Engineer mengatur isinya di *Atur isi*; tanpa diatur, link ISP dari SLA link ISP langsung dipakai.
 - **Riwayat down**: menu dan tab baru di Problem berisi tiap kejadian down, jam down, jam UP, dan lama down, dengan
   saringan site, status, rentang tanggal, dan unduh CSV. Notifikasi PULIH sekarang menyebut jam down dan jam UP.
 - **Insiden jadi fitur opsional, bawaan mati**: menu Insiden, Insiden bulanan, tombol Buat insiden, dan pengelompokan
