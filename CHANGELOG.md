@@ -19,6 +19,9 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Atur Global view**: tombol *Tambah baris* untuk grafik port (sampai 16 grafik), dan isian *Tambah target ping baru*
+  (nama, IP, perangkat induk) untuk alamat yang belum terdaftar seperti IP gateway ISP. Target dibuat sebagai perangkat
+  ping saja dengan induk FortiGate sebagai bawaan, jadi saat FortiGate down gateway ISP tidak membuat alarm terpisah.
 - **Selisih jam tidak lagi jadi problem**: hanya tampil di halaman Versi & jam. Problem selisih jam yang masih terbuka
   selesai sendiri di putaran berikutnya setelah update.
 - **Global view**: layar TV baru (menu *Global view*, alamat `/pantau`) ala dashboard Zabbix. Isinya problem terkini

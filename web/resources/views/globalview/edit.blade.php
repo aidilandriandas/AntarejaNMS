@@ -22,6 +22,19 @@
     </select>
     <p class="muted">Tahan Ctrl untuk memilih beberapa. Kosongkan untuk memakai perangkat ping dari link ISP. Contoh isi: gateway WAN, server penting, NVR.</p>
     <x-field-error name="ping"/></div>
+    <h3 style="margin:var(--space-lg) 0 var(--space-2xs)">Tambah target ping baru</h3>
+    <p class="muted">Untuk alamat yang belum terdaftar sebagai perangkat, misalnya IP gateway ISP (lihat di FortiGate: Network, Interfaces, atau Static Routes). Dibuat sebagai perangkat ping saja tanpa SNMP. Pilih FortiGate sebagai <b>Lewat perangkat</b> supaya saat FortiGate down, gateway ISP tidak ikut membuat alarm terpisah.</p>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Nama</th><th>IP atau host</th><th>Lewat perangkat (induk)</th></tr></thead><tbody data-rows>
+    @foreach(range(0, 2) as $n)
+        <tr data-row>
+            <td><input class="input" name="new[{{ $n }}][name]" maxlength="255" value="{{ old("new.$n.name") }}" placeholder="mis. GW ISP METRO" aria-label="Nama target {{ $n + 1 }}"></td>
+            <td><input class="input mono" name="new[{{ $n }}][host]" maxlength="255" value="{{ old("new.$n.host") }}" placeholder="mis. 103.88.153.250" aria-label="IP target {{ $n + 1 }}"><x-field-error name="new.{{ $n }}.host"/></td>
+            <td><select class="input" name="new[{{ $n }}][parent]" data-keep aria-label="Induk target {{ $n + 1 }}"><option value="">Tidak ada</option>
+                @foreach($devices as $d)<option value="{{ $d->id }}" @selected((int) old("new.$n.parent", $fortiId) === $d->id)>{{ $d->name }}</option>@endforeach</select></td>
+        </tr>
+    @endforeach
+    </tbody></table></div>
+    <button type="button" class="btn sm" data-add-row data-max="10"><x-icon name="plus"/>Tambah baris</button>
 </div></section>
 
 <section class="card"><div class="hd"><h2>Ubin uptime</h2></div><div class="bd">
@@ -35,10 +48,10 @@
 
 <section class="card"><div class="hd"><h2>Grafik port tambahan</h2></div><div class="bd">
     <p class="muted">Untuk uplink antar site, WiFi pengguna, atau port lain yang ingin dipantau trafiknya. Judul boleh kosong.</p>
-    @php($rows = array_pad($c['ports'], max(count($c['ports']) + 3, 6), null))
-    <div class="table-wrap"><table class="t"><thead><tr><th>Port</th><th>Judul grafik</th></tr></thead><tbody>
+    @php($rows = array_pad($c['ports'], count($c['ports']) + 2, null))
+    <div class="table-wrap"><table class="t"><thead><tr><th>Port</th><th>Judul grafik</th></tr></thead><tbody data-rows>
     @foreach(array_slice($rows, 0, \App\Http\Controllers\GlobalViewController::MAX_PORTS) as $n => $r)
-        <tr>
+        <tr data-row>
             <td><select class="input" name="ports[{{ $n }}][port]" aria-label="Port {{ $n + 1 }}"><option value="">Tidak dipakai</option>
                 @foreach($ports as $dev => $list)<optgroup label="{{ $dev }}">
                     @foreach($list as $p)<option value="{{ $p->device_id }}:{{ $p->if_index }}" @selected($r && $r['d'] === (int) $p->device_id && $r['i'] === (int) $p->if_index)>{{ $dev }}, {{ $p->name }}{{ $p->alias ? ' ('.$p->alias.')' : '' }}</option>@endforeach
@@ -48,7 +61,8 @@
         </tr>
     @endforeach
     </tbody></table></div>
-    <p class="muted">Hanya port yang sedang up atau punya deskripsi yang muncul di daftar. Simpan lalu buka lagi halaman ini untuk menambah baris.</p>
+    <button type="button" class="btn sm" data-add-row data-max="{{ \App\Http\Controllers\GlobalViewController::MAX_PORTS }}"><x-icon name="plus"/>Tambah baris</button>
+    <p class="muted">Hanya port yang sedang up atau punya deskripsi yang muncul di daftar. Maksimal {{ \App\Http\Controllers\GlobalViewController::MAX_PORTS }} grafik.</p>
 </div></section>
 <div class="form-foot"><a class="btn" href="{{ route('globalview') }}">Batal</a><button class="btn primary">Simpan</button></div>
 </form>

@@ -78,4 +78,26 @@ class GlobalViewTest extends TestCase
         $this->assertNull($g['total']);
         $this->put(route('globalview.update'), ['ping' => [999999]])->assertSessionHasErrors('ping.0');
     }
+
+    public function test_tambah_target_ping_gateway_isp(): void
+    {
+        $fg = Device::create(['name' => 'FORTIGATE', 'host' => '10.0.0.1', 'category' => 'firewall']);
+        $old = Device::create(['name' => 'WAN LAMA', 'host' => '8.8.4.4']);
+        IspLink::create(['name' => 'METRO', 'device_id' => $fg->id, 'ping_device_id' => $old->id]);
+        $this->actingAs($this->user('engineer'))->get(route('globalview.edit'))->assertOk()
+            ->assertSee('Tambah target ping baru')->assertSee('<option value="' . $old->id . '" selected', false);
+        $this->put(route('globalview.update'), ['isp' => 1, 'ping' => [$old->id], 'new' => [
+            ['name' => 'GW ISP METRO', 'host' => '103.88.153.250', 'parent' => $fg->id],
+            ['name' => '', 'host' => '', 'parent' => $fg->id],
+        ]])->assertRedirect(route('globalview'));
+        $gw = Device::where('host', '103.88.153.250')->firstOrFail();
+        $this->assertSame('GW ISP METRO', $gw->name);
+        $this->assertSame($fg->id, $gw->parent_id);
+        $this->assertFalse((bool) $gw->snmp_enabled);
+        $this->assertSame([$old->id, $gw->id], Setting::get('globalview')['ping']);
+        // host yang sudah ada dipakai ulang, tidak dobel
+        $this->put(route('globalview.update'), ['isp' => 1, 'new' => [['name' => 'lagi', 'host' => '103.88.153.250']]]);
+        $this->assertSame(1, Device::where('host', '103.88.153.250')->count());
+        $this->put(route('globalview.update'), ['new' => [['name' => 'x', 'host' => 'bad host;rm']]])->assertSessionHasErrors('new.0.host');
+    }
 }

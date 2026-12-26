@@ -38,6 +38,12 @@ class GlobalViewController extends Controller
         ];
     }
 
+    /** Perangkat ping tiap link ISP (atau routernya bila tidak ada), urut nama link. */
+    public static function ispPingIds(): array
+    {
+        return IspLink::orderBy('name')->get(['ping_device_id', 'device_id'])->map(fn ($l) => (int) ($l->ping_device_id ?: $l->device_id))->filter()->unique()->values()->all();
+    }
+
     public function index()
     {
         return view('globalview.index', ['ranges' => array_keys(self::RANGES)]);
@@ -59,10 +65,7 @@ class GlobalViewController extends Controller
             'ack' => $p->acked_at !== null,
         ]);
 
-        $pingIds = $c['ping'];
-        if (! $pingIds && $c['isp']) {
-            $pingIds = IspLink::orderBy('name')->get(['ping_device_id', 'device_id'])->map(fn ($l) => $l->ping_device_id ?: $l->device_id)->filter()->unique()->values()->all();
-        }
+        $pingIds = $c['ping'] ?: ($c['isp'] ? self::ispPingIds() : []);
         $devs = Device::whereIn('id', array_merge($pingIds, $c['uptime']) ?: [0])
             ->get(['id', 'name', 'host', 'status', 'last_rtt_ms', 'last_loss_pct', 'uptime_seconds', 'last_snmp_at'])->keyBy('id');
         $state = fn ($d) => $d->status === 'down' ? 'down' : ($d->status === 'unknown' ? 'unknown' : 'up');
@@ -199,6 +202,9 @@ class GlobalViewController extends Controller
     public function edit()
     {
         $c = self::config();
+        if (! $c['ping'] && $c['isp']) { // tampilkan daftar otomatis dari link ISP sebagai pilihan awal
+            $c['ping'] = self::ispPingIds();
+        }
         $devices = Device::orderBy('name')->get(['id', 'name', 'host']);
         $ports = DB::table('interfaces as i')->join('devices as d', 'd.id', '=', 'i.device_id')
             ->where(fn ($q) => $q->where('i.oper_up', true)->orWhereNotNull('i.alias'))
@@ -206,7 +212,9 @@ class GlobalViewController extends Controller
             ->orderBy('d.name')->orderBy('i.if_index')->limit(5000)
             ->get(['i.device_id', 'i.if_index', 'i.name', 'i.alias', 'd.name as dev'])->groupBy('dev');
 
-        return view('globalview.edit', ['c' => $c, 'devices' => $devices, 'ports' => $ports, 'isps' => IspLink::orderBy('name')->get()]);
+        $fortiId = Device::where('category', 'firewall')->orderBy('id')->value('id'); // induk bawaan untuk target ping baru
+
+        return view('globalview.edit', ['c' => $c, 'devices' => $devices, 'ports' => $ports, 'isps' => IspLink::orderBy('name')->get(), 'fortiId' => $fortiId]);
     }
 
     public function update(Request $request)
@@ -218,7 +226,28 @@ class GlobalViewController extends Controller
             'ports' => ['nullable', 'array', 'max:' . self::MAX_PORTS],
             'ports.*.port' => ['nullable', 'regex:/^\d+:\d+$/'],
             'ports.*.label' => ['nullable', 'string', 'max:60'],
-        ]);
+            'new' => ['nullable', 'array', 'max:10'],
+            'new.*.name' => ['nullable', 'required_with:new.*.host', 'string', 'max:255'],
+            'new.*.host' => ['nullable', 'required_with:new.*.name', 'string', 'max:255', 'regex:/^[A-Za-z0-9.:_-]+$/'],
+            'new.*.parent' => ['nullable', 'integer', 'exists:devices,id'],
+        ], [], ['new.*.name' => 'nama target', 'new.*.host' => 'IP atau host']);
+        // Target ping baru (mis. gateway ISP 103.x.x.x): dibuat sebagai perangkat ping saja, induknya FortiGate/router
+        // agar ikut ditekan saat induk down. Host yang sudah terdaftar dipakai ulang.
+        $pingNew = [];
+        foreach ($v['new'] ?? [] as $n) {
+            if (empty($n['host'])) {
+                continue;
+            }
+            $dev = Device::where('host', $n['host'])->first();
+            if (! $dev) {
+                $dev = Device::create(['name' => trim($n['name']), 'host' => trim($n['host']), 'parent_id' => $n['parent'] ?? null,
+                    'category' => 'other', 'enabled' => true, 'ping_enabled' => true, 'snmp_enabled' => false,
+                    'notes' => 'Target ping Global view']);
+                Audit::log('created', "Perangkat {$dev->name} ({$dev->host}) ditambahkan dari Global view (ping saja)", $dev);
+            }
+            $pingNew[] = $dev->id;
+        }
+        $v['ping'] = array_merge($v['ping'] ?? [], $pingNew);
         $ports = [];
         foreach ($v['ports'] ?? [] as $p) {
             if (! empty($p['port'])) {

@@ -1112,3 +1112,29 @@ $$('[data-check-visible]').forEach((btn) => {
     form.addEventListener('submit', () => { boxes().forEach((b) => { if (b.closest('[data-row]')?.hidden) b.checked = false; }); });
     sync();
 });
+
+// Tombol "Tambah baris": salin baris terakhir tabel tepat di atasnya, nomor indeks name[...] dinaikkan, isian dikosongkan.
+document.querySelectorAll('[data-add-row]').forEach((btn) => {
+    const body = btn.previousElementSibling?.querySelector('[data-rows]');
+    if (!body) return;
+    const max = Number(btn.dataset.max || 50);
+    const sync = () => { btn.hidden = body.querySelectorAll('[data-row]').length >= max; };
+    btn.addEventListener('click', () => {
+        const rows = body.querySelectorAll('[data-row]');
+        const last = rows[rows.length - 1];
+        if (!last || rows.length >= max) return;
+        const row = last.cloneNode(true);
+        const n = rows.length;
+        row.querySelectorAll('[name]').forEach((f) => {
+            f.name = f.name.replace(/\[\d+\]/, `[${n}]`);
+            if (f.tagName === 'SELECT') f.selectedIndex = f.dataset.keep === undefined ? 0 : f.selectedIndex;
+            else f.value = '';
+            if (f.getAttribute('aria-label')) f.setAttribute('aria-label', f.getAttribute('aria-label').replace(/\d+$/, String(n + 1)));
+        });
+        row.querySelectorAll('.field-error, .err').forEach((e) => e.remove());
+        body.append(row);
+        row.querySelector('input, select')?.focus();
+        sync();
+    });
+    sync();
+});
