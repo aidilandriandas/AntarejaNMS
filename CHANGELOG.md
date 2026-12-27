@@ -19,6 +19,12 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Mapping IP otomatis dari router**: lease DHCP dan tabel ARP beserta nama host dan komentarnya dibaca langsung dari
+  router tiap 15 menit, hanya baca. MikroTik memakai login SSH di form perangkat (perintah `/ip dhcp-server lease print`
+  dan `/ip arp print`), FortiGate memakai token REST API (`monitor/system/dhcp` dan `monitor/network/arp`) dengan sidik
+  sertifikat HTTPS yang dicatat saat pertama terhubung. Nama dari router mengisi Daftar IP secara otomatis tanpa
+  menimpa catatan manual atau Excel. Tab baru *IPAM, Dari router* menampilkan semua alamat, router sumber dan
+  statusnya, tombol *Baca sekarang*, serta centang lalu *Pantau yang dicentang* untuk langsung memantau dengan ping.
 - **Atur Global view**: tombol *Tambah baris* untuk grafik port (sampai 16 grafik), dan isian *Tambah target ping baru*
   (nama, IP, perangkat induk) untuk alamat yang belum terdaftar seperti IP gateway ISP. Target dibuat sebagai perangkat
   ping saja dengan induk FortiGate sebagai bawaan, jadi saat FortiGate down gateway ISP tidak membuat alarm terpisah.

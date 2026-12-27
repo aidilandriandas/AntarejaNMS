@@ -39,6 +39,7 @@ import (
 	"github.com/aidilandriandas/antarejanms/collector/internal/flow"
 	"github.com/aidilandriandas/antarejanms/collector/internal/forecast"
 	"github.com/aidilandriandas/antarejanms/collector/internal/incidents"
+	"github.com/aidilandriandas/antarejanms/collector/internal/ipmap"
 	"github.com/aidilandriandas/antarejanms/collector/internal/migrate"
 	"github.com/aidilandriandas/antarejanms/collector/internal/modbus"
 	"github.com/aidilandriandas/antarejanms/collector/internal/notify"
@@ -297,6 +298,26 @@ func run() error {
 				rctx, cancel := context.WithTimeout(ctx, 2*time.Minute)
 				if err := checkRunner.Run(rctx); err != nil && ctx.Err() == nil {
 					log.Warn("cek layanan gagal", "galat", err)
+				}
+				cancel()
+				select {
+				case <-ctx.Done():
+					return
+				case <-t.C:
+				}
+			}
+		}()
+
+		// Mapping IP: lease DHCP dan ARP dari router (MikroTik lewat SSH, FortiGate lewat REST), tiap 15 menit atau
+		// saat diminta dari web (dicek tiap menit). Hanya baca.
+		ipmapRunner := &ipmap.Runner{DB: db, Box: box, Log: log}
+		go func() {
+			t := time.NewTicker(time.Minute)
+			defer t.Stop()
+			for {
+				rctx, cancel := context.WithTimeout(ctx, 10*time.Minute)
+				if err := ipmapRunner.Run(rctx); err != nil && ctx.Err() == nil {
+					log.Warn("mapping IP gagal", "galat", err)
 				}
 				cancel()
 				select {

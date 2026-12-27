@@ -84,6 +84,23 @@ func Fetch(ctx context.Context, kind, host string, port int, user, pass, knownKe
 	if !ok {
 		return "", "", fmt.Errorf("jenis perangkat %q tidak didukung", kind)
 	}
+	outs, hostKey, err := Run(ctx, host, port, user, pass, knownKey, timeout, cmds)
+	if err != nil {
+		return "", hostKey, err
+	}
+	last := outs[len(outs)-1]
+	if len(last) < 20 {
+		return "", hostKey, fmt.Errorf("keluaran %q kosong, periksa hak akses user SSH", cmds[len(cmds)-1])
+	}
+	return last, hostKey, nil
+}
+
+// Run terhubung lewat SSH lalu menjalankan perintah baca yang sudah ditentukan kode (bukan dari pengguna), satu sesi
+// per perintah, dan mengembalikan keluaran tiap perintah. Perintah terakhir wajib berhasil.
+func Run(ctx context.Context, host string, port int, user, pass, knownKey string, timeout time.Duration, cmds []string) (outs []string, hostKey string, err error) {
+	if len(cmds) == 0 {
+		return nil, "", errors.New("tidak ada perintah")
+	}
 	cc := &ssh.ClientConfig{
 		User: user,
 		Auth: []ssh.AuthMethod{ssh.Password(pass), ssh.KeyboardInteractive(func(_, _ string, qs []string, _ []bool) ([]string, error) {
@@ -108,42 +125,37 @@ func Fetch(ctx context.Context, kind, host string, port int, user, pass, knownKe
 	d := net.Dialer{Timeout: timeout}
 	conn, err := d.DialContext(ctx, "tcp", net.JoinHostPort(host, strconv.Itoa(port)))
 	if err != nil {
-		return "", "", fmt.Errorf("tidak bisa terhubung ke port SSH %d: %w", port, err)
+		return nil, "", fmt.Errorf("tidak bisa terhubung ke port SSH %d: %w", port, err)
 	}
 	_ = conn.SetDeadline(time.Now().Add(timeout * 4))
 	sc, chans, reqs, err := ssh.NewClientConn(conn, host, cc)
 	if err != nil {
 		conn.Close()
 		if errors.Is(err, ErrHostKeyChanged) || strings.Contains(err.Error(), ErrHostKeyChanged.Error()) {
-			return "", hostKey, ErrHostKeyChanged
+			return nil, hostKey, ErrHostKeyChanged
 		}
 		if strings.Contains(err.Error(), "unable to authenticate") {
-			return "", hostKey, errors.New("login SSH ditolak (user/password salah)")
+			return nil, hostKey, errors.New("login SSH ditolak (user/password salah)")
 		}
-		return "", hostKey, fmt.Errorf("SSH gagal: %w", err)
+		return nil, hostKey, fmt.Errorf("SSH gagal: %w", err)
 	}
 	client := ssh.NewClient(sc, chans, reqs)
 	defer client.Close()
 	for i, c := range cmds {
 		s, err := client.NewSession()
 		if err != nil {
-			return "", hostKey, fmt.Errorf("sesi SSH gagal: %w", err)
+			return nil, hostKey, fmt.Errorf("sesi SSH gagal: %w", err)
 		}
 		var out, errb bytes.Buffer
 		s.Stdout, s.Stderr = &out, &errb
 		err = s.Run(c)
 		s.Close()
-		if i == len(cmds)-1 {
-			if err != nil && out.Len() == 0 {
-				return "", hostKey, fmt.Errorf("perintah %q gagal: %v %s", c, err, strings.TrimSpace(errb.String()))
-			}
-			if out.Len() < 20 {
-				return "", hostKey, fmt.Errorf("keluaran %q kosong, periksa hak akses user SSH", c)
-			}
-			return out.String(), hostKey, nil
+		if i == len(cmds)-1 && err != nil && out.Len() == 0 {
+			return nil, hostKey, fmt.Errorf("perintah %q gagal: %v %s", c, err, strings.TrimSpace(errb.String()))
 		}
+		outs = append(outs, out.String())
 	}
-	return "", hostKey, errors.New("tidak ada perintah")
+	return outs, hostKey, nil
 }
 
 // Runner menjalankan backup untuk perangkat yang sudah waktunya (24 jam) atau diminta dari web.

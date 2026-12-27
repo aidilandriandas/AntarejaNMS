@@ -236,6 +236,8 @@ Route::middleware('auth')->group(function () {
         Route::post('ipam/catatan', [\App\Http\Controllers\IpamRecordController::class, 'store'])->name('ipam.records.store');
         Route::delete('ipam/catatan/{record}', [\App\Http\Controllers\IpamRecordController::class, 'destroy'])->name('ipam.records.destroy')->whereNumber('record');
         Route::get('ipam/impor', [\App\Http\Controllers\IpamRecordController::class, 'importForm'])->name('ipam.import');
+        Route::post('ipam/dari-router/baca', [\App\Http\Controllers\IpamSeenController::class, 'refresh'])->name('ipam.seen.refresh');
+        Route::post('ipam/dari-router/pantau', [\App\Http\Controllers\IpamSeenController::class, 'monitor'])->name('ipam.seen.monitor');
         Route::post('ipam/impor', [\App\Http\Controllers\IpamRecordController::class, 'preview'])->name('ipam.import.preview')->middleware('throttle:20,1');
         Route::post('ipam/impor/terapkan', [\App\Http\Controllers\IpamRecordController::class, 'apply'])->name('ipam.import.apply');
         Route::post('ipam/impor/batal', [\App\Http\Controllers\IpamRecordController::class, 'cancel'])->name('ipam.import.cancel');
@@ -294,6 +296,7 @@ Route::middleware('auth')->group(function () {
     Route::get('ipam', [IpamController::class, 'index'])->name('ipam.index');
     Route::get('ipam/cari', [IpamController::class, 'search'])->name('ipam.search');
     Route::get('ipam/daftar-ip', [\App\Http\Controllers\IpamRecordController::class, 'index'])->name('ipam.list');
+    Route::get('ipam/dari-router', [\App\Http\Controllers\IpamSeenController::class, 'index'])->name('ipam.seen');
     Route::get('ipam/daftar-ip.csv', [\App\Http\Controllers\IpamRecordController::class, 'csv'])->name('ipam.list.csv');
     Route::get('ipam/subnet/{subnet}', [IpamController::class, 'show'])->name('ipam.show')->whereNumber('subnet');
     Route::get('trigger', [TriggerController::class, 'index'])->name('triggers.index');

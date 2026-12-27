@@ -391,10 +391,14 @@ class DeviceController extends Controller
             'snmp_v3_priv_pass' => ['nullable', 'string', 'min:8', 'max:128'],
             'cfg_type' => ['nullable', Rule::in(array_keys(Device::CFG_TYPES))],
             'ssh_port' => ['nullable', 'integer', 'between:1,65535'],
-            'ssh_user' => ['nullable', 'required_with:cfg_type', 'string', 'max:64'],
+            'ssh_user' => ['nullable', 'required_with:cfg_type', 'required_if:ipmap_kind,mikrotik', 'string', 'max:64'],
+            'ipmap_kind' => ['nullable', Rule::in(array_keys(Device::IPMAP_KINDS))],
+            'ipmap_port' => ['nullable', 'integer', 'between:1,65535'],
+            'ipmap_token' => ['nullable', 'string', 'max:255'],
             'ssh_password' => ['nullable', 'string', 'max:128'],
         ], [
             'ssh_user.required_with' => 'User SSH wajib diisi untuk backup konfigurasi.',
+            'ssh_user.required_if' => 'User SSH wajib diisi untuk membaca DHCP dan ARP MikroTik.',
             'host.regex' => 'Isi alamat IP atau nama DNS saja (tanpa http:// atau spasi).',
             'snmp_v3_user.required_if' => 'User SNMPv3 wajib diisi.',
             'snmp_v3_auth_pass.min' => 'Password SNMPv3 minimal 8 karakter (aturan SNMPv3).',
@@ -416,9 +420,22 @@ class DeviceController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['ping_enabled' => 'Aktifkan ping, SNMP, atau keduanya, perangkat harus bisa dipantau.']);
         }
         $d['ssh_port'] = (int) ($d['ssh_port'] ?? 22) ?: 22;
-        $device->fill(collect($d)->except(['snmp_community', 'snmp_v3_auth_pass', 'snmp_v3_priv_pass', 'ssh_password'])->all());
+        $d['ipmap_kind'] = ($d['ipmap_kind'] ?? null) ?: null;
+        $d['ipmap_enabled'] = $d['ipmap_kind'] !== null;
+        $d['ipmap_port'] = $d['ipmap_kind'] === 'fortigate' ? ((int) ($d['ipmap_port'] ?? 443) ?: 443) : null;
+        $device->fill(collect($d)->except(['snmp_community', 'snmp_v3_auth_pass', 'snmp_v3_priv_pass', 'ssh_password', 'ipmap_token'])->all());
+        $device->setSecret('ipmap_token_enc', $d['ipmap_token'] ?? null);
+        if ($d['ipmap_kind'] === 'fortigate' && ! $device->hasSecret('ipmap_token_enc')) {
+            throw \Illuminate\Validation\ValidationException::withMessages(['ipmap_token' => 'Token REST API FortiGate wajib diisi untuk membaca DHCP dan ARP.']);
+        }
+        if ($device->isDirty(['host', 'ipmap_port'])) {
+            $device->ipmap_tls_fp = null; // alamat berubah: sidik sertifikat lama tidak berlaku
+        }
+        if ($device->isDirty(['ipmap_kind']) && $device->ipmap_enabled) {
+            $device->ipmap_requested = true;
+        }
         $device->setSecret('ssh_password_enc', $d['ssh_password'] ?? null);
-        if (! empty($d['cfg_type']) && ! $device->hasSecret('ssh_password_enc')) {
+        if ((! empty($d['cfg_type']) || $d['ipmap_kind'] === 'mikrotik') && ! $device->hasSecret('ssh_password_enc')) {
             throw \Illuminate\Validation\ValidationException::withMessages(['ssh_password' => 'Password SSH wajib diisi untuk backup konfigurasi.']);
         }
         if ($device->isDirty('host')) {

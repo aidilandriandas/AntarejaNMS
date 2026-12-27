@@ -144,6 +144,24 @@
                 placeholder="{{ $device->hasSecret('ssh_password_enc') ? '•••••• (tersimpan, kosongkan bila tetap)' : '' }}"><x-field-error name="ssh_password"/></div>
         </details>
 
+        <details class="thr" @if($errors->has('ipmap_*') || $device->ipmap_kind) open @endif>
+            <summary class="section-title" style="cursor:pointer;list-style:none">Mapping IP otomatis (DHCP dan ARP, hanya baca) {{ $device->ipmap_kind ? '(aktif)' : '' }}</summary>
+            <p class="hint muted" style="margin:10px 0">Untuk router atau firewall yang membagi IP. Daftar lease DHCP dan tabel ARP beserta nama host dan komentarnya dibaca tiap 15 menit, lalu mengisi Daftar IP di IPAM secara otomatis. Catatan IP yang diisi manual atau dari Excel tidak ditimpa. Tidak ada perintah yang mengubah perangkat.</p>
+            <div class="row r3">
+                <div class="field"><label for="ipmap_kind">Baca dari</label><select class="input @error('ipmap_kind') is-err @enderror" id="ipmap_kind" name="ipmap_kind">
+                    <option value="">Tidak dibaca</option>
+                    @foreach(\App\Models\Device::IPMAP_KINDS as $k => $v)<option value="{{ $k }}" @selected(old('ipmap_kind', $device->ipmap_kind) === $k)>{{ $v }}</option>@endforeach</select><x-field-error name="ipmap_kind"/></div>
+                <div class="field"><label for="ipmap_token">Token REST API FortiGate</label><input class="input @error('ipmap_token') is-err @enderror" type="password" id="ipmap_token" name="ipmap_token" autocomplete="new-password"
+                    placeholder="{{ $device->hasSecret('ipmap_token_enc') ? '•••••• (tersimpan, kosongkan bila tetap)' : 'hanya untuk FortiGate' }}"><x-field-error name="ipmap_token"/></div>
+                <div class="field"><label for="ipmap_port">Port HTTPS FortiGate</label><input class="input" type="number" id="ipmap_port" name="ipmap_port" value="{{ old('ipmap_port', $device->ipmap_port ?? 443) }}"></div>
+            </div>
+            <ul class="hint muted" style="margin:6px 0 0;padding-left:18px">
+                <li><b>MikroTik</b>: memakai User dan Password SSH di bagian Backup konfigurasi di atas (Jenis backup boleh dibiarkan Tidak di-backup). Cukup user grup <em>read</em>. Perintah yang dijalankan: <code>/ip dhcp-server lease print</code> dan <code>/ip arp print</code>.</li>
+                <li><b>FortiGate</b>: buat REST API Admin di System, Administrators, dengan profil admin yang hanya punya izin baca, dan isi Trusted Hosts dengan IP server ANTAREJA. Sertifikat HTTPS dicatat saat pertama terhubung dan harus tetap sama setelahnya.</li>
+            </ul>
+            @if($device->ipmap_at)<p class="hint" style="margin:8px 0 0">Terakhir dibaca {{ $device->ipmap_at->diffForHumans() }}: @if($device->ipmap_ok)<span class="txt-ok">{{ $device->ipmap_count }} alamat</span>@else<span class="txt-crit">{{ $device->ipmap_error }}</span>@endif</p>@endif
+        </details>
+
         <details class="thr" @if($errors->has('thr.*') || ! empty($device->thresholds)) open @endif>
             <summary class="section-title" style="cursor:pointer;list-style:none">Ambang khusus perangkat ini {{ ! empty($device->thresholds) ? '(' . count($device->thresholds) . ' diatur)' : '' }}</summary>
             <p class="hint muted" style="margin:10px 0">Kosongkan untuk memakai ambang bawaan. Contoh: radio PTP jarak jauh boleh latensi & sinyal lebih longgar daripada core switch.</p>

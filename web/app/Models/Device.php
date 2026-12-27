@@ -51,10 +51,13 @@ class Device extends Model
 
     protected $fillable = [
         'name', 'host', 'site_id', 'parent_id', 'collector_id', 'category', 'enabled', 'notes', 'ping_enabled', 'snmp_enabled', 'snmp_version', 'snmp_port',
-        'snmp_v3_user', 'snmp_v3_level', 'snmp_v3_auth_proto', 'snmp_v3_priv_proto', 'cfg_type', 'ssh_port', 'ssh_user', 'template_id', 'macros',
+        'snmp_v3_user', 'snmp_v3_level', 'snmp_v3_auth_proto', 'snmp_v3_priv_proto', 'cfg_type', 'ssh_port', 'ssh_user', 'template_id', 'macros', 'ipmap_enabled', 'ipmap_kind', 'ipmap_port',
     ];
 
-    protected $hidden = ['snmp_community_enc', 'snmp_v3_auth_enc', 'snmp_v3_priv_enc', 'ssh_password_enc'];
+    protected $hidden = ['snmp_community_enc', 'snmp_v3_auth_enc', 'snmp_v3_priv_enc', 'ssh_password_enc', 'ipmap_token_enc'];
+
+    /** Sumber mapping IP otomatis (lease DHCP dan ARP dibaca langsung dari router, hanya baca). */
+    public const IPMAP_KINDS = ['mikrotik' => 'MikroTik (lewat SSH)', 'fortigate' => 'FortiGate (token REST API)'];
 
     public const CFG_TYPES = ['mikrotik' => 'MikroTik RouterOS (/export hide-sensitive)', 'cisco' => 'Cisco IOS / IOS-XE (show running-config)'];
 
@@ -81,6 +84,10 @@ class Device extends Model
             'inventory_at' => 'datetime',
             'cfg_last_at' => 'datetime',
             'cfg_requested' => 'boolean',
+            'ipmap_enabled' => 'boolean',
+            'ipmap_ok' => 'boolean',
+            'ipmap_requested' => 'boolean',
+            'ipmap_at' => 'datetime',
         ];
     }
 
