@@ -42,6 +42,7 @@ func fakeRouterOS(t *testing.T) (port int, cmds func() []string) {
 	answers := map[string]string{
 		MikroTikCommands[0]: " 0   address=10.24.5.20 mac-address=BC:BA:C2:11:22:33 server=dhcp1 status=bound host-name=HIKVISION comment=\"CCTV PIT A\"\n 1 D address=10.24.5.31 mac-address=AA:BB:CC:DD:EE:01 server=dhcp1 status=bound host-name=PC-ADMIN\n",
 		MikroTikCommands[1]: " 0 DC address=10.24.5.1 mac-address=00:0C:29:AA:BB:CC interface=bridge\n",
+		QueueCommand:        " 0    name=\"WIFI\" target=10.24.5.0/24 parent=none queue=pcq-upload-default/pcq-download-default limit-at=0/0 max-limit=10M/20M\n",
 	}
 	go func() {
 		for {
@@ -122,7 +123,7 @@ func TestRunnerDB(t *testing.T) {
 	if err := r.Run(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if c := cmds(); len(c) != 2 || c[0] != MikroTikCommands[0] || c[1] != MikroTikCommands[1] {
+	if c := cmds(); len(c) != 3 || c[0] != QueueCommand || c[1] != MikroTikCommands[0] || c[2] != MikroTikCommands[1] {
 		t.Fatalf("perintah SSH: %v", c)
 	}
 	state := func(id int64) (ok bool, n int, errMsg, fp, hk string) {
@@ -136,6 +137,12 @@ func TestRunnerDB(t *testing.T) {
 	ok, n, e, fp, _ := state(fgID)
 	if !ok || n != 2 || fp == "" || auth != "Bearer tok-forti" {
 		t.Fatalf("fortigate: ok=%v n=%d err=%q fp=%q", ok, n, e, fp)
+	}
+	var qn string
+	var qd int64
+	_ = db.QueryRow(ctx, `SELECT name, max_down FROM router_queues WHERE reporter_id = $1`, mt).Scan(&qn, &qd)
+	if qn != "WIFI" || qd != 20_000_000 {
+		t.Errorf("queue tersimpan: %q %d", qn, qd)
 	}
 	var name string
 	_ = db.QueryRow(ctx, `SELECT name FROM ip_records WHERE ip = '10.24.5.20'`).Scan(&name)

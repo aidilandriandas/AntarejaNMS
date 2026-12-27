@@ -2,15 +2,50 @@
 @section('title', 'Subnet ' . $s->cidr_text)
 @section('content')
 @php($kinds = \App\Services\IpamImport::KINDS)
-<div class="crumbs"><a href="{{ route('ipam.index') }}">IPAM</a> / {{ $s->cidr_text }}</div>
+@php($ST = \App\Http\Controllers\IpamController::STATUS)
+<div class="crumbs"><a href="{{ route('ipam.index') }}">IPAM</a> /@foreach($parents as $pa) <a class="mono" href="{{ route('ipam.show', $pa->id) }}">{{ $pa->cidr }}</a> /@endforeach {{ $s->cidr_text }}</div>
 <div class="page-head">
     <div><h1 class="mono">{{ $s->cidr_text }}</h1>
-        <p>{{ $s->name ?: 'Tanpa nama' }}{{ $s->gateway_text ? ', gateway ' . $s->gateway_text : '' }}{{ $s->site ? ', ' . $s->site : '' }}{{ $s->note ? ', ' . $s->note : '' }}</p></div>
+        <p><span class="badge plain {{ ['active' => 'ok', 'container' => 'info', 'reserved' => 'warn', 'deprecated' => 'muted'][$s->status] ?? '' }}">{{ $ST[$s->status] ?? $s->status }}</span>
+            {{ $s->name ?: 'Tanpa nama' }}{{ $s->role ? ', ' . $s->role : '' }}{{ $s->gateway_text ? ', gateway ' . $s->gateway_text : '' }}{{ $vlan ? ', VLAN ' . $vlan->vid . ' ' . $vlan->name : ($s->vlan ? ', VLAN ' . $s->vlan : '') }}{{ $s->site ? ', ' . $s->site : '' }}{{ $s->note ? ', ' . $s->note : '' }}</p></div>
     <div class="actions"><a class="btn" href="{{ route('ipam.list', ['subnet' => $s->id]) }}"><x-icon name="list"/>Daftar IP subnet ini</a>
         @can('manage-devices')<a class="btn" href="{{ route('ipam.show', ['subnet' => $s->id, 'ubah' => 1]) }}" data-modal-open="subnet-modal"><x-icon name="edit"/>Ubah subnet</a>@endcan</div>
 </div>
 <div class="grid {{ $big ? '' : 'g-main' }}">
     <div class="stack">
+        @if($kids->isNotEmpty() || $s->status === 'container' || $want)
+        @php($total = 2 ** (32 - $s->bits))
+        <section class="card" id="anak"><div class="hd"><h2>Subnet anak</h2><span class="sub">{{ $kids->count() }} subnet, {{ $total ? round($cover / $total * 100) : 0 }}% terbagi</span></div>
+            <div class="bd flush">
+            @if($kids->isEmpty())<div class="empty">Belum ada subnet di dalam container ini. Cari blok kosong di bawah, lalu buat subnetnya.</div>@else
+            <div class="table-wrap"><table class="t">
+                <thead><tr><th>Network</th><th>Status</th><th>VLAN</th><th>Pemakaian</th><th class="num">Terpakai</th></tr></thead>
+                <tbody>@foreach($kids as $k)
+                    @php($kp = $k->size > 0 ? min(100, $k->used / $k->size * 100) : 0)
+                    <tr><td class="name"><a class="mono" href="{{ route('ipam.show', $k->id) }}">{{ $k->cidr }}</a><small>{{ $k->name ?: 'tanpa nama' }}{{ $k->role && strcasecmp($k->role, (string) $k->name) !== 0 ? ', ' . $k->role : '' }}</small></td>
+                        <td>{{ $ST[$k->status] ?? $k->status }}</td><td>{{ $k->vlan }}</td>
+                        <td style="min-width:100px"><div class="bar {{ $kp >= 90 ? 'crit' : ($kp >= 75 ? 'warn' : '') }}"><span style="width:{{ max(1, $kp) }}%"></span></div></td>
+                        <td class="num">{{ $k->used }} / {{ number_format($k->size, 0, ',', '.') }}</td></tr>
+                @endforeach</tbody>
+            </table></div>@endif
+            </div>
+            <div class="bd" style="border-top:1px solid var(--color-rule)">
+                <form method="get" action="{{ route('ipam.show', $s->id) }}#anak" class="filters" style="padding:0">
+                    <label for="ukuran" class="muted">Cari blok kosong berukuran</label>
+                    <select class="input" id="ukuran" name="ukuran">@for($b = max($s->bits + 1, 16); $b <= 30; $b++)<option value="{{ $b }}" @selected(($want ?? 24) === $b)>/{{ $b }} ({{ number_format(2 ** (32 - $b) - 2, 0, ',', '.') }} host)</option>@endfor</select>
+                    <button class="btn sm">Cari</button>
+                </form>
+                @if($want)
+                    @if(empty($blocks))<p class="txt-warn" style="margin:8px 0 0">Tidak ada blok /{{ $want }} yang kosong di {{ $s->cidr_text }}.</p>@else
+                    <div class="blocks" style="margin-top:8px">@foreach($blocks as $b)
+                        @can('manage-devices')<a class="btn sm mono" href="{{ route('ipam.index', ['cidr' => $b]) }}" title="Buat subnet {{ $b }}">{{ $b }}</a>@else<span class="badge plain mono">{{ $b }}</span>@endcan
+                    @endforeach</div>
+                    <p class="muted" style="font-size:12px;margin:6px 0 0">Klik untuk langsung membuat subnet itu. Blok dihitung dari subnet yang tercatat di ANTAREJA.</p>@endif
+                @endif
+            </div>
+        </section>
+        @endif
+        @if($s->status !== 'container' || $ranges->isNotEmpty())
         <section class="card" id="peruntukan"><div class="hd"><h2>Peruntukan</h2><span class="sub">{{ $ranges->count() }} range</span>
             @can('manage-devices')<span class="hd-actions"><a class="btn sm primary" href="{{ route('ipam.show', ['subnet' => $s->id, 'range_baru' => 1]) }}" data-modal-open="range-modal"><x-icon name="plus"/>Tambah range</a></span>@endcan</div><div class="bd flush">
             @if($ranges->isEmpty())<div class="empty">Belum ada range peruntukan. Klik <b>Tambah range</b>, mis. 10.24.5.2 sampai 10.24.5.254 untuk PC SH, atau impor dari Excel.</div>@else
@@ -32,6 +67,7 @@
                 </tbody>
             </table></div>@endif
         </div></section>
+        @endif
         @unless($big)
         <section class="card"><div class="hd"><h2>Peta alamat</h2>
             <span class="legend"><i style="background:var(--info)"></i>Dipantau ANTAREJA <i style="background:var(--ok)"></i>Terlihat 7 hari <i class="rec"></i>Tercatat, tidak terlihat <i style="background:var(--warn)"></i>Lama <i style="background:var(--crit)"></i>Konflik <i class="hollow"></i>Kosong</span></div>
@@ -62,7 +98,7 @@
                     @php($rec = $e['record'])
                     <tr class="{{ isset($conflictIps[$e['ip']]) ? 'is-down' : (in_array($e['state'], ['stale', 'recorded'], true) ? 'is-off' : '') }}">
                         <td class="mono"><a href="{{ route('ipam.search', ['q' => $e['ip']]) }}">{{ $e['ip'] }}</a></td>
-                        <td>@if($rec){{ $rec->name ?? 'tanpa nama' }}<small class="muted"> {{ $kinds[$rec->kind] ?? $rec->kind }}{{ $rec->location ? ', ' . $rec->location : '' }}</small>@endif
+                        <td>@if($rec){{ $rec->name ?? 'tanpa nama' }}@if($rec->status !== 'active') <span class="badge plain {{ $rec->status === 'deprecated' ? 'warn' : 'info' }}">{{ \App\Http\Controllers\IpamController::IP_STATUS[$rec->status] ?? $rec->status }}</span>@endif<small class="muted"> {{ $kinds[$rec->kind] ?? $rec->kind }}{{ $rec->location ? ', ' . $rec->location : '' }}</small>@endif
                             @if($e['device_id'])<div><a href="{{ route('devices.show', $e['device_id']) }}">{{ $e['device'] }}</a>{{ $e['iface'] ? ' (interface)' : '' }}</div>@elseif(! $rec)<span class="muted">belum tercatat</span>@endif</td>
                         <td class="mono" style="font-size:12.5px">{{ implode(', ', $e['macs']) ?: ($rec->mac ?? 'tidak ada') }}@if(count($e['macs']) > 1) <span class="badge plain warn">{{ count($e['macs']) }} MAC</span>@endif
                             @if($rec && $rec->mac && $e['macs'] && ! in_array($rec->mac, $e['macs'], true))<div class="txt-warn" style="font-size:12px">tercatat {{ $rec->mac }}</div>@endif</td>
@@ -76,6 +112,19 @@
     </div>
     @unless($big)
     <div class="stack">
+        @can('manage-devices')
+        <section class="card"><div class="hd"><h2>Ambil IP berikutnya</h2></div><div class="bd">
+            <form method="post" action="{{ route('ipam.next', $s->id) }}" class="form">@csrf
+                <div class="field"><label for="tn_name">Untuk</label><input class="input @error('name') is-err @enderror" id="tn_name" name="name" value="{{ old('name') }}" maxlength="128" placeholder="mis. CCTV GERBANG 2" required><x-field-error name="name"/></div>
+                <div class="row">
+                    <div class="field"><label for="tn_kind">Jenis</label><select class="input" id="tn_kind" name="kind">@foreach($kinds as $k => $v)<option value="{{ $k }}" @selected(old('kind', 'lain') === $k)>{{ $v }}</option>@endforeach</select></div>
+                    @if($ranges->isNotEmpty())<div class="field"><label for="tn_range">Dari range</label><select class="input" id="tn_range" name="range_id"><option value="">seluruh subnet</option>@foreach($ranges as $r)<option value="{{ $r->id }}">{{ $r->purpose }}</option>@endforeach</select></div>@endif
+                </div>
+                <button class="btn primary sm">Ambil dan cadangkan</button>
+            </form>
+            <p class="muted" style="font-size:12px;margin:8px 0 0">IP kosong pertama langsung dicatat dengan status Dicadangkan, jadi tidak diambil orang lain.</p>
+        </div></section>
+        @endcan
         <section class="card"><div class="hd"><h2>IP kosong</h2></div><div class="bd">
             @if(empty($free))<p class="muted" style="margin:0">Tidak ada IP kosong.</p>@else
             <div class="mono" style="font-size:13px;line-height:1.9">{{ implode(', ', $free) }}</div>
@@ -102,6 +151,12 @@
     <form method="post" action="{{ route('ipam.update', $s->id) }}" class="form">
                 @csrf @method('PUT')
                 <div class="field"><label for="name">Nama</label><input class="input" id="name" name="name" value="{{ $s->name }}"></div>
+                <div class="row">
+                    <div class="field"><label for="status">Status</label><select class="input" id="status" name="status">@foreach($ST as $k => $v)<option value="{{ $k }}" @selected($s->status === $k)>{{ $v }}</option>@endforeach</select></div>
+                    <div class="field"><label for="role">Peran</label><input class="input" id="role" name="role" list="roles" value="{{ $s->role }}" maxlength="32"></div>
+                </div>
+                <datalist id="roles">@foreach($roles as $r)<option value="{{ $r }}">@endforeach</datalist>
+                @if($vlans->isNotEmpty())<div class="field"><label for="vlan_id">VLAN terdaftar</label><select class="input" id="vlan_id" name="vlan_id"><option value="">tidak ada</option>@foreach($vlans as $v)<option value="{{ $v->id }}" @selected((int) $s->vlan_id === $v->id)>{{ $v->vid }} {{ $v->name }}{{ $v->grp ? ', ' . $v->grp : '' }}</option>@endforeach</select></div>@endif
                 <div class="row">
                     <div class="field"><label for="gateway">Gateway</label><input class="input mono @error('gateway') is-err @enderror" id="gateway" name="gateway" value="{{ old('gateway', $s->gateway_text) }}"><x-field-error name="gateway"/></div>
                     <div class="field"><label for="site_id">Site</label><select class="input" id="site_id" name="site_id"><option value="">tidak ada</option>@foreach($sites as $st)<option value="{{ $st->id }}" @selected($s->site_id == $st->id)>{{ $st->code }}</option>@endforeach</select></div>

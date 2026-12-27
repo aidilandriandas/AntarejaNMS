@@ -36,7 +36,7 @@
                 @php($rec = $r['record'])
                 <tr class="{{ $r['state'] === 'mac' ? 'is-down' : ($r['state'] === 'quiet' ? 'is-off' : '') }}">
                     <td class="mono nowrap"><a href="{{ route('ipam.search', ['q' => $r['ip']]) }}">{{ $r['ip'] }}</a></td>
-                    <td class="name">{{ $r['name'] ?? 'tanpa nama' }}
+                    <td class="name">{{ $r['name'] ?? 'tanpa nama' }}@if($rec && $rec->status !== 'active') <span class="badge plain {{ $rec->status === 'deprecated' ? 'warn' : 'info' }}">{{ \App\Http\Controllers\IpamController::IP_STATUS[$rec->status] ?? $rec->status }}</span>@endif
                         <small>{{ $r['kind'] ? ($kinds[$r['kind']] ?? $r['kind']) : '' }}{{ $rec?->model ? ', ' . $rec->model : '' }}{{ $rec?->location ? ', ' . $rec->location : '' }}@if($r['device'])@if($r['kind'] || $rec?->model || $rec?->location), @endif<a href="{{ route('devices.show', $r['device']->id) }}">dipantau</a>@elseif($r['iface'])@if($r['kind']), @endif interface {{ $r['iface']->name }}@endif</small></td>
                     <td class="mono nowrap" style="font-size:12.5px">{{ $r['mac'] ?? $r['arp_mac'] ?? '' }}@if($r['state'] === 'mac')<div class="txt-crit">terlihat {{ $r['arp_mac'] }}</div>@endif</td>
                     <td>@if($r['subnet'])<a class="mono" href="{{ route('ipam.show', $r['subnet']->id) }}">{{ $r['subnet']->cidr }}</a>@else<span class="muted">di luar subnet</span>@endif
@@ -86,7 +86,10 @@
                     <div class="field"><label for="model">Merk / model</label><input class="input" id="model" name="model" value="{{ old('model', $e->model ?? '') }}"></div>
                     <div class="field"><label for="location">Lokasi</label><input class="input" id="location" name="location" value="{{ old('location', $e->location ?? '') }}"></div>
                 </div>
-                <div class="field"><label for="note">Keterangan</label><input class="input" id="note" name="note" value="{{ old('note', $e->note ?? '') }}"></div>
+                <div class="row">
+                    <div class="field"><label for="rstatus">Status</label><select class="input" id="rstatus" name="status">@foreach(\App\Http\Controllers\IpamController::IP_STATUS as $k => $v)<option value="{{ $k }}" @selected(old('status', $e->status ?? 'active') === $k)>{{ $v }}</option>@endforeach</select></div>
+                    <div class="field"><label for="note">Keterangan</label><input class="input" id="note" name="note" value="{{ old('note', $e->note ?? '') }}"></div>
+                </div>
                 <div class="form-foot"><a class="btn" href="{{ route('ipam.list', $f) }}" data-modal-cancel>Batal</a><button class="btn primary">{{ $e ? 'Simpan' : 'Catat' }}</button></div>
             </form>
             <p class="muted" style="font-size:12px;margin:10px 0 0">User dan password perangkat tidak disimpan di sini. Simpan di pengelola kata sandi tim.</p>

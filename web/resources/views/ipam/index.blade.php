@@ -18,22 +18,39 @@
 </tbody></table></div></section>
 @endif
 
-<section class="card"><div class="hd"><h2>Subnet</h2><span class="sub">{{ count($subnets) }} subnet</span>
-        @can('manage-devices')<span class="hd-actions"><a class="btn sm primary" href="{{ route('ipam.index', ['tambah' => 1]) }}" data-modal-open="subnet-modal"><x-icon name="plus"/>Tambah subnet</a></span>@endcan</div><div class="bd flush">
-        @if(empty($subnets))
-            <div class="empty">Belum ada subnet. Impor Excel mapping IP di tab <b>Impor Excel</b>, atau klik <b>Tambah subnet</b>. Subnet tidak dibuat otomatis dari port perangkat.</div>
+@php($stTone = ['active' => 'ok', 'container' => 'info', 'reserved' => 'warn', 'deprecated' => 'muted'])
+<section class="card"><div class="hd"><h2>Subnet</h2><span class="sub">{{ count($subnets) }}{{ count($subnets) !== count($all) ? ' dari ' . count($all) : '' }} subnet</span>
+        @can('manage-devices')<span class="hd-actions"><a class="btn sm primary" href="{{ route('ipam.index', ['tambah' => 1]) }}" data-modal-open="subnet-modal"><x-icon name="plus"/>Tambah subnet</a></span>@endcan</div>
+    @if(count($all))
+    <form class="filters" method="get">
+        <select class="input" name="status" aria-label="Status"><option value="">Semua status</option>@foreach(\App\Http\Controllers\IpamController::STATUS as $k => $v)<option value="{{ $k }}" @selected(($f['status'] ?? '') === $k)>{{ $v }}</option>@endforeach</select>
+        <select class="input" name="peran" aria-label="Peran"><option value="">Semua peran</option>@foreach(collect($all)->pluck('role')->filter()->unique()->sort() as $r)<option @selected(($f['peran'] ?? '') === $r)>{{ $r }}</option>@endforeach</select>
+        <select class="input" name="site" aria-label="Site"><option value="">Semua site</option>@foreach($sites as $st)<option value="{{ $st->id }}" @selected((int) ($f['site'] ?? 0) === $st->id)>{{ $st->code }}</option>@endforeach</select>
+        <button class="btn sm">Terapkan</button>
+    </form>
+    @endif
+    <div class="bd flush">
+        @if(empty($all))
+            <div class="empty">Belum ada subnet. Impor Excel mapping IP di tab <b>Impor Excel</b>, atau klik <b>Tambah subnet</b>. Buat dulu blok besar sebagai <b>Container</b> (mis. 10.24.0.0/16), lalu subnet per VLAN di dalamnya.</div>
+        @elseif(empty($subnets))
+            <div class="empty">Tidak ada subnet yang cocok dengan filter.</div>
         @else
         <div class="table-wrap"><table class="t">
-            <thead><tr><th>Network</th><th>Gateway</th><th>Peruntukan</th><th>Pemakaian</th><th class="num">Terpakai</th></tr></thead>
+            <thead><tr><th>Network</th><th>Status</th><th>VLAN</th><th>Gateway</th><th>Peruntukan</th><th>Pemakaian</th><th class="num">Terpakai</th></tr></thead>
             <tbody>
             @foreach($subnets as $s)
-                @php($pct = $s->size > 0 ? min(100, $s->used / $s->size * 100) : 0)
+                @php($asParent = $s->children > 0 || $s->status === 'container')
+                @php($total = $s->hi - $s->lo + 1)
+                @php($pct = $asParent ? ($total ? min(100, $s->child_cover / $total * 100) : 0) : ($s->size > 0 ? min(100, $s->used / $s->size * 100) : 0))
                 <tr>
-                    <td class="name"><a class="mono" href="{{ route('ipam.show', $s->id) }}">{{ $s->cidr }}</a><small>{{ $s->name ?: 'tanpa nama' }}{{ $s->site ? ', ' . $s->site : '' }}{{ $s->note ? ', ' . $s->note : '' }}</small></td>
-                    <td class="mono">{{ $s->gateway ?? 'tidak ada' }}</td>
-                    <td class="name">@can('manage-devices')<a href="{{ route('ipam.show', $s->id) }}#peruntukan">{{ $s->purposes ?? 'belum diatur' }}</a>@else{{ $s->purposes ?? 'belum diatur' }}@endcan<small>{{ $s->recorded ? $s->recorded . ' IP tercatat' : '' }}</small></td>
+                    <td class="name"><span class="tree-ind" style="--d:{{ array_filter($f) ? 0 : $s->depth }}">@if($s->depth && ! array_filter($f))<span class="tree-arm" aria-hidden="true"></span>@endif<a class="mono" href="{{ route('ipam.show', $s->id) }}">{{ $s->cidr }}</a></span>
+                        <small style="padding-left:calc({{ array_filter($f) ? 0 : $s->depth }} * 18px)">{{ $s->name ?: 'tanpa nama' }}{{ $s->role && strcasecmp($s->role, (string) $s->name) !== 0 ? ', ' . $s->role : '' }}{{ $s->site ? ', ' . $s->site : '' }}{{ $s->children ? ', ' . $s->children . ' subnet anak' : '' }}</small></td>
+                    <td><span class="badge plain {{ $stTone[$s->status] ?? '' }}">{{ \App\Http\Controllers\IpamController::STATUS[$s->status] ?? $s->status }}</span></td>
+                    <td class="nowrap">{{ $s->vlan ? $s->vlan : '' }}@if($s->vlan_name)<small class="muted" style="display:block">{{ $s->vlan_name }}</small>@endif</td>
+                    <td class="mono">{{ $s->gateway ?? '' }}</td>
+                    <td class="name">@if($asParent)<span class="muted">{{ $s->children ? 'dibagi ke subnet anak' : 'container kosong' }}</span>@else @can('manage-devices')<a href="{{ route('ipam.show', $s->id) }}#peruntukan">{{ $s->purposes ?? 'belum diatur' }}</a>@else{{ $s->purposes ?? 'belum diatur' }}@endcan<small>{{ $s->recorded ? $s->recorded . ' IP tercatat' : '' }}</small>@endif</td>
                     <td style="min-width:140px"><div class="bar {{ $pct >= 90 ? 'crit' : ($pct >= 75 ? 'warn' : '') }}"><span style="width:{{ max(1, $pct) }}%"></span></div></td>
-                    <td class="num">{{ $s->used }} / {{ number_format($s->size, 0, ',', '.') }}</td>
+                    <td class="num nowrap">@if($asParent){{ round($pct) }}% terbagi<small class="muted" style="display:block">{{ number_format($s->child_cover, 0, ',', '.') }} / {{ number_format($total, 0, ',', '.') }}</small>@else{{ $s->used }} / {{ number_format($s->size, 0, ',', '.') }}@endif</td>
                 </tr>
             @endforeach
             </tbody>
@@ -63,11 +80,17 @@
         </div></section>
 </div>
 @can('manage-devices')
-<x-modal id="subnet-modal" title="Tambah subnet" :open="(bool) (request('tambah') || $errors->any())" :close="route('ipam.index')">
+<x-modal id="subnet-modal" title="Tambah subnet" :open="(bool) (request('tambah') || request('cidr') || $errors->any())" :close="route('ipam.index')">
     <form method="post" action="{{ route('ipam.store') }}" class="form">
                 @csrf
-                <div class="field"><label for="cidr">Subnet (CIDR)</label><input class="input mono @error('cidr') is-err @enderror" id="cidr" name="cidr" value="{{ old('cidr') }}" placeholder="10.10.5.0/24" required><x-field-error name="cidr"/></div>
+                <div class="field"><label for="cidr">Subnet (CIDR)</label><input class="input mono @error('cidr') is-err @enderror" id="cidr" name="cidr" value="{{ old('cidr', request('cidr')) }}" placeholder="10.10.5.0/24" required><x-field-error name="cidr"/></div>
                 <div class="field"><label for="name">Nama</label><input class="input" id="name" name="name" value="{{ old('name') }}" placeholder="CCTV Pit A"></div>
+                <div class="row">
+                    <div class="field"><label for="status">Status</label><select class="input" id="status" name="status">@foreach(\App\Http\Controllers\IpamController::STATUS as $k => $v)<option value="{{ $k }}" @selected(old('status', 'active') === $k)>{{ $v }}</option>@endforeach</select></div>
+                    <div class="field"><label for="role">Peran</label><input class="input" id="role" name="role" list="roles" value="{{ old('role') }}" maxlength="32" placeholder="CCTV, WiFi tamu"></div>
+                </div>
+                <datalist id="roles">@foreach($roles as $r)<option value="{{ $r }}">@endforeach</datalist>
+                @if($vlans->isNotEmpty())<div class="field"><label for="vlan_id">VLAN terdaftar</label><select class="input" id="vlan_id" name="vlan_id"><option value="">tidak ada</option>@foreach($vlans as $v)<option value="{{ $v->id }}" @selected((int) old('vlan_id') === $v->id)>{{ $v->vid }} {{ $v->name }}{{ $v->grp ? ', ' . $v->grp : '' }}</option>@endforeach</select></div>@endif
                 <div class="row">
                     <div class="field"><label for="gateway">Gateway</label><input class="input mono @error('gateway') is-err @enderror" id="gateway" name="gateway" value="{{ old('gateway') }}" placeholder="10.10.5.1"><x-field-error name="gateway"/></div>
                     <div class="field"><label for="site_id">Site</label><select class="input" id="site_id" name="site_id"><option value="">tidak ada</option>@foreach($sites as $st)<option value="{{ $st->id }}">{{ $st->code }}</option>@endforeach</select></div>

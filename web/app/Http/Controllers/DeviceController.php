@@ -96,6 +96,9 @@ class DeviceController extends Controller
         return view('devices.show', [
             'device' => $device,
             'impact' => $impact,
+            'rack' => $device->rack_id ? \Illuminate\Support\Facades\DB::table('racks')->where('id', $device->rack_id)->first(['id', 'name', 'u_height']) : null,
+            'myCables' => ($mc = \Illuminate\Support\Facades\DB::table('cables')->where('status', '<>', 'retired')->where(fn ($q) => $q->where('a_device_id', $device->id)->orWhere('b_device_id', $device->id))->get()),
+            'cableNames' => \App\Services\Cabling::names($mc),
             'pluggedIn' => \Illuminate\Support\Facades\DB::select(<<<'SQL'
                 SELECT DISTINCT ON (ml.device_id, ml.if_index) ml.device_id, ml.if_index, sw.name AS sw_name, si.name AS sw_port, ml.vlan, ml.first_seen
                 FROM interfaces i JOIN mac_locations ml ON ml.mac = i.mac JOIN devices sw ON sw.id = ml.device_id

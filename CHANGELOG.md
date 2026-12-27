@@ -19,6 +19,21 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **IPAM bertingkat**: subnet punya status (Aktif, Container, Dicadangkan, Tidak dipakai lagi) dan peran. Daftar subnet
+  tampil sebagai pohon menurut CIDR, container menunjukkan persen yang sudah dibagi ke subnet anak, dan halaman
+  container punya pencari blok kosong per ukuran yang langsung bisa dibuat jadi subnet. Tombol *Ambil IP berikutnya*
+  mencatat IP kosong pertama sebagai Dicadangkan. Catatan IP punya status (Aktif, Dicadangkan, DHCP, Tidak dipakai
+  lagi). Migrasi 0070.
+- **VLAN terdaftar**: tab *IPAM, VLAN* untuk mencatat VLAN resmi per grup (biasanya per site), dikaitkan ke subnet,
+  dan dibandingkan dengan VLAN yang terbaca dari switch: belum terdaftar, tidak terbaca, dan nama berbeda. VLAN dari
+  switch bisa didaftarkan sekaligus. Migrasi 0070.
+- **Rak dan kabel**: rak per site dengan gambar U depan dan belakang, posisi perangkat, item pasif (patch panel, PDU,
+  tray), catatan kabel port ke port (jenis, warna, panjang, status), dan lacak jalur ujung ke ujung lewat patch
+  panel. Halaman perangkat menampilkan posisi rak dan kabelnya. Migrasi 0071.
+- **Bandwidth**: menu baru berisi pemakai terbesar 24 jam dari NetFlow, simple queue yang terbaca dari MikroTik
+  (perintah `/queue simple print`, ikut Mapping IP otomatis), kapasitas dan puncak link ISP, saran (WiFi belum
+  dibatasi, link ISP penuh, pemakai besar, queue nonaktif), dan paket batas yang menghasilkan skrip RouterOS siap
+  salin (PCQ bagi rata per pengguna atau batas bersama). Skrip tidak dikirim ke router. Migrasi 0072.
 - **Mapping IP otomatis dari router**: lease DHCP dan tabel ARP beserta nama host dan komentarnya dibaca langsung dari
   router tiap 15 menit, hanya baca. MikroTik memakai login SSH di form perangkat (perintah `/ip dhcp-server lease print`
   dan `/ip arp print`), FortiGate memakai token REST API (`monitor/system/dhcp` dan `monitor/network/arp`) dengan sidik

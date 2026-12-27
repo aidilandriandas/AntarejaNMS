@@ -975,7 +975,8 @@ if (dashPanel) {
 
 // Tombol salin (mis. tautan status baru)
 $$('[data-copy]').forEach((b) => b.addEventListener('click', async () => {
-    const src = $('[data-copy-src]');
+    const src = b.dataset.copy ? $(b.dataset.copy) : $('[data-copy-src]');
+    if (!src) return;
     src.select();
     try { await navigator.clipboard.writeText(src.value); } catch { document.execCommand?.('copy'); }
     b.textContent = 'Tersalin ✓';

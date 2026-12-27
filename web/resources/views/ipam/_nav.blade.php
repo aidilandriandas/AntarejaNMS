@@ -8,6 +8,7 @@
 <nav class="tabs" aria-label="Bagian IPAM">
     <a href="{{ route('ipam.index') }}" class="{{ request()->routeIs('ipam.index', 'ipam.show') ? 'on' : '' }}">Subnet</a>
     <a href="{{ route('ipam.list') }}" class="{{ request()->routeIs('ipam.list') ? 'on' : '' }}">Daftar IP</a>
+    <a href="{{ route('ipam.vlans') }}" class="{{ request()->routeIs('ipam.vlans') ? 'on' : '' }}">VLAN</a>
     <a href="{{ route('ipam.seen') }}" class="{{ request()->routeIs('ipam.seen') ? 'on' : '' }}">Dari router</a>
     <a href="{{ route('ipam.search') }}" class="{{ request()->routeIs('ipam.search') ? 'on' : '' }}">Lacak IP / MAC</a>
     @can('manage-devices')<a href="{{ route('ipam.import') }}" class="{{ request()->routeIs('ipam.import') ? 'on' : '' }}">Impor Excel</a>@endcan

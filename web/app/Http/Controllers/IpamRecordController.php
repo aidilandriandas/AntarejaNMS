@@ -64,14 +64,16 @@ class IpamRecordController extends Controller
             'model' => ['nullable', 'string', 'max:64'],
             'location' => ['nullable', 'string', 'max:128'],
             'note' => ['nullable', 'string', 'max:255'],
+            'status' => ['nullable', 'in:' . implode(',', array_keys(IpamController::IP_STATUS))],
         ], ['ip.regex' => 'Isi alamat IPv4, mis. 10.24.28.30.', 'ip.ip' => 'Isi alamat IPv4, mis. 10.24.28.30.']);
         $d += ['name' => null, 'mac' => null, 'model' => null, 'location' => null, 'note' => null];
+        $d['status'] = ($d['status'] ?? null) ?: 'active';
         if ($d['mac'] !== null && $d['mac'] !== '') {
             $d['mac'] = IpamImport::mac($d['mac']) ?? throw ValidationException::withMessages(['mac' => 'Format MAC tidak dikenali, mis. 58:d6:1f:56:d8:9c.']);
         }
         $exists = DB::table('ip_records')->where('ip', $d['ip'])->exists();
         DB::table('ip_records')->upsert([$d + ['source' => 'manual', 'created_at' => now(), 'updated_at' => now()]], ['ip'],
-            ['name', 'kind', 'mac', 'model', 'location', 'note', 'source', 'updated_at']);
+            ['name', 'kind', 'mac', 'model', 'location', 'note', 'status', 'source', 'updated_at']);
         Audit::log($exists ? 'updated' : 'created', "Catatan IP {$d['ip']}" . ($d['name'] ? " ({$d['name']})" : '') . ($exists ? ' diubah' : ' ditambahkan'));
 
         return redirect()->route('ipam.list', ['q' => $d['ip']])->with('ok', "Catatan {$d['ip']} disimpan.");

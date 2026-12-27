@@ -15,10 +15,102 @@ use Illuminate\Validation\Rule;
  */
 class IpamController extends Controller
 {
+    /** Status subnet ala NetBox: container hanya wadah subnet anak, tidak dipakai langsung. */
+    public const STATUS = ['active' => 'Aktif', 'container' => 'Container', 'reserved' => 'Dicadangkan', 'deprecated' => 'Tidak dipakai lagi'];
+
+    /** Status catatan IP. */
+    public const IP_STATUS = ['active' => 'Aktif', 'reserved' => 'Dicadangkan', 'dhcp' => 'DHCP', 'deprecated' => 'Tidak dipakai lagi'];
+
+    /** Saran peran subnet (bebas diisi lain). */
+    public const ROLES = ['Manajemen', 'Server', 'CCTV', 'WiFi karyawan', 'WiFi tamu', 'Office', 'Radio backhaul', 'VoIP', 'IoT / sensor', 'Point to point', 'Publik'];
+
+    /** Susun subnet menjadi pohon (induk = subnet terkecil yang memuatnya): tambah depth, parent_id, children, dan cakupan anak. */
+    public static function tree(array $subnets): array
+    {
+        foreach ($subnets as $x) {
+            [$net, $bits] = explode('/', $x->cidr);
+            $x->lo = ip2long($net);
+            $x->bits = (int) $bits;
+            $x->hi = $x->lo + 2 ** (32 - $x->bits) - 1;
+            $x->children = 0;
+            $x->child_cover = 0;
+        }
+        usort($subnets, fn ($a, $b) => [$a->lo, $a->bits] <=> [$b->lo, $b->bits]);
+        $stack = [];
+        foreach ($subnets as $x) {
+            while ($stack && ! ($x->lo >= end($stack)->lo && $x->hi <= end($stack)->hi && $x->bits > end($stack)->bits)) {
+                array_pop($stack);
+            }
+            $parent = $stack ? end($stack) : null;
+            $x->depth = count($stack);
+            $x->parent_id = $parent?->id;
+            if ($parent) {
+                $parent->children++;
+                $parent->child_cover += $x->hi - $x->lo + 1;
+            }
+            $stack[] = $x;
+        }
+
+        return $subnets;
+    }
+
+    /** Blok kosong berukuran /$bits di dalam subnet induk, tidak bertabrakan dengan subnet yang sudah ada. */
+    public static function freeBlocks(string $cidr, int $bits, int $limit = 8): array
+    {
+        [$net, $pb] = explode('/', $cidr);
+        $lo = ip2long($net);
+        $hi = $lo + 2 ** (32 - (int) $pb) - 1;
+        $taken = collect(DB::select('SELECT cidr::text AS c FROM subnets WHERE cidr << ?::cidr', [$cidr]))->map(function ($r) {
+            [$n, $b] = explode('/', $r->c);
+
+            return [ip2long($n), ip2long($n) + 2 ** (32 - (int) $b) - 1];
+        })->sortBy(0)->values()->all();
+        $step = 2 ** (32 - $bits);
+        $out = [];
+        for ($a = $lo, $i = 0; $a + $step - 1 <= $hi && count($out) < $limit && $i < 65536; $i++) {
+            $b = $a + $step - 1;
+            $clash = null;
+            foreach ($taken as [$tl, $th]) {
+                if ($tl <= $b && $th >= $a) {
+                    $clash = $th;
+                    break;
+                }
+            }
+            if ($clash === null) {
+                $out[] = long2ip($a) . '/' . $bits;
+                $a += $step;
+            } else {
+                $a = (intdiv($clash - $lo, $step) + 1) * $step + $lo; // lompat ke blok sejajar setelah subnet yang bentrok
+            }
+        }
+
+        return $out;
+    }
+
+    /** IP kosong pertama dari $from sampai $to: tidak tercatat, tidak di ARP, bukan IP interface atau perangkat, bukan gateway. */
+    public static function firstFree(string $from, string $to, ?string $gateway): ?string
+    {
+        $n = ip2long($to) - ip2long($from);
+        if ($n < 0) {
+            return null;
+        }
+        $r = DB::selectOne(<<<'SQL'
+            SELECT host(c.ip) AS ip FROM (SELECT (?::inet + g) AS ip FROM generate_series(0::bigint, ?::bigint) g) c
+            WHERE NOT EXISTS (SELECT 1 FROM ip_records r WHERE r.ip = c.ip)
+              AND NOT EXISTS (SELECT 1 FROM arp_entries a WHERE a.ip = c.ip)
+              AND NOT EXISTS (SELECT 1 FROM device_ips di WHERE di.ip = c.ip)
+              AND NOT EXISTS (SELECT 1 FROM devices d WHERE d.host = host(c.ip))
+              AND (?::inet IS NULL OR c.ip <> ?::inet)
+            ORDER BY c.ip LIMIT 1
+        SQL, [$from, min($n, 65535), $gateway, $gateway]);
+
+        return $r?->ip;
+    }
+
     public function index(Request $request)
     {
         $subnets = DB::select(<<<'SQL'
-            SELECT s.id, s.cidr::text AS cidr, s.name, s.vlan, s.vlan_name, s.iface, host(s.gateway) AS gateway, s.note, s.source, st.code AS site,
+            SELECT s.id, s.cidr::text AS cidr, s.name, s.vlan, s.vlan_name, s.iface, host(s.gateway) AS gateway, s.note, s.source, s.status, s.role, s.site_id, st.code AS site,
                 CASE WHEN masklen(s.cidr) >= 31 THEN 2 ^ (32 - masklen(s.cidr)) ELSE 2 ^ (32 - masklen(s.cidr)) - 2 END AS size,
                 (SELECT count(*) FROM (
                     SELECT ip FROM arp_entries a WHERE a.ip << s.cidr AND a.last_seen > now() - interval '7 days'
@@ -31,8 +123,20 @@ class IpamController extends Controller
             ORDER BY s.cidr
         SQL);
 
+        $subnets = self::tree($subnets);
+        $f = $request->validate(['status' => ['nullable', Rule::in(array_keys(self::STATUS))], 'peran' => ['nullable', 'string', 'max:32'], 'site' => ['nullable', 'integer']]);
+        $all = $subnets;
+        if (array_filter($f)) {
+            $subnets = array_values(array_filter($subnets, fn ($x) => (empty($f['status']) || $x->status === $f['status'])
+                && (empty($f['peran']) || $x->role === $f['peran']) && (empty($f['site']) || (int) $x->site_id === (int) $f['site'])));
+        }
+
         return view('ipam.index', [
             'subnets' => $subnets,
+            'all' => $all,
+            'f' => $f,
+            'roles' => collect(self::ROLES)->merge(collect($all)->pluck('role')->filter())->unique()->sort()->values(),
+            'vlans' => self::vlanOptions(),
             'sites' => Site::orderBy('code')->get(),
             'conflicts' => Problem::open()->where('kind', 'ip_conflict')->with('device')->orderByDesc('started_at')->get(),
             'changes' => DB::table('arp_changes as c')->join('devices as d', 'd.id', '=', 'c.reporter_id')->where('c.at', '>', now()->subDay())
@@ -52,13 +156,32 @@ class IpamController extends Controller
         ]);
     }
 
+    /** VLAN terdaftar untuk pilihan di form subnet. */
+    public static function vlanOptions()
+    {
+        return DB::table('vlans as v')->leftJoin('vlan_groups as g', 'g.id', '=', 'v.group_id')->orderBy('g.name')->orderBy('v.vid')
+            ->get(['v.id', 'v.vid', 'v.name', 'g.name as grp']);
+    }
+
     public function show(Request $request, int $subnet)
     {
         $s = DB::selectOne('SELECT s.*, s.cidr::text AS cidr_text, host(s.gateway) AS gateway_text, masklen(s.cidr) AS bits, host(network(s.cidr)) AS net, st.code AS site
             FROM subnets s LEFT JOIN sites st ON st.id = s.site_id WHERE s.id = ?', [$subnet]);
         abort_unless($s, 404);
+        $parents = DB::select('SELECT id, cidr::text AS cidr, name FROM subnets WHERE cidr >> ?::cidr ORDER BY masklen(cidr)', [$s->cidr_text]);
+        $kids = collect(self::tree(DB::select(<<<'SQL'
+            SELECT s.id, s.cidr::text AS cidr, s.name, s.status, s.role, s.vlan,
+                CASE WHEN masklen(s.cidr) >= 31 THEN 2 ^ (32 - masklen(s.cidr)) ELSE 2 ^ (32 - masklen(s.cidr)) - 2 END AS size,
+                (SELECT count(*) FROM (SELECT ip FROM arp_entries a WHERE a.ip << s.cidr AND a.last_seen > now() - interval '7 days'
+                    UNION SELECT ip FROM device_ips di WHERE di.ip << s.cidr UNION SELECT ip FROM ip_records r WHERE r.ip << s.cidr) u) AS used
+            FROM subnets s WHERE s.cidr << ?::cidr
+        SQL, [$s->cidr_text])))->where('parent_id', null)->values(); // anak langsung (depth 0 di dalam induk ini)
+        $cover = $kids->sum(fn ($k) => $k->hi - $k->lo + 1);
+        $want = $request->integer('ukuran') ?: null;
+        $blocks = $want && $want > $s->bits && $want <= 30 ? self::freeBlocks($s->cidr_text, $want) : [];
+        $vlan = $s->vlan_id ? DB::table('vlans as v')->leftJoin('vlan_groups as g', 'g.id', '=', 'v.group_id')->where('v.id', $s->vlan_id)->first(['v.vid', 'v.name', 'g.name as grp']) : null;
         $bits = (int) $s->bits;
-        $big = $bits < 22; // > 1024 alamat: tampilkan daftar terpakai saja
+        $big = $bits < 22 || $s->status === 'container'; // > 1024 alamat atau container: tampilkan daftar terpakai saja
         $rows = DB::select(<<<'SQL'
             SELECT host(x.ip) AS ip, x.kind, x.mac, x.last_seen, x.reporter, x.device_id, x.device_name
             FROM (
@@ -151,7 +274,8 @@ class IpamController extends Controller
         }
         $conflictIps = Problem::open()->where('kind', 'ip_conflict')->pluck('sensor_key')->map(fn ($k) => substr($k, 3))->flip();
 
-        return view('ipam.show', ['s' => $s, 'ips' => collect($ips)->values(), 'grid' => $grid, 'free' => $free, 'big' => $big, 'conflictIps' => $conflictIps, 'ranges' => $ranges,
+        return view('ipam.show', ['parents' => $parents, 'kids' => $kids, 'cover' => $cover, 'want' => $want, 'blocks' => $blocks, 'vlan' => $vlan,
+            'vlans' => self::vlanOptions(), 'roles' => self::ROLES, 's' => $s, 'ips' => collect($ips)->values(), 'grid' => $grid, 'free' => $free, 'big' => $big, 'conflictIps' => $conflictIps, 'ranges' => $ranges,
             'edit' => $ranges->firstWhere('id', (int) $request->query('range')),
             'sites' => Site::orderBy('code')->get()]);
     }
@@ -218,8 +342,9 @@ class IpamController extends Controller
         $d = $request->validate([
             'name' => ['nullable', 'string', 'max:128'], 'site_id' => ['nullable', 'integer', 'exists:sites,id'],
             'note' => ['nullable', 'string', 'max:1000'], 'gateway' => ['nullable', 'ip'],
-        ]);
+        ] + self::extraRules());
         $this->checkGateway($d, $cidr);
+        $d = self::withVlan($d);
         DB::table('subnets')->where('id', $subnet)->update($d + ['updated_at' => now()]);
         Audit::log('updated', "Subnet #{$subnet} diubah");
 
@@ -242,7 +367,7 @@ class IpamController extends Controller
             'cidr' => ['required', 'string', 'max:43', 'regex:/^\d{1,3}(\.\d{1,3}){3}\/([8-9]|[12]\d|3[0-2])$/'],
             'name' => ['nullable', 'string', 'max:128'], 'site_id' => ['nullable', 'integer', 'exists:sites,id'],
             'note' => ['nullable', 'string', 'max:1000'], 'gateway' => ['nullable', 'ip'],
-        ], ['cidr.regex' => 'Format CIDR IPv4, mis. 10.10.5.0/24.']);
+        ] + self::extraRules(), ['cidr.regex' => 'Format CIDR IPv4, mis. 10.10.5.0/24.']);
         [$ip, $bits] = explode('/', $d['cidr']);
         if (ip2long($ip) === false) {
             throw \Illuminate\Validation\ValidationException::withMessages(['cidr' => 'Alamat IP tidak valid.']);
@@ -253,7 +378,62 @@ class IpamController extends Controller
         }
         $this->checkGateway($d, $d['cidr']);
 
+        return self::withVlan($d);
+    }
+
+    private static function extraRules(): array
+    {
+        return ['status' => ['nullable', Rule::in(array_keys(self::STATUS))], 'role' => ['nullable', 'string', 'max:32'], 'vlan_id' => ['nullable', 'integer', 'exists:vlans,id']];
+    }
+
+    /** Status bawaan aktif; VLAN terdaftar ikut mengisi nomor dan nama VLAN subnet. */
+    private static function withVlan(array $d): array
+    {
+        $d['status'] = ($d['status'] ?? null) ?: 'active';
+        if (array_key_exists('vlan_id', $d) && $d['vlan_id']) {
+            $v = DB::table('vlans')->where('id', $d['vlan_id'])->first(['vid', 'name']);
+            $d['vlan'] = $v->vid;
+            $d['vlan_name'] = $v->name;
+        }
+
         return $d;
+    }
+
+    /** Ambil IP kosong berikutnya di subnet (atau range peruntukan) dan langsung catat sebagai dicadangkan. */
+    public function takeNext(Request $request, int $subnet)
+    {
+        $s = DB::selectOne('SELECT id, cidr::text AS cidr, host(network(cidr)) AS net, host(broadcast(cidr)) AS bc, masklen(cidr) AS bits, host(gateway) AS gw, status FROM subnets WHERE id = ?', [$subnet]);
+        abort_unless($s, 404);
+        $d = $request->validate([
+            'name' => ['required', 'string', 'max:128'], 'kind' => ['required', Rule::in(array_keys(\App\Services\IpamImport::KINDS))],
+            'range_id' => ['nullable', 'integer'], 'note' => ['nullable', 'string', 'max:255'],
+        ], ['name.required' => 'Isi nama untuk IP yang diambil.']);
+        if ($s->status === 'container') {
+            throw \Illuminate\Validation\ValidationException::withMessages(['name' => 'Subnet ini container. Ambil IP dari subnet anaknya.']);
+        }
+        [$from, $to] = $s->bits >= 31 ? [$s->net, $s->bc] : [long2ip(ip2long($s->net) + 1), long2ip(ip2long($s->bc) - 1)];
+        $label = $s->cidr;
+        if (! empty($d['range_id'])) {
+            $r = DB::table('ip_ranges')->where('subnet_id', $subnet)->where('id', $d['range_id'])->first();
+            abort_unless($r, 404);
+            [$from, $to, $label] = [$r->start_ip, $r->end_ip, $r->purpose];
+        }
+        $ip = DB::transaction(function () use ($from, $to, $s, $d) {
+            DB::statement('LOCK TABLE ip_records IN SHARE ROW EXCLUSIVE MODE');
+            $ip = self::firstFree($from, $to, $s->gw);
+            if ($ip) {
+                DB::table('ip_records')->insert(['ip' => $ip, 'name' => $d['name'], 'kind' => $d['kind'], 'note' => $d['note'] ?? null,
+                    'status' => 'reserved', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
+            }
+
+            return $ip;
+        });
+        if (! $ip) {
+            return back()->withErrors(['name' => "Tidak ada IP kosong di {$label}."])->withInput();
+        }
+        Audit::log('created', "IP {$ip} diambil untuk {$d['name']} dari {$label} (dicadangkan)");
+
+        return back()->with('ok', "IP {$ip} dicadangkan untuk {$d['name']}. Ubah status jadi Aktif setelah perangkat terpasang.");
     }
 
     private function checkGateway(array $d, string $cidr): void

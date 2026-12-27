@@ -85,7 +85,7 @@ func (r *Runner) timeout() time.Duration {
 }
 
 func (r *Runner) one(ctx context.Context, t target) {
-	entries, fp, err := r.read(ctx, t)
+	entries, queues, fp, err := r.read(ctx, t)
 	if err != nil {
 		r.Log.Warn("mapping IP: baca router gagal", "perangkat", t.Name, "galat", err)
 		msg := err.Error()
@@ -100,40 +100,46 @@ func (r *Runner) one(ctx context.Context, t target) {
 		r.Log.Warn("mapping IP: simpan gagal", "perangkat", t.Name, "galat", err)
 		return
 	}
+	if queues != nil {
+		if err := SaveQueues(ctx, r.DB, t.ID, *queues); err != nil {
+			r.Log.Warn("mapping IP: simpan queue gagal", "perangkat", t.Name, "galat", err)
+		}
+	}
 	_, _ = r.DB.Exec(ctx, `UPDATE devices SET ipmap_at = now(), ipmap_ok = true, ipmap_error = NULL, ipmap_count = $2, ipmap_requested = false,
 		ipmap_tls_fp = CASE WHEN ipmap_kind = 'fortigate' THEN COALESCE(ipmap_tls_fp, NULLIF($3, '')) ELSE ipmap_tls_fp END,
 		ssh_hostkey = CASE WHEN ipmap_kind = 'mikrotik' THEN COALESCE(ssh_hostkey, NULLIF($3, '')) ELSE ssh_hostkey END WHERE id = $1`, t.ID, n, fp)
 }
 
-func (r *Runner) read(ctx context.Context, t target) ([]Entry, string, error) {
+func (r *Runner) read(ctx context.Context, t target) ([]Entry, *[]Queue, string, error) {
 	switch t.Kind {
 	case "mikrotik":
 		if t.User == "" || t.PassEnc == nil || *t.PassEnc == "" {
-			return nil, "", errors.New("login SSH belum diisi di form perangkat (bagian Backup konfigurasi)")
+			return nil, nil, "", errors.New("login SSH belum diisi di form perangkat (bagian Backup konfigurasi)")
 		}
 		pass, err := r.Box.Decrypt(*t.PassEnc)
 		if err != nil {
-			return nil, "", errors.New("password SSH tidak bisa dibuka (kunci aplikasi berubah?)")
+			return nil, nil, "", errors.New("password SSH tidak bisa dibuka (kunci aplikasi berubah?)")
 		}
 		known := ""
 		if t.HostKey != nil {
 			known = *t.HostKey
 		}
-		outs, hk, err := configbak.Run(ctx, t.Host, t.SSHPort, t.User, pass, known, r.timeout(), MikroTikCommands)
+		outs, hk, err := configbak.Run(ctx, t.Host, t.SSHPort, t.User, pass, known, r.timeout(), append([]string{QueueCommand}, MikroTikCommands...))
 		if err != nil {
-			return nil, hk, err
+			return nil, nil, hk, err
 		}
 		var res []Entry
-		res = append(res, ParseMikroTik("dhcp", outs[0])...)
-		res = append(res, ParseMikroTik("arp", outs[1])...)
-		return res, hk, nil
+		res = append(res, ParseMikroTik("dhcp", outs[1])...)
+		res = append(res, ParseMikroTik("arp", outs[2])...)
+		qs := ParseQueues(outs[0])
+		return res, &qs, hk, nil
 	case "fortigate":
 		if t.TokenEnc == nil || *t.TokenEnc == "" {
-			return nil, "", errors.New("token REST API FortiGate belum diisi di form perangkat")
+			return nil, nil, "", errors.New("token REST API FortiGate belum diisi di form perangkat")
 		}
 		tok, err := r.Box.Decrypt(*t.TokenEnc)
 		if err != nil {
-			return nil, "", errors.New("token FortiGate tidak bisa dibuka (kunci aplikasi berubah?)")
+			return nil, nil, "", errors.New("token FortiGate tidak bisa dibuka (kunci aplikasi berubah?)")
 		}
 		known := ""
 		if t.TLSPrint != nil {
@@ -142,22 +148,22 @@ func (r *Runner) read(ctx context.Context, t target) ([]Entry, string, error) {
 		c := NewForti(t.Host, t.HTTPSPort, tok, known, r.timeout())
 		dhcp, err := c.get(ctx, "/api/v2/monitor/system/dhcp")
 		if err != nil {
-			return nil, c.Seen, err
+			return nil, nil, c.Seen, err
 		}
 		res, err := ParseFortiDHCP(dhcp)
 		if err != nil {
-			return nil, c.Seen, fmt.Errorf("jawaban DHCP FortiGate tidak bisa dibaca: %w", err)
+			return nil, nil, c.Seen, fmt.Errorf("jawaban DHCP FortiGate tidak bisa dibaca: %w", err)
 		}
 		if arp, err := c.get(ctx, "/api/v2/monitor/network/arp"); err == nil {
 			if a, err := ParseFortiARP(arp); err == nil {
 				res = append(res, a...)
 			}
 		} else if !errors.Is(err, errNotFound) {
-			return nil, c.Seen, err
+			return nil, nil, c.Seen, err
 		}
-		return res, c.Seen, nil
+		return res, nil, c.Seen, nil
 	}
-	return nil, "", fmt.Errorf("jenis %q tidak didukung", t.Kind)
+	return nil, nil, "", fmt.Errorf("jenis %q tidak didukung", t.Kind)
 }
 
 // Forti klien REST FortiGate dengan sidik sertifikat yang dipercaya saat pertama terhubung (sertifikat FortiGate

@@ -91,6 +91,13 @@ class AuthorizationAuditTest extends TestCase
             'scan' => DB::table('discovery_scans')->insertGetId(['cidr' => '10.99.1.0/24']),
             'plan' => DB::table('map_plans')->insertGetId(['name' => 'QA', 'mime' => 'image/png', 'width' => 1, 'height' => 1, 'sha256' => str_repeat('b', 64), 'data' => DB::raw("'\\x89504e47'::bytea")]),
             'backup' => DB::table('backups')->insertGetId(['kind' => 'manual']),
+            'rack' => $rack = DB::table('racks')->insertGetId(['name' => 'QA rak']),
+            'item' => $pp = DB::table('rack_items')->insertGetId(['rack_id' => $rack, 'name' => 'QA PP']),
+            'cable' => DB::table('cables')->insertGetId(['a_device_id' => $dev, 'a_port' => 'e1', 'b_item_id' => $pp, 'b_port' => '1']),
+            'vlan' => DB::table('vlans')->insertGetId(['vid' => 99, 'name' => 'QA']),
+            'group' => DB::table('vlan_groups')->insertGetId(['name' => 'QA grup']),
+            'policy' => DB::table('bw_policies')->insertGetId(['name' => 'QA paket', 'target' => '10.99.0.0/24']),
+            'router' => $dev,
             'version' => DB::table('device_configs')->insertGetId(['device_id' => $dev, 'sha256' => str_repeat('c', 64), 'lines' => 1, 'size_bytes' => 1, 'content_enc' => Crypt::encryptString('x')]),
         ];
         $viewer = $this->user('viewer');

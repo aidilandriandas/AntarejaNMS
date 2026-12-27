@@ -294,6 +294,26 @@
 </div></section>
 @endif
 
+<section class="card" id="ipam-bertingkat"><div class="hd"><h2>IPAM, VLAN, rak dan kabel</h2></div><div class="bd">
+    <ul class="help-list">
+        <li><b>Subnet bertingkat</b>: buat blok besar dengan status <i>Container</i> (mis. 10.24.0.0/16 untuk satu site), lalu subnet per VLAN di dalamnya. Daftar subnet tampil sebagai pohon, container menunjukkan berapa persen sudah dibagi ke subnet anak.</li>
+        <li><b>Cari blok kosong</b>: buka container, pilih ukuran (mis. /24), klik <b>Cari</b>. Klik blok yang muncul untuk langsung membuat subnetnya.</li>
+        <li><b>Ambil IP berikutnya</b>: di halaman subnet, isi untuk apa IP itu lalu klik <b>Ambil dan cadangkan</b>. IP kosong pertama langsung dicatat dengan status Dicadangkan supaya tidak dipakai orang lain.</li>
+        <li><b>VLAN terdaftar</b> (IPAM, tab VLAN): catatan resmi VLAN per grup, biasanya satu grup per site. ANTAREJA membandingkannya dengan VLAN yang terbaca dari switch: VLAN yang belum dicatat, VLAN yang tidak terbaca di switch mana pun, dan nama yang berbeda.</li>
+        <li><b>Rak</b>: tambah rak, pasang perangkat di posisi U (depan atau belakang), dan tambah item pasif seperti patch panel atau PDU. Posisi yang bertumpuk ditolak.</li>
+        <li><b>Kabel</b>: catat kabel dari port ke port. Untuk jalur lewat patch panel, catat kabel depan dan belakang di nomor port patch panel yang sama. Tombol <b>Lacak</b> menampilkan jalur lengkap dari ujung ke ujung.</li>
+    </ul>
+</div></section>
+
+<section class="card" id="bandwidth"><div class="hd"><h2>Bandwidth</h2></div><div class="bd">
+    <ul class="help-list">
+        <li>Menu <b>Bandwidth</b> menampilkan pemakai terbesar 24 jam (dari NetFlow), queue yang sudah ada di router MikroTik, kapasitas dan puncak link ISP, serta saran.</li>
+        <li>Queue dibaca lewat login SSH yang sama dengan Mapping IP otomatis, hanya perintah print. Pemakaian per IP butuh Traffic Flow di MikroTik yang dikirim ke server ANTAREJA port 2055.</li>
+        <li><b>Paket batas</b> dibuat di ANTAREJA, lalu ANTAREJA membuat skrip RouterOS (PCQ bagi rata per pengguna atau satu batas bersama). Skrip disalin sendiri ke Terminal router. ANTAREJA tidak pernah mengirim konfigurasi ke router.</li>
+        <li>Untuk WiFi, pakai PCQ dengan batas per pengguna. Batasi total sedikit di bawah kapasitas ISP supaya latensi tetap rendah saat ramai.</li>
+    </ul>
+</div></section>
+
 <section class="card" id="site"><div class="hd"><h2>Collector site</h2></div><div class="bd">
     <ul class="help-list">
         <li>Perangkat di site yang jalurnya ke pusat bisa putus (radio, VSAT) dipantau oleh <b>collector site</b> yang dipasang di site itu. Di halaman perangkat tertulis <i>Dipantau dari collector site ...</i>.</li>

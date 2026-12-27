@@ -58,6 +58,7 @@
                 <a href="{{ route('devices.index') }}" class="{{ $nav('devices.*') }}"><x-icon name="server"/>Perangkat
                     @if($downCount)<span class="count" title="{{ $downCount }} perangkat down">{{ $downCount }}</span>@endif</a>
                 <a href="{{ route('graphs.index') }}" class="{{ $nav('graphs.*') }}"><x-icon name="chart"/>Grafik trafik</a>
+                <a href="{{ route('bandwidth.index') }}" class="{{ $nav('bandwidth.*') }}"><x-icon name="gauge"/>Bandwidth</a>
                 <a href="{{ route('topology.index') }}" class="{{ $nav('topology.*') }}"><x-icon name="share"/>Topologi</a>
                 <a href="{{ route('map.index') }}" class="{{ $nav('map.*') }}"><x-icon name="map-pin"/>Peta lokasi</a>
                 <a href="{{ route('wireless.index') }}" class="{{ $nav('wireless.*') }}"><x-icon name="antenna"/>Link radio</a>
@@ -73,6 +74,7 @@
                 <a href="{{ route('checks.index') }}" class="{{ $nav('checks.*') }}"><x-icon name="check"/>Cek layanan</a>
                 <a href="{{ route('sensors.index') }}" class="{{ $nav('sensors.*') }}"><x-icon name="gauge"/>Sensor</a>
                 <a href="{{ route('ipam.index') }}" class="{{ $nav('ipam.*') }}"><x-icon name="grid"/>IPAM</a>
+                <a href="{{ route('racks.index') }}" class="{{ $nav('racks.*') ?: $nav('cables.*') }}"><x-icon name="server"/>Rak & kabel</a>
                 <a href="{{ route('cctv.index') }}" class="{{ $nav('cctv.*') }}"><x-icon name="camera"/>CCTV</a>
             </details>
             <details {{ $open('events.*', 'anomalies.*', 'logs.*', 'traps.*') }}>
