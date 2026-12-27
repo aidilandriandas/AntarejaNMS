@@ -24,6 +24,15 @@ class BandwidthTest extends TestCase
         $this->assertFalse(Bandwidth::covers($r, '10.24.0.0/16'));
     }
 
+    public function test_tombol_isi_login_router(): void
+    {
+        Http::fake(['*' => Http::response(['status' => 'success', 'data' => ['resultType' => 'vector', 'result' => []]])]);
+        $r = Device::create(['name' => 'ROUTER BARU', 'host' => '10.24.0.9', 'category' => 'core']);
+        $this->actingAs($this->user('engineer'));
+        $this->get(route('bandwidth.index'))->assertSee('Isi login ROUTER BARU')->assertSee(route('devices.edit', ['device' => $r->id, 'buka' => 'ipmap']), false);
+        $this->get(route('devices.edit', ['device' => $r->id, 'buka' => 'ipmap']))->assertOk()->assertSee('id="ipmap"  open', false);
+    }
+
     public function test_halaman_saran_paket_dan_skrip(): void
     {
         Http::fake(['*' => Http::response(['status' => 'success', 'data' => ['resultType' => 'vector', 'result' => []]])]);

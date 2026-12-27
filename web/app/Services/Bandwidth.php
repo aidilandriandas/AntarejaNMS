@@ -197,7 +197,7 @@ class Bandwidth
             $out[] = ['info', "{$off} queue di router dalam keadaan nonaktif", 'Queue nonaktif tidak membatasi apa pun. Hapus bila tidak dipakai supaya daftar queue tetap rapi.', null];
         }
         if ($routers === 0) {
-            $out[] = ['info', 'Queue di router belum terbaca', 'Aktifkan Mapping IP otomatis (MikroTik lewat SSH) di form router. Simple queue ikut dibaca tiap 15 menit, hanya baca.', null];
+            $out[] = ['info', 'Queue di router belum terbaca', 'Buka Perangkat, pilih router MikroTik, klik Ubah. Isi User dan Password SSH di bagian Backup konfigurasi, lalu di Mapping IP otomatis pilih MikroTik (lewat SSH) dan simpan. Cukup user grup read. Queue dibaca tiap 15 menit, hanya baca.', null];
         }
         if ($usage->isEmpty()) {
             $host = parse_url(url('/'), PHP_URL_HOST) ?: 'IP server ANTAREJA';

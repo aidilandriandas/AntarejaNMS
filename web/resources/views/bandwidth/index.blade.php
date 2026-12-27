@@ -53,7 +53,9 @@
 </div></section>
 
 <section class="card"><div class="hd"><h2>Queue di router</h2><span class="sub">{{ $queues->count() }}</span></div><div class="bd flush">
-    @if($queues->isEmpty())<div class="empty">@if($routers->isEmpty())Belum ada router MikroTik yang dibaca. Aktifkan Mapping IP otomatis di form router.@else Router sudah dibaca, tapi belum ada simple queue.@endif</div>@else
+    @if($queues->isEmpty())<div class="empty">@if($routers->isEmpty())Belum ada router MikroTik yang dibaca. Isi User dan Password SSH router, lalu pilih <b>MikroTik (lewat SSH)</b> di bagian Mapping IP otomatis.
+        @if($can && $allRouters->isNotEmpty())<div class="filters" style="justify-content:center;margin-top:10px">@foreach($allRouters->take(8) as $r)<a class="btn sm" href="{{ route('devices.edit', ['device' => $r->id, 'buka' => 'ipmap']) }}#ssh"><x-icon name="edit"/>Isi login {{ $r->name }}</a>@endforeach</div>@endif
+        @else Router sudah dibaca, tapi belum ada simple queue.@endif</div>@else
     <div class="table-wrap"><table class="t">
         <thead><tr><th>Queue</th><th>Target</th><th class="num">Maks turun</th><th class="num">Maks naik</th></tr></thead>
         <tbody>@foreach($queues as $q)

@@ -130,7 +130,7 @@
             <p class="hint muted" style="margin:0">Kredensial disimpan terenkripsi dan tidak pernah ditampilkan kembali.</p>
         </div>
 
-        <details class="thr" @if($errors->has('ssh_*') || $errors->has('cfg_type') || $device->cfg_type) open @endif>
+        <details class="thr" id="ssh" @if($errors->has('ssh_*') || $errors->has('cfg_type') || $device->cfg_type || request('buka') === 'ipmap') open @endif>
             <summary class="section-title" style="cursor:pointer;list-style:none">Backup konfigurasi (SSH, hanya baca) {{ $device->cfg_type ? '(aktif)' : '' }}</summary>
             <p class="hint muted" style="margin:10px 0">Konfigurasi diambil harian dan saat diminta; perubahan dicatat sebagai versi dengan diff. Hanya perintah tampil/ekspor yang dijalankan, tidak ada yang mengubah perangkat. Disarankan user khusus dengan hak <em>read</em>.</p>
             <div class="row r3">
@@ -144,7 +144,7 @@
                 placeholder="{{ $device->hasSecret('ssh_password_enc') ? '•••••• (tersimpan, kosongkan bila tetap)' : '' }}"><x-field-error name="ssh_password"/></div>
         </details>
 
-        <details class="thr" @if($errors->has('ipmap_*') || $device->ipmap_kind) open @endif>
+        <details class="thr" id="ipmap" @if($errors->has('ipmap_*') || $device->ipmap_kind || request('buka') === 'ipmap') open @endif>
             <summary class="section-title" style="cursor:pointer;list-style:none">Mapping IP otomatis (DHCP dan ARP, hanya baca) {{ $device->ipmap_kind ? '(aktif)' : '' }}</summary>
             <p class="hint muted" style="margin:10px 0">Untuk router atau firewall yang membagi IP. Daftar lease DHCP dan tabel ARP beserta nama host dan komentarnya dibaca tiap 15 menit, lalu mengisi Daftar IP di IPAM secara otomatis. Catatan IP yang diisi manual atau dari Excel tidak ditimpa. Tidak ada perintah yang mengubah perangkat.</p>
             <div class="row r3">
