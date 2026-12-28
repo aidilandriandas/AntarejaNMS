@@ -31,10 +31,52 @@ var MikroTikCommands = []string{
 }
 
 var (
-	reKV     = regexp.MustCompile(`([a-z][a-z0-9-]*)=("(?:[^"\\]|\\.)*"|\S*)`)
+	reKey    = regexp.MustCompile(`(?:^|\s)([a-z][a-z0-9-]*)=`)
 	reIndex  = regexp.MustCompile(`^\s*(\d+)\s+([A-Za-z]*)\s`)
 	reInline = regexp.MustCompile(`;;;\s*(.*?)\s*(?:\s[a-z][a-z0-9-]*=|$)`)
 )
+
+// parseKV membaca pasangan key=value dari satu baris "print terse". RouterOS tidak selalu memberi tanda kutip pada
+// nilai yang berisi spasi (mis. comment=HP - HCGA), jadi nilai tanpa kutip berlanjut sampai key berikutnya.
+func parseKV(line string) map[string]string {
+	kv := map[string]string{}
+	pos := 0
+	for pos < len(line) {
+		m := reKey.FindStringSubmatchIndex(line[pos:])
+		if m == nil {
+			break
+		}
+		key := line[pos+m[2] : pos+m[3]]
+		start := pos + m[1]
+		if start < len(line) && line[start] == '"' {
+			end := start + 1
+			for end < len(line) && line[end] != '"' {
+				if line[end] == '\\' {
+					end++
+				}
+				end++
+			}
+			if end >= len(line) {
+				end = len(line) - 1
+			}
+			if _, dup := kv[key]; !dup {
+				kv[key] = unquote(line[start : end+1])
+			}
+			pos = end + 1
+			continue
+		}
+		next := reKey.FindStringIndex(line[start:])
+		end := len(line)
+		if next != nil {
+			end = start + next[0]
+		}
+		if _, dup := kv[key]; !dup {
+			kv[key] = strings.TrimSpace(line[start:end])
+		}
+		pos = end
+	}
+	return kv
+}
 
 func unquote(v string) string {
 	if len(v) >= 2 && v[0] == '"' && v[len(v)-1] == '"' {
@@ -69,10 +111,7 @@ func ParseMikroTik(kind, out string) []Entry {
 		if t == "" || strings.HasPrefix(t, "Flags:") || strings.HasPrefix(t, "Columns:") {
 			continue
 		}
-		kv := map[string]string{}
-		for _, m := range reKV.FindAllStringSubmatch(t, -1) {
-			kv[m[1]] = unquote(m[2])
-		}
+		kv := parseKV(t)
 		if _, ok := kv["address"]; !ok {
 			if i := strings.Index(t, ";;;"); i >= 0 {
 				pending = strings.TrimSpace(t[i+3:])

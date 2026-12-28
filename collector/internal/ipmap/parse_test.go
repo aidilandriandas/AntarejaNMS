@@ -59,3 +59,21 @@ func TestParseForti(t *testing.T) {
 		t.Error("bukan JSON harus galat")
 	}
 }
+
+func TestParseKVNilaiBerspasi(t *testing.T) {
+	kv := parseKV(` 3   address=10.24.10.15 mac-address=A0:C1:C5:7A:52:FD client-id=1:a0:c1:c5:7a:52:fd server=DHCP HP status=waiting comment=SALSHABILLA ADMIN GA - HP host-name=shal`)
+	want := map[string]string{"address": "10.24.10.15", "server": "DHCP HP", "status": "waiting", "comment": "SALSHABILLA ADMIN GA - HP", "host-name": "shal"}
+	for k, v := range want {
+		if kv[k] != v {
+			t.Errorf("%s = %q, mau %q", k, kv[k], v)
+		}
+	}
+	kv = parseKV(`0 address=10.24.10.4 comment="HP - HCGA \"lama\"" host-name=Galaxy A13 status=bound`)
+	if kv["comment"] != `HP - HCGA "lama"` || kv["host-name"] != "Galaxy A13" || kv["status"] != "bound" {
+		t.Errorf("%+v", kv)
+	}
+	es := ParseMikroTik("dhcp", ` 0   address=10.24.10.14 mac-address=08:10:93:A1:F2:33 server=DHCP HP status=bound comment=HP - HCGA host-name=Galaxy-A07-5G`+"\n")
+	if len(es) != 1 || es[0].Comment != "HP - HCGA" || es[0].Iface != "DHCP HP" || es[0].Status != "bound" {
+		t.Errorf("%+v", es)
+	}
+}

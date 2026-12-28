@@ -41,10 +41,7 @@ func netOf(addr string) (string, string, bool) {
 func ParseVlans(out string) map[string]int {
 	res := map[string]int{}
 	for _, line := range strings.Split(strings.ReplaceAll(out, "\r\n", "\n"), "\n") {
-		kv := map[string]string{}
-		for _, m := range reKV.FindAllStringSubmatch(line, -1) {
-			kv[m[1]] = unquote(m[2])
-		}
+		kv := parseKV(line)
 		if v, err := strconv.Atoi(kv["vlan-id"]); err == nil && v >= 1 && v <= 4094 && kv["name"] != "" {
 			res[kv["name"]] = v
 		}
@@ -62,10 +59,7 @@ func ParseAddresses(out string, vlans map[string]int) []Network {
 		if t == "" || strings.HasPrefix(t, "Flags:") || strings.HasPrefix(t, "Columns:") {
 			continue
 		}
-		kv := map[string]string{}
-		for _, m := range reKV.FindAllStringSubmatch(t, -1) {
-			kv[m[1]] = unquote(m[2])
-		}
+		kv := parseKV(t)
 		if _, ok := kv["address"]; !ok {
 			if i := strings.Index(t, ";;;"); i >= 0 {
 				pending = strings.TrimSpace(t[i+3:])

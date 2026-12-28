@@ -61,10 +61,7 @@ func ParseQueues(out string) []Queue {
 		if t == "" || strings.HasPrefix(t, "Flags:") || strings.HasPrefix(t, "Columns:") {
 			continue
 		}
-		kv := map[string]string{}
-		for _, m := range reKV.FindAllStringSubmatch(t, -1) {
-			kv[m[1]] = unquote(m[2])
-		}
+		kv := parseKV(t)
 		if _, ok := kv["name"]; !ok {
 			if i := strings.Index(t, ";;;"); i >= 0 {
 				pending = strings.TrimSpace(t[i+3:])

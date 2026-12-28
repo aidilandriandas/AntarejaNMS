@@ -92,7 +92,7 @@
         <section class="card"><div class="hd"><h2>Alamat terpakai dan tercatat</h2><span class="sub">{{ $ips->count() }}</span></div><div class="bd flush">
             @if($ips->isEmpty())<div class="empty">Belum ada alamat terlihat atau tercatat di subnet ini.</div>@else
             <div class="table-wrap"><table class="t">
-                <thead><tr><th>IP</th><th>Nama</th><th>MAC</th><th>Terakhir terlihat</th><th>Router</th></tr></thead>
+                <thead><tr><th>IP</th><th>Nama</th><th>MAC</th><th>Di router</th><th>Terakhir aktif</th><th>Router</th></tr></thead>
                 <tbody>
                 @foreach($ips as $e)
                     @php($rec = $e['record'])
@@ -101,7 +101,8 @@
                         <td>@if($rec){{ $rec->name ?? 'tanpa nama' }}@if($rec->status !== 'active') <span class="badge plain {{ $rec->status === 'deprecated' ? 'warn' : 'info' }}">{{ \App\Http\Controllers\IpamController::IP_STATUS[$rec->status] ?? $rec->status }}</span>@endif<small class="muted"> {{ $kinds[$rec->kind] ?? $rec->kind }}{{ $rec->location ? ', ' . $rec->location : '' }}</small>@endif
                             @if($e['device_id'])<div><a href="{{ route('devices.show', $e['device_id']) }}">{{ $e['device'] }}</a>{{ $e['iface'] ? ' (interface)' : '' }}</div>@elseif(! $rec)<span class="muted">belum tercatat</span>@endif</td>
                         <td class="mono" style="font-size:12.5px">{{ implode(', ', $e['macs']) ?: ($rec->mac ?? 'tidak ada') }}@if(count($e['macs']) > 1) <span class="badge plain warn">{{ count($e['macs']) }} MAC</span>@endif
-                            @if($rec && $rec->mac && $e['macs'] && ! in_array($rec->mac, $e['macs'], true))<div class="txt-warn" style="font-size:12px">tercatat {{ $rec->mac }}</div>@endif</td>
+                            @if($rec && $rec->mac && $e['macs'] && ! in_array(strtolower($rec->mac), $e['macs'], true))<div class="txt-warn" style="font-size:12px">tercatat {{ $rec->mac }}</div>@endif</td>
+                        <td class="nowrap">@include('ipam._presence', ['p' => $e['presence']])</td>
                         <td class="nowrap">{{ $e['last_seen'] ? \Illuminate\Support\Carbon::parse($e['last_seen'])->diffForHumans() : 'tidak terlihat' }}</td>
                         <td>{{ $e['reporter'] ?? 'tidak ada' }}</td>
                     </tr>

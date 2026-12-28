@@ -5,7 +5,9 @@
 
 <div class="kpis">
     <div class="kpi"><div class="lbl">Alamat terbaca</div><div class="val">{{ $stats['total'] }}</div><div class="note">dari lease DHCP dan ARP</div></div>
-    <div class="kpi"><div class="lbl">Punya nama</div><div class="val">{{ $stats['named'] }}</div><div class="note">komentar atau nama host</div></div>
+    <a class="kpi ok" href="{{ route('ipam.seen', ['koneksi' => 'online']) }}"><div class="lbl">Online</div><div class="val">{{ $pcount['online'] ?? 0 }}</div><div class="note">lease bound atau ada di ARP</div></a>
+    <a class="kpi" href="{{ route('ipam.seen', ['koneksi' => 'waiting']) }}"><div class="lbl">Waiting</div><div class="val">{{ $pcount['waiting'] ?? 0 }}</div><div class="note">ada lease, klien tidak terhubung</div></a>
+    <a class="kpi {{ ($pcount['nodhcp'] ?? 0) ? 'warn' : '' }}" href="{{ route('ipam.seen', ['koneksi' => 'nodhcp']) }}"><div class="lbl">Tanpa lease DHCP</div><div class="val">{{ $pcount['nodhcp'] ?? 0 }}</div><div class="note">online di ARP, IP statis atau DHCP lain</div></a>
     <a class="kpi {{ $stats['new'] ? 'warn' : '' }}" href="{{ route('ipam.seen', ['status' => 'baru']) }}"><div class="lbl">Belum dipantau</div><div class="val">{{ $stats['new'] }}</div></a>
     <div class="kpi"><div class="lbl">Router sumber</div><div class="val">{{ $sources->count() }}</div></div>
 </div>
@@ -41,6 +43,8 @@
             <option value="baru" @selected(($f['status'] ?? '') === 'baru')>Belum dipantau</option>
             <option value="dipantau" @selected(($f['status'] ?? '') === 'dipantau')>Sudah dipantau</option>
             <option value="tanpa-nama" @selected(($f['status'] ?? '') === 'tanpa-nama')>Tanpa nama</option></select>
+        <select class="input" name="koneksi" aria-label="Koneksi"><option value="">Semua koneksi</option>
+            @foreach(['online' => 'Online', 'waiting' => 'Waiting', 'nodhcp' => 'Online tanpa lease DHCP', 'off' => 'Tidak terhubung'] as $k => $v)<option value="{{ $k }}" @selected(($f['koneksi'] ?? '') === $k)>{{ $v }}</option>@endforeach</select>
         <button class="btn sm">Terapkan</button>
     </form>
     @php($canAdd = auth()->user()->can('manage-devices'))
@@ -56,7 +60,7 @@
         <div class="empty"><x-icon name="search"/>{{ $sources->isEmpty() ? 'Belum ada data. Aktifkan Mapping IP otomatis di router dulu.' : 'Tidak ada alamat yang cocok.' }}</div>
     @else
     <div class="table-wrap"><table class="t">
-        <thead><tr>@if($canAdd)<th class="chk"><span class="sr-only">Pilih</span></th>@endif<th>IP</th><th>Nama</th><th>MAC</th><th>Dari</th><th>Terakhir terlihat</th><th>Di ANTAREJA</th></tr></thead>
+        <thead><tr>@if($canAdd)<th class="chk"><span class="sr-only">Pilih</span></th>@endif<th>IP</th><th>Nama</th><th>MAC</th><th>Dari</th><th>Koneksi</th><th>Terakhir aktif</th><th>Di ANTAREJA</th></tr></thead>
         <tbody>@foreach($rows as $r)
             @php($nm = $r->name ?: $r->rec_name)
             <tr>
@@ -65,8 +69,10 @@
                 <td>@if(! $r->device_id && $canAdd)<input class="input sm" name="names[{{ $r->addr }}]" value="{{ $nm }}" maxlength="255" form="pantau" placeholder="tanpa nama" aria-label="Nama {{ $r->addr }}">@else{{ $nm ?: '' }}@endif
                     @if($r->hostname && $r->hostname !== $nm)<small class="muted" style="display:block">host {{ $r->hostname }}</small>@endif</td>
                 <td class="mono nowrap">{{ $r->mac }}</td>
-                <td class="nowrap">{{ $r->dhcp ? 'DHCP' : 'ARP' }}{{ $r->static ? ' statis' : '' }}<small class="muted" style="display:block">{{ $r->reporter }}{{ $r->iface ? ', ' . $r->iface : '' }}</small></td>
-                <td class="nowrap">{{ \Illuminate\Support\Carbon::parse($r->last_seen)->diffForHumans() }}</td>
+                <td class="nowrap">{{ $r->dhcp ? 'DHCP' : 'ARP' }}{{ $r->static ? ' statis' : '' }}{{ $r->status ? ', ' . $r->status : '' }}<small class="muted" style="display:block">{{ $r->reporter }}{{ $r->iface ? ', ' . $r->iface : '' }}</small></td>
+                <td class="nowrap">@include('ipam._presence', ['p' => $presence[$r->addr] ?? null])</td>
+                @php($act = ($presence[$r->addr] ?? null)?->active_at)
+                <td class="nowrap">{{ $act ? \Illuminate\Support\Carbon::parse($act)->diffForHumans() : 'belum pernah' }}</td>
                 <td>@if($r->device_id)<a href="{{ route('devices.show', $r->device_id) }}">{{ $r->device_name }}</a>@else<span class="muted">belum dipantau</span>@endif</td>
             </tr>
         @endforeach</tbody>

@@ -19,6 +19,13 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Status koneksi dari router**: tiap IP sekarang punya kolom *Di router* di halaman subnet, Daftar IP, dan Dari router:
+  Online (lease bound atau ada di ARP), Waiting (ada lease DHCP tapi klien tidak terhubung), atau Tidak terhubung. IP
+  yang online di ARP tapi tidak punya lease DHCP ditandai *tanpa lease DHCP* (IP statis di klien atau DHCP lain), dan
+  bisa difilter. Lease DHCP yang belum tercatat ikut tampil di halaman subnet.
+- **Perbaikan nama dari MikroTik**: komentar dan nama host yang berisi spasi (mis. `HP - HCGA`) sebelumnya terpotong
+  di kata pertama karena RouterOS tidak memberi tanda kutip. Sekarang terbaca utuh; catatan otomatis diperbaiki
+  sendiri pada pembacaan berikutnya. Beda huruf besar kecil MAC tidak lagi dianggap MAC berbeda.
 - **Subnet dari router**: Mapping IP otomatis juga membaca alamat interface router (MikroTik `/ip address print` dan
   `/interface vlan print`, FortiGate `system/interface`). Subnet yang belum dicatat tampil di IPAM dengan nama dari
   komentar, gateway, VLAN, dan jumlah IP terlihat, lalu dicatat sekali klik. Alamat dinamis (biasanya WAN) tidak

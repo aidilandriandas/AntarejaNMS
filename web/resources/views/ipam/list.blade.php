@@ -19,6 +19,7 @@
         <form method="get" action="{{ route('ipam.list') }}" class="filters" style="padding:var(--space-sm) 0">
             <input class="input" type="search" name="q" value="{{ $f['q'] ?? '' }}" placeholder="Cari IP, nama, atau MAC" aria-label="Cari" style="min-width:220px">
             <select class="input" name="state" aria-label="Status" style="width:auto"><option value="">Semua status</option>@foreach($states as $k => $v)<option value="{{ $k }}" @selected(($f['state'] ?? '') === $k)>{{ $v }}</option>@endforeach</select>
+            <select class="input" name="router" aria-label="Di router" style="width:auto"><option value="">Semua di router</option>@foreach(['online' => 'Online', 'waiting' => 'Waiting', 'nodhcp' => 'Online tanpa lease DHCP', 'off' => 'Tidak terhubung'] as $k => $v)<option value="{{ $k }}" @selected(($f['router'] ?? '') === $k)>{{ $v }}</option>@endforeach</select>
             <select class="input" name="kind" aria-label="Jenis" style="width:auto"><option value="">Semua jenis</option>@foreach($kinds as $k => $v)<option value="{{ $k }}" @selected(($f['kind'] ?? '') === $k)>{{ $v }}</option>@endforeach</select>
             <select class="input" name="subnet" aria-label="Subnet" style="width:auto"><option value="">Semua subnet</option>@foreach($subnets as $sn)<option value="{{ $sn->id }}" @selected((int) ($f['subnet'] ?? 0) === $sn->id)>{{ $sn->cidr }}{{ $sn->name ? ' ' . $sn->name : '' }}</option>@endforeach</select>
             <label class="check" title="Tampilkan juga IP dari ARP dan interface di luar subnet yang dicatat"><input type="checkbox" name="scope" value="semua" @checked(($f['scope'] ?? '') === 'semua')><span>Di luar subnet</span></label>
@@ -30,7 +31,7 @@
             <div class="empty">@if(array_filter($f))Tidak ada IP yang cocok dengan filter.@else Belum ada catatan IP. IP perangkat yang terdaftar tercatat otomatis. Impor Excel mapping IP di tab <b>Impor Excel</b>, atau klik <b>Catat IP</b>.@endif</div>
         @else
         <div class="table-wrap"><table class="t">
-            <thead><tr><th>IP</th><th>Nama</th><th>MAC</th><th>Subnet &amp; peruntukan</th><th>Status</th><th>Terakhir terlihat</th>@can('manage-devices')<th></th>@endcan</tr></thead>
+            <thead><tr><th>IP</th><th>Nama</th><th>MAC</th><th>Subnet &amp; peruntukan</th><th>Catatan</th><th>Di router</th><th>Terakhir aktif</th>@can('manage-devices')<th></th>@endcan</tr></thead>
             <tbody>
             @foreach($rows as $r)
                 @php($rec = $r['record'])
@@ -42,6 +43,7 @@
                     <td>@if($r['subnet'])<a class="mono" href="{{ route('ipam.show', $r['subnet']->id) }}">{{ $r['subnet']->cidr }}</a>@else<span class="muted">di luar subnet</span>@endif
                         <small>{{ $r['purpose'] }}</small></td>
                     <td><span class="badge plain {{ $tone[$r['state']] }}">{{ $states[$r['state']] }}</span></td>
+                    <td class="nowrap">@include('ipam._presence', ['p' => $r['presence']])</td>
                     <td class="nowrap">{{ $r['seen'] ? \Illuminate\Support\Carbon::parse($r['seen'])->diffForHumans() : 'tidak terlihat' }}</td>
                     @can('manage-devices')<td class="right nowrap">
                         <a class="btn sm" href="{{ route('ipam.list', array_merge($f, ['ubah' => $r['ip']])) }}" aria-label="{{ $rec ? 'Ubah' : 'Catat' }} {{ $r['ip'] }}">{{ $rec ? 'Ubah' : 'Catat' }}</a>

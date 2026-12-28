@@ -51,6 +51,18 @@ class IpamList
             $ips[$a->ip]['arp_mac'] = $a->mac;
             $ips[$a->ip]['arp_seen'] = $a->last_seen;
         }
+        $presence = RouterPresence::map();
+        foreach ($presence as $ip => $p) {
+            if ($p->state !== 'off' || $p->dhcp) {
+                $slot($ip);
+            }
+        }
+        foreach (DB::select("SELECT DISTINCT ON (ip) host(ip) AS ip, lower(mac) AS mac, last_seen FROM ip_seen WHERE family(ip) = 4 AND mac IS NOT NULL AND (kind = 'arp' OR status = 'bound') ORDER BY ip, last_seen DESC") as $a) {
+            if (isset($ips[$a->ip]) && (! $ips[$a->ip]['arp_seen'] || $a->last_seen > $ips[$a->ip]['arp_seen'])) {
+                $ips[$a->ip]['arp_mac'] ??= $a->mac;
+                $ips[$a->ip]['arp_seen'] = $a->last_seen;
+            }
+        }
         foreach (DB::select('SELECT DISTINCT ON (di.ip) host(di.ip) AS ip, d.id, d.name FROM device_ips di JOIN devices d ON d.id = di.device_id WHERE family(di.ip) = 4 ORDER BY di.ip, d.id') as $i) {
             if (isset($ips[$i->ip]) || $all) {
                 $slot($i->ip);
@@ -68,7 +80,8 @@ class IpamList
             $range = $sub ? $ranges->first(fn ($r) => $r->subnet_id === $sub->id && $n >= $r->lo && $n <= $r->hi) : null;
             $rec = $e['record'];
             $dev = $e['device'];
-            $seen = $e['arp_seen'] !== null || ($dev && $dev->status === 'up');
+            $pr = $presence[$ip] ?? null;
+            $seen = $e['arp_seen'] !== null || ($dev && $dev->status === 'up') || ($pr && $pr->state !== 'off');
             $state = ! $rec ? 'new' : (! $seen ? 'quiet' : ($rec->mac && $e['arp_mac'] && strtolower($rec->mac) !== strtolower($e['arp_mac']) ? 'mac' : 'ok'));
             $out[] = [
                 'ip' => $ip, 'n' => $n, 'state' => $state,
@@ -76,6 +89,7 @@ class IpamList
                 'kind' => $rec?->kind, 'record' => $rec, 'device' => $dev, 'iface' => $e['iface'],
                 'mac' => $rec?->mac, 'arp_mac' => $e['arp_mac'], 'seen' => $e['arp_seen'] ?? ($dev && $dev->status === 'up' ? $dev->last_ping_at : null),
                 'subnet' => $sub, 'purpose' => $range?->purpose,
+                'presence' => $pr,
             ];
         }
         $rows = collect($out)->sortBy('n')->values();
@@ -91,6 +105,15 @@ class IpamList
         }
         if (! empty($f['state']) && isset(self::STATES[$f['state']])) {
             $rows = $rows->where('state', $f['state']);
+        }
+        if (! empty($f['router'])) {
+            $rows = $rows->filter(fn ($r) => match ($f['router']) {
+                'online' => $r['presence']?->state === 'online',
+                'waiting' => $r['presence']?->state === 'waiting',
+                'nodhcp' => (bool) $r['presence']?->nodhcp,
+                'off' => ! $r['presence'] || $r['presence']->state === 'off',
+                default => true,
+            });
         }
         if (! empty($f['kind'])) {
             $rows = $rows->where('kind', $f['kind']);

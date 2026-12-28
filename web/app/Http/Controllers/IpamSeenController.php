@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
  */
 class IpamSeenController extends Controller
 {
-    private function rows(array $f)
+    private function rows(array $f, array $presence = [])
     {
         $q = DB::table(DB::raw("(SELECT s.ip,
                 (array_agg(s.mac ORDER BY s.last_seen DESC))[1] AS mac,
@@ -41,19 +41,28 @@ class IpamSeenController extends Controller
             default => null,
         };
 
+        if ($k = $f['koneksi'] ?? null) {
+            $ips = array_keys(array_filter($presence, fn ($p) => $k === 'nodhcp' ? $p->nodhcp : $p->state === $k));
+            $q->whereIn(DB::raw('host(x.ip)'), $ips ?: ['0.0.0.0']);
+        }
+
         return $q->orderBy('x.ip');
     }
 
     public function index(Request $request)
     {
-        $f = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'router' => ['nullable', 'integer'], 'status' => ['nullable', 'in:baru,dipantau,tanpa-nama']]);
+        $f = $request->validate(['q' => ['nullable', 'string', 'max:100'], 'router' => ['nullable', 'integer'], 'status' => ['nullable', 'in:baru,dipantau,tanpa-nama'],
+            'koneksi' => ['nullable', 'in:online,waiting,nodhcp,off']]);
+        $presence = \App\Services\RouterPresence::map();
         $sources = Device::where('ipmap_enabled', true)->orderBy('name')
             ->get(['id', 'name', 'host', 'ipmap_kind', 'ipmap_at', 'ipmap_ok', 'ipmap_error', 'ipmap_count', 'ipmap_requested']);
         $base = $this->rows([]);
         $all = DB::query()->fromSub($base, 'y');
 
         return view('ipam.seen', [
-            'rows' => $this->rows($f)->paginate(100)->withQueryString(),
+            'rows' => $this->rows($f, $presence)->paginate(100)->withQueryString(),
+            'presence' => $presence,
+            'pcount' => collect($presence)->countBy('state')->put('nodhcp', collect($presence)->where('nodhcp', true)->count()),
             'f' => $f,
             'sources' => $sources,
             'stats' => [

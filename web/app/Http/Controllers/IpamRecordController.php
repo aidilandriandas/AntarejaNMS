@@ -18,7 +18,7 @@ class IpamRecordController extends Controller
 
     public function index(Request $request, IpamList $list)
     {
-        $f = $request->only(['q', 'state', 'kind', 'subnet', 'scope']);
+        $f = $request->only(['q', 'state', 'kind', 'subnet', 'scope', 'router']);
         $rows = $list->rows($f);
         $page = max(1, $request->integer('hal', 1));
         $edit = $request->filled('ubah') ? DB::table('ip_records')->where('ip', (string) $request->query('ubah'))->first() : null;
@@ -37,17 +37,17 @@ class IpamRecordController extends Controller
 
     public function csv(Request $request, IpamList $list): StreamedResponse
     {
-        $rows = $list->rows($request->only(['q', 'state', 'kind', 'subnet', 'scope']));
+        $rows = $list->rows($request->only(['q', 'state', 'kind', 'subnet', 'scope', 'router']));
 
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['IP', 'Nama', 'Jenis', 'MAC tercatat', 'MAC terlihat', 'Subnet', 'Peruntukan', 'Lokasi', 'Model', 'Keterangan', 'Status', 'Terakhir terlihat', 'Dipantau ANTAREJA']);
+            fputcsv($out, ['IP', 'Nama', 'Jenis', 'MAC tercatat', 'MAC terlihat', 'Subnet', 'Peruntukan', 'Lokasi', 'Model', 'Keterangan', 'Status', 'Di router', 'Terakhir aktif', 'Dipantau ANTAREJA']);
             foreach ($rows as $r) {
                 fputcsv($out, [
                     $r['ip'], $r['name'], $r['kind'] ? (IpamImport::KINDS[$r['kind']] ?? $r['kind']) : '', $r['mac'], $r['arp_mac'],
                     $r['subnet']?->cidr, $r['purpose'], $r['record']?->location, $r['record']?->model, $r['record']?->note,
-                    IpamList::STATES[$r['state']], $r['seen'] ? \Illuminate\Support\Carbon::parse($r['seen'])->format('Y-m-d H:i') : '', $r['device'] ? 'ya' : '',
+                    IpamList::STATES[$r['state']], $r['presence'] ? \App\Services\RouterPresence::LABEL[$r['presence']->state] . ($r['presence']->nodhcp ? ', tanpa lease DHCP' : '') : '', $r['seen'] ? \Illuminate\Support\Carbon::parse($r['seen'])->format('Y-m-d H:i') : '', $r['device'] ? 'ya' : '',
                 ]);
             }
             fclose($out);

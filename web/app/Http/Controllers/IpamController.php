@@ -224,24 +224,32 @@ class IpamController extends Controller
                 SELECT a.ip, 'arp' AS kind, a.mac, a.last_seen, r.name AS reporter, NULL::bigint AS device_id, NULL AS device_name
                 FROM arp_entries a JOIN devices r ON r.id = a.reporter_id WHERE a.ip << ?::cidr
                 UNION ALL
+                SELECT s.ip, 'seen', lower(s.mac), CASE WHEN s.kind = 'arp' OR s.status = 'bound' THEN s.last_seen END, r.name, NULL::bigint, NULL
+                FROM ip_seen s JOIN devices r ON r.id = s.reporter_id WHERE s.ip << ?::cidr                UNION ALL
                 SELECT di.ip, 'iface', NULL, di.updated_at, NULL, d.id, d.name FROM device_ips di JOIN devices d ON d.id = di.device_id WHERE di.ip << ?::cidr
                 UNION ALL
                 SELECT d.host::inet, 'device', NULL, d.last_ping_at, NULL, d.id, d.name FROM devices d
                 WHERE d.host ~ '^\d{1,3}(\.\d{1,3}){3}$' AND d.host::inet << ?::cidr
             ) x ORDER BY x.ip, x.last_seen DESC NULLS LAST
-        SQL, [$s->cidr_text, $s->cidr_text, $s->cidr_text]);
+        SQL, [$s->cidr_text, $s->cidr_text, $s->cidr_text, $s->cidr_text]);
+        $presence = \App\Services\RouterPresence::map($s->cidr_text);
         $records = DB::table('ip_records')->whereRaw('ip << ?::cidr', [$s->cidr_text])->get()->keyBy(fn ($r) => (string) $r->ip);
 
         // Gabung per IP: perangkat terdaftar > IP interface > ARP terbaru
         $ips = [];
         foreach ($rows as $r) {
             $e = $ips[$r->ip] ?? ['ip' => $r->ip, 'device_id' => null, 'device' => null, 'macs' => [], 'last_seen' => null, 'reporter' => null, 'iface' => false];
-            if ($r->kind !== 'arp') {
+            if ($r->kind === 'seen') {
+                if ($r->mac) {
+                    $e['macs'][$r->mac] = true;
+                }
+                $e['reporter'] ??= $r->reporter;
+            } elseif ($r->kind !== 'arp') {
                 $e['device_id'] ??= $r->device_id;
                 $e['device'] ??= $r->device_name;
                 $e['iface'] = $e['iface'] || $r->kind === 'iface';
             } else {
-                $e['macs'][$r->mac] = true;
+                $e['macs'][strtolower((string) $r->mac)] = true;
                 $e['reporter'] ??= $r->reporter;
             }
             if ($r->last_seen && (! $e['last_seen'] || $r->last_seen > $e['last_seen'])) {
@@ -256,6 +264,7 @@ class IpamController extends Controller
         foreach ($ips as $ip => &$e) {
             $e['macs'] = array_keys($e['macs']);
             $e['record'] = $records[$ip] ?? null;
+            $e['presence'] = $presence[$ip] ?? null;
             $fresh = $e['last_seen'] && \Illuminate\Support\Carbon::parse($e['last_seen'])->gt($week);
             $e['state'] = $e['device'] ? 'device' : ($fresh ? 'used' : ($e['record'] ? 'recorded' : 'stale'));
         }
