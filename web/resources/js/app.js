@@ -952,6 +952,16 @@ if (mapEl) {
             put(+(+v[1]).toFixed(6), +(+v[2]).toFixed(6)).then(() => m.focus(+v[1], +v[2]));
         });
         clearBtn?.addEventListener('click', () => { if (confirm('Hapus posisi ini dari peta?')) put(null, null); });
+        // Form area coverage: isi nilai tersimpan saat perangkat dipilih
+        const covDev = $('[data-cov-dev]');
+        const covFill = () => {
+            const o = covDev.selectedOptions[0];
+            if (!o || !o.value) return;
+            const f = covDev.form;
+            f.coverage_m.value = o.dataset.r || ''; f.coverage_azimuth.value = o.dataset.az || ''; f.coverage_beam.value = o.dataset.beam || '';
+        };
+        covDev?.addEventListener('change', covFill);
+        if (covDev && !covDev.form.querySelector('.is-err')) covFill();
     });
 }
 

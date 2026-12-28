@@ -37,6 +37,54 @@ export function createMap(el, { csrf, onSelect }) {
     }
     const round = (v) => (plan ? +v.toFixed(1) : +v.toFixed(6));
 
+    // Area coverage AP: lingkaran (omni) atau kipas (sektor) di bawah penanda; bisa disembunyikan, pilihan diingat
+    const covLayer = L.layerGroup();
+    let covOn = true;
+    try { covOn = localStorage.getItem('antareja.mapCoverage') !== '0'; } catch { /* abaikan */ }
+    if (covOn) covLayer.addTo(map);
+    const covCtl = L.control({ position: 'topleft' });
+    covCtl.onAdd = () => {
+        const d = L.DomUtil.create('label', 'map-cov');
+        d.innerHTML = `<input type="checkbox" ${covOn ? 'checked' : ''}><span>Area coverage AP</span>`;
+        L.DomEvent.disableClickPropagation(d);
+        d.querySelector('input').addEventListener('change', (e) => {
+            covOn = e.target.checked;
+            covOn ? covLayer.addTo(map) : covLayer.remove();
+            try { localStorage.setItem('antareja.mapCoverage', covOn ? '1' : '0'); } catch { /* abaikan */ }
+        });
+        return d;
+    };
+    covCtl.addTo(map);
+    // titik pada jarak r (satuan peta) dan arah b (derajat dari utara); peta dunia dalam meter, denah dalam piksel
+    const dest = (lat, lng, r, b) => {
+        const t = (b * Math.PI) / 180;
+        if (plan) return [lat + r * Math.cos(t), lng + r * Math.sin(t)];
+        return [lat + (r * Math.cos(t)) / 111320, lng + (r * Math.sin(t)) / (111320 * Math.cos((lat * Math.PI) / 180))];
+    };
+    const drawCoverage = (devs) => {
+        covLayer.clearLayers();
+        devs.filter((d) => d.cov).forEach((d) => {
+            const c = d.cov;
+            // warna lewat kelas CSS (token tema); atribut SVG tidak membaca var()
+            const style = { className: `cov ${['up', 'problem', 'down', 'maintenance'].includes(d.state) ? d.state : 'unknown'}`, weight: 1.5, opacity: 0.8, fillOpacity: d.state === 'down' ? 0.06 : 0.14,
+                dashArray: d.state === 'down' || c.est ? '5 5' : null, interactive: true, bubblingMouseEvents: false };
+            let shape;
+            if (c.beam) {
+                const pts = [[d.lat, d.lng]];
+                const n = Math.max(8, Math.round(c.beam / 4));
+                for (let i = 0; i <= n; i++) pts.push(dest(d.lat, d.lng, c.r, (c.az ?? 0) - c.beam / 2 + (c.beam * i) / n));
+                shape = L.polygon(pts, style);
+            } else {
+                shape = L.circle([d.lat, d.lng], { ...style, radius: c.r });
+            }
+            const extra = [c.est ? `radius perkiraan ${c.m} m` : `radius ${c.m} m`, c.beam ? `sektor ${c.beam}°, arah ${c.az}°` : 'omni'];
+            if (c.clients != null) extra.push(`${c.clients} klien`);
+            if (c.sat != null) extra.push(`kepuasan ${c.sat}%`);
+            shape.bindTooltip(`<b>${esc(d.name)}</b> ${STATE[d.state] || esc(d.state)}<br>${extra.map(esc).join(', ')}`, { sticky: true });
+            shape.addTo(covLayer);
+        });
+    };
+
     const linkLayer = L.layerGroup().addTo(map);
     // Daftar site: lompat ke lokasi (site tersebar di berbagai daerah)
     let allPts = [];
@@ -132,6 +180,8 @@ export function createMap(el, { csrf, onSelect }) {
         j.devices.forEach((d) => { keepD.add(d.id); pts.push([d.lat, d.lng]); place(devMarkers, d.id, d, devIcon(d), devPopup(d), 'device'); });
         for (const [k, m] of siteMarkers) if (!keepS.has(k)) { m.remove(); siteMarkers.delete(k); }
         for (const [k, m] of devMarkers) if (!keepD.has(k)) { m.remove(); devMarkers.delete(k); }
+        drawCoverage(j.coverage ? j.devices : []);
+        covCtl.getContainer().hidden = !j.coverage || !j.devices.some((d) => d.cov);
         linkLayer.clearLayers();
         j.links.forEach((l) => {
             // warna mengikuti skala peta beban (--load-1..5); tanpa data trafik memakai aksen

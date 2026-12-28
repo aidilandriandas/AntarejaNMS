@@ -23,6 +23,7 @@
         <div class="map-legend">
             <span><i class="dot up"></i>Normal</span><span><i class="dot problem"></i>Ada problem</span><span><i class="dot down"></i>Ada yang down</span>
             <span><i class="dot maintenance"></i>Maintenance</span><span><i class="dot idle"></i>Tanpa perangkat</span>
+            <span><i class="cov-key"></i>Area AP, garis putus: radius perkiraan atau AP down</span>
         </div>
         <div class="map-empty" @unless($sites->whereNotNull('lat')->isEmpty() && $devices->whereNotNull('lat')->isEmpty()) hidden @endunless>{{ $plan ? 'Belum ada site atau perangkat di denah ini.' : 'Belum ada site atau perangkat berkoordinat.' }} @can('manage-devices')Tekan <b>Atur posisi</b>, pilih site atau perangkat, lalu klik lokasinya di peta.@else Minta engineer mengisi posisi site.@endcan</div>
     </section>
@@ -46,6 +47,31 @@
             <div><button type="button" class="btn sm danger" data-map-clear disabled>Hapus posisi</button></div>
             <p class="muted" style="font-size:12px;margin:0" data-map-msg>Perangkat tanpa posisi sendiri ikut posisi site-nya.@if($unplaced) {{ $unplaced }} perangkat belum punya posisi (site-nya juga belum).@endif</p>
         </div>
+        <details class="map-settings" id="coverage" @if($errors->hasAny(['coverage_m', 'coverage_azimuth', 'coverage_beam']) || request('cov')) open @endif><summary>Area coverage AP</summary>
+            <form method="post" action="{{ route('map.coverage') }}" class="stack" style="padding:0 16px 16px" data-cov-form>@csrf
+                <p class="muted" style="margin:0;font-size:12px">AP berkategori Access Point / Wireless yang punya posisi sendiri digambar dengan radius {{ $apDefault }} m bila belum diisi. Isi radius sesuai hasil survei atau spesifikasi antena. Ini gambaran, bukan hasil ukur sinyal.</p>
+                <div class="field"><label for="cov-dev">Perangkat</label>
+                    <select class="input" id="cov-dev" name="device_id" data-cov-dev required><option value="">Pilih</option>
+                        @foreach($devices->sortBy(fn ($d) => [$d->category === 'wireless' ? 0 : 1, $d->name]) as $d)<option value="{{ $d->id }}" data-r="{{ $d->coverage_m }}" data-az="{{ $d->coverage_azimuth }}" data-beam="{{ $d->coverage_beam }}" @selected((int) old('device_id', request('cov')) === $d->id)>{{ $d->name }}{{ $d->category === 'wireless' ? '' : ' (' . (\App\Models\Device::CATEGORIES[$d->category] ?? $d->category) . ')' }}{{ $d->lat === null ? ', belum ada posisi' : '' }}</option>@endforeach
+                    </select></div>
+                <div class="row r3">
+                    <div class="field"><label for="cov-r">Radius (m)</label><input class="input @error('coverage_m') is-err @enderror" type="number" min="1" max="50000" id="cov-r" name="coverage_m" value="{{ old('coverage_m') }}" placeholder="{{ $apDefault }}"><x-field-error name="coverage_m"/></div>
+                    <div class="field"><label for="cov-az">Arah (°)</label><input class="input @error('coverage_azimuth') is-err @enderror" type="number" min="0" max="359" id="cov-az" name="coverage_azimuth" value="{{ old('coverage_azimuth') }}" placeholder="0 = utara"><x-field-error name="coverage_azimuth"/></div>
+                    <div class="field"><label for="cov-b">Lebar sudut (°)</label><input class="input @error('coverage_beam') is-err @enderror" type="number" min="10" max="360" id="cov-b" name="coverage_beam" value="{{ old('coverage_beam') }}" placeholder="kosong = omni"><x-field-error name="coverage_beam"/></div>
+                </div>
+                <p class="hint" style="margin:0">Antena omni: isi radius saja. Antena sektor: isi arah (0 utara, 90 timur) dan lebar sudut, mis. 90 atau 120.</p>
+                <div><button class="btn primary sm">Simpan coverage</button></div>
+            </form>
+        </details>
+        @if($plan)
+        <details class="map-settings" @if($errors->has('width_m')) open @endif><summary>Skala denah</summary>
+            <form method="post" action="{{ route('map.plan.scale', $plan->id) }}" class="stack" style="padding:0 16px 16px">@csrf
+                <p class="muted" style="margin:0;font-size:12px">Isi lebar denah sebenarnya supaya area coverage AP bisa digambar di denah ini. @if(! $plan->width_m)<b>Belum diisi, jadi area coverage belum tampil di denah.</b>@endif</p>
+                <div class="field"><label for="plan-w">Lebar gambar di lapangan (meter)</label><input class="input @error('width_m') is-err @enderror" type="number" step="any" min="1" id="plan-w" name="width_m" value="{{ old('width_m', $plan->width_m) }}" placeholder="mis. 1200"><x-field-error name="width_m"/></div>
+                <div><button class="btn primary sm">Simpan skala</button></div>
+            </form>
+        </details>
+        @endif
         @can('admin')
         <details class="map-settings" @if($errors->has('image') || $errors->has('name')) open @endif><summary>Denah (gambar latar)</summary>
             <div class="stack" style="padding:0 16px 16px">

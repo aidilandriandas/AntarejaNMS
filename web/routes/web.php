@@ -95,6 +95,8 @@ Route::middleware('auth')->group(function () {
         Route::get('perangkat/impor', [DeviceImportController::class, 'form'])->name('devices.import');
         Route::get('discovery', [DiscoveryController::class, 'index'])->name('discovery.index');
         Route::post('peta/posisi', [MapController::class, 'position'])->name('map.position')->middleware('throttle:120,1');
+        Route::post('peta/coverage', [MapController::class, 'coverage'])->name('map.coverage');
+        Route::post('peta/denah/{plan}/skala', [MapController::class, 'planScale'])->name('map.plan.scale')->whereNumber('plan');
         Route::post('discovery', [DiscoveryController::class, 'store'])->name('discovery.store')->middleware('throttle:10,1');
         Route::get('discovery/{scan}', [DiscoveryController::class, 'show'])->name('discovery.show')->whereNumber('scan');
         Route::get('discovery/{scan}/status', [DiscoveryController::class, 'status'])->name('discovery.status')->whereNumber('scan');

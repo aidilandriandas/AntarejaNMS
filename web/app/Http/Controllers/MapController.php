@@ -17,13 +17,16 @@ use Illuminate\Support\Facades\DB;
  */
 class MapController extends Controller
 {
+    /** Radius perkiraan AP bila belum diisi (meter). Hanya gambaran, bukan hasil ukur sinyal. */
+    public const AP_RADIUS = 50;
+
     public function index(Request $request)
     {
-        $plans = DB::table('map_plans')->orderBy('name')->get(['id', 'name', 'width', 'height', 'updated_at']);
+        $plans = DB::table('map_plans')->orderBy('name')->get(['id', 'name', 'width', 'height', 'width_m', 'updated_at']);
         $plan = $request->integer('denah') ? $plans->firstWhere('id', $request->integer('denah')) : null;
         $sites = Site::orderBy('code')->get(['id', 'code', 'name', 'lat', 'lng']);
         $devices = $request->user()->can('manage-devices')
-            ? Device::where('enabled', true)->with('site:id,code')->orderBy('name')->get(['id', 'name', 'host', 'site_id', 'lat', 'lng'])
+            ? Device::where('enabled', true)->with('site:id,code')->orderBy('name')->get(['id', 'name', 'host', 'site_id', 'lat', 'lng', 'category', 'coverage_m', 'coverage_azimuth', 'coverage_beam'])
             : collect();
         if ($plan) {
             $this->applyPlan($plan, $sites, $devices);
@@ -40,6 +43,7 @@ class MapController extends Controller
             'layers' => self::layers(),
             'sites' => $sites,
             'devices' => $devices,
+            'apDefault' => self::AP_RADIUS,
             'unplaced' => Device::where('enabled', true)->whereNull('lat')
                 ->whereDoesntHave('site', fn ($q) => $q->whereNotNull('lat'))->count(),
         ]);
@@ -50,12 +54,16 @@ class MapController extends Controller
     {
         $g = $topology->graph(null);
         $sites = Site::get(['id', 'code', 'name', 'lat', 'lng'])->keyBy('id');
-        $devs = Device::where('enabled', true)->get(['id', 'site_id', 'lat', 'lng'])->keyBy('id');
+        $devs = Device::where('enabled', true)->get(['id', 'site_id', 'lat', 'lng', 'category', 'coverage_m', 'coverage_azimuth', 'coverage_beam'])->keyBy('id');
+        $plan = null;
         if ($request->integer('denah')) {
-            $plan = DB::table('map_plans')->where('id', $request->integer('denah'))->first(['id', 'width', 'height']);
+            $plan = DB::table('map_plans')->where('id', $request->integer('denah'))->first(['id', 'width', 'height', 'width_m']);
             abort_unless($plan, 404);
             $this->applyPlan($plan, $sites, $devs);
         }
+        // satuan peta per meter: peta dunia memakai meter; denah butuh lebar sebenarnya
+        $unit = $plan ? ($plan->width_m ? $plan->width / $plan->width_m : null) : 1.0;
+        $wifi = DB::table('unifi_devices')->whereNotNull('device_id')->get(['device_id', 'clients', 'satisfaction'])->keyBy('device_id');
 
         $siteAgg = [];
         $devices = [];
@@ -83,8 +91,15 @@ class MapController extends Controller
             // posisi efektif: koordinat perangkat sendiri, atau posisi site
             if ($d->lat !== null && $d->lng !== null) {
                 $pos[$d->id] = [$d->lat, $d->lng];
+                $cov = null;
+                if ($unit && ($d->coverage_m || $d->category === 'wireless')) {
+                    $w = $wifi[$d->id] ?? null;
+                    $cov = ['r' => round(($d->coverage_m ?: self::AP_RADIUS) * $unit, 2), 'm' => $d->coverage_m ?: self::AP_RADIUS, 'est' => ! $d->coverage_m,
+                        'az' => $d->coverage_azimuth, 'beam' => $d->coverage_beam && $d->coverage_beam < 360 ? $d->coverage_beam : null,
+                        'clients' => $w?->clients, 'sat' => $w?->satisfaction];
+                }
                 $devices[] = ['id' => $d->id, 'name' => $n['label'], 'host' => $n['host'], 'site' => $n['site'], 'category' => $n['category'],
-                    'state' => $n['state'], 'lat' => $d->lat, 'lng' => $d->lng, 'url' => $n['url'], 'reason' => $n['reason']];
+                    'state' => $n['state'], 'lat' => $d->lat, 'lng' => $d->lng, 'url' => $n['url'], 'reason' => $n['reason'], 'cov' => $cov];
             } elseif ($s && $s->lat !== null) {
                 $pos[$d->id] = [$s->lat, $s->lng];
             }
@@ -118,7 +133,8 @@ class MapController extends Controller
                 'logical' => ($e['sources'] ?? []) === ['parent'], 'util' => $e['util'] ?? null];
         }
 
-        return response()->json(['sites' => $outSites, 'devices' => $devices, 'links' => $links, 'at' => now()->format('H:i:s')]);
+        return response()->json(['sites' => $outSites, 'devices' => $devices, 'links' => $links, 'at' => now()->format('H:i:s'),
+            'coverage' => $unit !== null, 'unplaced_ap' => Device::where('enabled', true)->where('category', 'wireless')->whereNull('lat')->count()]);
     }
 
     /** Simpan/hapus koordinat site atau perangkat (geser di peta / pilih titik). */
@@ -157,6 +173,37 @@ class MapController extends Controller
         Audit::log('updated', $lat === null ? "{$label}: posisi peta dihapus" : "{$label}: posisi peta {$lat}, {$lng}");
 
         return response()->json(['ok' => true]);
+    }
+
+    /** Simpan area coverage satu perangkat (radius, arah, lebar sudut). */
+    public function coverage(Request $request)
+    {
+        $d = $request->validate([
+            'device_id' => ['required', 'integer', 'exists:devices,id'],
+            'coverage_m' => ['nullable', 'integer', 'between:1,50000'],
+            'coverage_azimuth' => ['nullable', 'integer', 'between:0,359', 'required_with:coverage_beam'],
+            'coverage_beam' => ['nullable', 'integer', 'between:10,360'],
+        ], ['coverage_azimuth.required_with' => 'Isi arah antena untuk antena sektor.'], ['coverage_m' => 'radius', 'coverage_azimuth' => 'arah', 'coverage_beam' => 'lebar sudut']);
+        $dev = Device::findOrFail($d['device_id']);
+        $beam = $d['coverage_beam'] ?? null;
+        $dev->forceFill(['coverage_m' => $d['coverage_m'] ?? null, 'coverage_beam' => $beam && $beam < 360 ? $beam : null,
+            'coverage_azimuth' => $beam && $beam < 360 ? ($d['coverage_azimuth'] ?? null) : null])->save();
+        Audit::log('updated', "Perangkat {$dev->name}: area coverage " . ($dev->coverage_m ? "{$dev->coverage_m} m" : 'perkiraan bawaan')
+            . ($dev->coverage_beam ? ", sektor {$dev->coverage_beam} derajat arah {$dev->coverage_azimuth}" : ', omni'));
+
+        return back()->with('ok', "Area coverage {$dev->name} disimpan.");
+    }
+
+    /** Lebar denah sebenarnya (meter), supaya area coverage bisa digambar di denah. */
+    public function planScale(Request $request, int $plan)
+    {
+        $d = $request->validate(['width_m' => ['nullable', 'numeric', 'min:1', 'max:1000000']], [], ['width_m' => 'lebar denah']);
+        $name = DB::table('map_plans')->where('id', $plan)->value('name');
+        abort_unless($name !== null, 404);
+        DB::table('map_plans')->where('id', $plan)->update(['width_m' => $d['width_m'] ?? null]);
+        Audit::log('updated', "Denah \"{$name}\": lebar sebenarnya " . (($d['width_m'] ?? null) ? "{$d['width_m']} m" : 'dikosongkan'));
+
+        return back()->with('ok', 'Skala denah disimpan.');
     }
 
     /** Lapisan peta dasar yang ditawarkan di peta (dipilih pengguna lewat kontrol lapisan). */

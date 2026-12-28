@@ -19,6 +19,11 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Area coverage AP di Peta lokasi**: tiap AP (kategori Access Point / Wireless) yang punya posisi digambar dengan
+  lingkaran (omni) atau kipas (antena sektor), berwarna sesuai status. Radius, arah, dan lebar sudut diisi di panel
+  Atur posisi, bagian Area coverage AP; bila kosong dipakai perkiraan 50 m (garis putus). Tooltip menampilkan jumlah
+  klien dan kepuasan dari UniFi bila tersedia. Di denah, isi lebar denah sebenarnya (Skala denah) agar area tampil.
+  Bisa disembunyikan lewat centang di peta (migrasi 0074).
 - **Bandwidth, kolom Dibatasi**: mengikuti urutan simple queue seperti router (queue pertama yang cocok yang
   menentukan). Queue tanpa max-limit, mis. bypass trafik lokal, tidak lagi dianggap membatasi; namanya tampil sebagai
   keterangan "tanpa batas". Batas yang berlaku ditampilkan (naik/turun). Halaman memuat ulang sendiri tiap 5 menit,
