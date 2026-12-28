@@ -78,8 +78,13 @@ $$('[data-filter-select]').forEach((inp) => {
 // Muat ulang halaman berkala (mis. Ringkasan), ditunda selama panel pengaturan terbuka atau tab tersembunyi
 const autoReload = $('[data-autoreload]');
 if (autoReload) {
+    // jangan muat ulang saat sedang mengisi form atau modal terbuka, supaya isian tidak hilang
+    let typed = false;
+    document.addEventListener('input', () => { typed = true; });
     setTimeout(function again() {
-        if ($('[data-dash-panel]:not([hidden])')) { setTimeout(again, 15000); return; }
+        const el = document.activeElement;
+        const busy = typed || (el && el.matches('input, textarea, select')) || $('dialog[open], .modal.open, [data-modal]:not([hidden])');
+        if ($('[data-dash-panel]:not([hidden])') || busy) { setTimeout(again, 15000); return; }
         if (!document.hidden) location.reload();
         else document.addEventListener('visibilitychange', () => location.reload(), { once: true });
     }, (+autoReload.dataset.autoreload || 60) * 1000);

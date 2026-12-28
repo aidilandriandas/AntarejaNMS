@@ -148,15 +148,24 @@ class Bandwidth
     public static function advice(Collection $subnets, Collection $queues, Collection $policies, Collection $usage, array $isps, int $routers, bool $canEdit): array
     {
         $out = [];
-        $limited = [];
+        // Simple queue dibaca dari atas: queue pertama yang cocok yang menentukan, jadi queue bypass tanpa batas di atas
+        // membuat target di bawahnya tetap tidak terbatas. Paket ANTAREJA dihitung sebagai rencana batas dan didahulukan.
+        $order = [];
+        foreach ($policies as $p) { // skrip paket dianjurkan dipasang di atas queue lain
+            $order[] = [self::ranges($p->target), true];
+        }
         foreach ($queues->where('disabled', false) as $qq) {
-            if ($qq->max_down || $qq->max_up || str_contains((string) $qq->queue_kind, 'pcq')) {
-                $limited = array_merge($limited, self::ranges($qq->target));
+            $order[] = [self::ranges($qq->target), $qq->max_down || $qq->max_up || str_contains((string) $qq->queue_kind, 'pcq')];
+        }
+        $isLimited = function (string $target) use ($order): bool {
+            foreach ($order as [$r, $on]) {
+                if (self::covers($r, $target)) {
+                    return $on;
+                }
             }
-        }
-        foreach ($policies as $p) {
-            $limited = array_merge($limited, self::ranges($p->target));
-        }
+
+            return false;
+        };
 
         foreach ($isps as $i) {
             if (! $i['mbps']) {
@@ -169,7 +178,7 @@ class Bandwidth
 
         foreach ($subnets as $s) {
             $label = trim(($s->name ?? '') . ' ' . ($s->role ?? ''));
-            if (preg_match(self::WIFI, $label) && ! self::covers($limited, $s->cidr)) {
+            if (preg_match(self::WIFI, $label) && ! $isLimited($s->cidr)) {
                 $tamu = preg_match('/tamu|guest|hotspot/i', $label);
                 $out[] = ['warn', "WiFi {$s->cidr}" . ($s->name ? " ({$s->name})" : '') . ' belum dibatasi',
                     'Tanpa batas, satu pengguna yang mengunduh besar bisa menghabiskan bandwidth semua orang. Saran: PCQ bagi rata per pengguna, maksimal ' . ($tamu ? '2 Mbps turun dan 1 Mbps naik untuk tamu.' : '5 Mbps turun dan 2 Mbps naik per karyawan.'),
@@ -186,7 +195,7 @@ class Bandwidth
 
         $sum = (float) $usage->sum('total');
         foreach ($usage->take(5) as $u) {
-            if ($sum > 0 && $u->total >= 0.25 * $sum && $u->total >= 2e9 && ! self::covers($limited, $u->ip)) {
+            if ($sum > 0 && $u->total >= 0.25 * $sum && $u->total >= 2e9 && ! $isLimited($u->ip)) {
                 $out[] = ['warn', "{$u->ip} memakai " . round($u->total / $sum * 100) . '% trafik 24 jam', 'Total ' . self::bytes($u->total) . '. Cek apa yang dijalankan (update, backup ke cloud, unduhan, streaming). Bila wajar, beri batas per IP. Bila tidak, tindak lanjuti penggunanya.',
                     $canEdit ? ['Batasi IP ini', route('bandwidth.index', ['target' => $u->ip]) . '#paket'] : null];
             }

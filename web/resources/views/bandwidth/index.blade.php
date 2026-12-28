@@ -3,7 +3,7 @@
 @section('content')
 @php($B = \App\Services\Bandwidth::class)
 @php($can = auth()->user()->can('manage-devices'))
-<div class="page-head">
+<div class="page-head" data-autoreload="300">
     <div><h1>Bandwidth</h1><p>Siapa yang memakai bandwidth, batas yang sudah ada di router, dan saran supaya WiFi tidak boros dan jaringan tidak lemot. Skrip queue dibuat di sini untuk disalin sendiri ke router, tidak dikirim otomatis.</p></div>
 </div>
 
@@ -38,7 +38,7 @@
 </div></details>
 
 <div class="grid g-2" style="margin-top:var(--space-lg)">
-<section class="card"><div class="hd"><h2>Pemakai terbesar</h2><span class="sub">24 jam, {{ $B::bytes($total) }}</span></div><div class="bd flush">
+<section class="card"><div class="hd"><h2>Pemakai terbesar</h2><span class="sub">24 jam, {{ $B::bytes($total) }}, per 5 menit</span></div><div class="bd flush">
     @if($usage->isEmpty())<div class="empty">Belum ada data flow. Lihat saran di atas untuk menyalakan Traffic Flow di MikroTik.</div>@else
     <div class="table-wrap"><table class="t">
         <thead><tr><th>IP</th><th class="num">Turun</th><th class="num">Naik</th><th>Porsi</th><th>Dibatasi</th></tr></thead>
@@ -47,7 +47,8 @@
             <tr><td class="name"><a class="mono" href="{{ route('ipam.search', ['q' => $u->ip]) }}">{{ $u->ip }}</a><small>{{ $u->name ?? 'tanpa nama' }}{{ $u->subnet ? ', ' . ($u->subnet->name ?: $u->subnet->cidr) : '' }}</small></td>
                 <td class="num nowrap">{{ $B::bytes($u->down) }}</td><td class="num nowrap">{{ $B::bytes($u->up) }}</td>
                 <td style="min-width:90px"><div class="bar {{ $pct >= 25 ? 'warn' : '' }}"><span style="width:{{ max(1, $pct) }}%"></span></div><small class="muted">{{ round($pct) }}%</small></td>
-                <td>@if($u->limit)<span class="txt-ok">{{ $u->limit }}</span>@else<span class="muted">tidak</span>@if($can) <a href="{{ route('bandwidth.index', ['target' => $u->ip]) }}#paket">batasi</a>@endif @endif</td></tr>
+                <td>@if($u->limit)<span class="txt-ok">{{ $u->limit }}</span>@else<span class="muted">tidak</span>@if($can) <a href="{{ route('bandwidth.index', ['target' => $u->ip]) }}#paket">batasi</a>@endif
+                    @if($u->via)<small class="muted" style="display:block">kena {{ $u->via }}{{ str_starts_with($u->via, 'paket') ? '' : ', tanpa batas' }}</small>@endif @endif</td></tr>
         @endforeach</tbody>
     </table></div>@endif
 </div></section>

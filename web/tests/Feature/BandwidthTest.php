@@ -41,6 +41,7 @@ class BandwidthTest extends TestCase
         DB::table('subnets')->insert(['cidr' => '10.24.60.0/24', 'name' => 'WiFi karyawan', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
         DB::table('router_queues')->insert(['reporter_id' => $mt->id, 'pos' => 0, 'name' => 'karyawan', 'target' => '10.24.60.0/24', 'max_down' => 50e6, 'max_up' => 20e6]);
         DB::table('router_queues')->insert(['reporter_id' => $mt->id, 'pos' => 1, 'name' => 'lama', 'target' => '10.24.70.0/24', 'disabled' => true]);
+        DB::table('router_queues')->insert(['reporter_id' => $mt->id, 'pos' => 2, 'name' => 'BYPASS LOCAL', 'target' => '10.24.5.0/24', 'max_down' => 0, 'max_up' => 0]);
         DB::table('ip_records')->insert(['ip' => '10.24.5.31', 'name' => 'PC ADMIN', 'kind' => 'lain', 'source' => 'manual', 'created_at' => now(), 'updated_at' => now()]);
         foreach ([['10.24.5.31', 9e9], ['10.24.5.40', 1e9]] as [$ip, $b]) {
             DB::table('flow_stats')->insert(['bucket' => now()->subHour(), 'device_id' => $mt->id, 'if_index' => 1, 'dir' => 'i', 'src' => '8.8.8.8', 'dst' => $ip, 'proto' => 6, 'port' => 443, 'bytes' => $b, 'packets' => 1]);
@@ -53,6 +54,7 @@ class BandwidthTest extends TestCase
         $this->assertStringNotContainsString('10.24.60.0/24', $titles); // sudah ada queue
         $this->assertStringContainsString('10.24.5.31 memakai 90% trafik', $titles);
         $this->assertStringContainsString('1 queue di router dalam keadaan nonaktif', $titles);
+        $this->assertStringContainsString('kena ROUTER CH13: BYPASS LOCAL, tanpa batas', $res->getContent());
 
         $this->get(route('bandwidth.index', ['preset' => 'tamu', 'subnet' => $wifi]))->assertSee('value="WiFi tamu 10.24.50.0/24"', false);
 

@@ -27,11 +27,14 @@ class BandwidthController extends Controller
         $names = DB::table('ip_records')->whereIn(DB::raw('host(ip)'), $usage->pluck('ip'))->get([DB::raw('host(ip) AS ip'), 'name'])->pluck('name', 'ip')
             ->union(DB::table('devices')->whereIn('host', $usage->pluck('ip'))->pluck('name', 'host'));
         $limited = [];
+        // Simple queue dibaca dari atas: queue pertama yang cocok yang menentukan. Queue tanpa max-limit (mis. bypass) tidak membatasi.
         foreach ($queues->where('disabled', false) as $q) {
-            $limited[] = ['r' => Bandwidth::ranges($q->target), 'label' => $q->router . ': ' . $q->name];
+            $lim = $q->max_down || $q->max_up;
+            $limited[] = ['r' => Bandwidth::ranges($q->target), 'on' => (bool) $lim, 'label' => $q->router . ': ' . $q->name
+                . ($lim ? ' (' . Bandwidth::rate((int) round($q->max_up / 1000)) . '/' . Bandwidth::rate((int) round($q->max_down / 1000)) . ')' : '')];
         }
         foreach ($policies as $p) {
-            $limited[] = ['r' => Bandwidth::ranges($p->target), 'label' => 'paket ' . $p->name];
+            $limited[] = ['r' => Bandwidth::ranges($p->target), 'on' => false, 'plan' => true, 'label' => 'paket ' . $p->name . ', skrip belum tentu dipasang'];
         }
         $usage = $usage->map(function ($u) use ($names, $subnets, $limited) {
             $u->name = $names[$u->ip] ?? null;
@@ -41,7 +44,9 @@ class BandwidthController extends Controller
 
                 return $n >= $lo && $n <= $hi;
             })->sortByDesc(fn ($s) => (int) explode('/', $s->cidr)[1])->first();
-            $u->limit = collect($limited)->first(fn ($l) => Bandwidth::covers($l['r'], $u->ip))['label'] ?? null;
+            $hit = collect($limited)->first(fn ($l) => Bandwidth::covers($l['r'], $u->ip));
+            $u->limit = $hit && $hit['on'] ? $hit['label'] : null;
+            $u->via = $hit && ! $hit['on'] ? $hit['label'] : null;
 
             return $u;
         });
