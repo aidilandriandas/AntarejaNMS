@@ -43,6 +43,8 @@ func fakeRouterOS(t *testing.T) (port int, cmds func() []string) {
 		MikroTikCommands[0]: " 0   address=10.24.5.20 mac-address=BC:BA:C2:11:22:33 server=dhcp1 status=bound host-name=HIKVISION comment=\"CCTV PIT A\"\n 1 D address=10.24.5.31 mac-address=AA:BB:CC:DD:EE:01 server=dhcp1 status=bound host-name=PC-ADMIN\n",
 		MikroTikCommands[1]: " 0 DC address=10.24.5.1 mac-address=00:0C:29:AA:BB:CC interface=bridge\n",
 		QueueCommand:        " 0    name=\"WIFI\" target=10.24.5.0/24 parent=none queue=pcq-upload-default/pcq-download-default limit-at=0/0 max-limit=10M/20M\n",
+		AddressCommand:      " 0   ;;; WiFi tamu\n     address=10.24.5.1/24 network=10.24.5.0 interface=vlan5\n 1 D address=203.0.113.9/29 network=203.0.113.8 interface=ether1\n",
+		VlanCommand:         " 0 R name=vlan5 mtu=1500 vlan-id=5 interface=bridge\n",
 	}
 	go func() {
 		for {
@@ -107,6 +109,8 @@ func TestRunnerDB(t *testing.T) {
 		switch r.URL.Path {
 		case "/api/v2/monitor/system/dhcp":
 			io.WriteString(w, `{"results":[{"ip":"10.24.19.50","mac":"aa:bb:cc:00:11:22","hostname":"LAPTOP-ICT","interface":"port5","status":"leased","type":"ipv4"}]}`)
+		case "/api/v2/cmdb/system/interface":
+			io.WriteString(w, `{"results":[{"name":"port5","ip":"10.24.19.1 255.255.255.0","alias":"LAN ICT"}]}`)
 		case "/api/v2/monitor/network/arp":
 			io.WriteString(w, `{"results":[{"ip":"103.88.153.250","mac":"00:11:22:33:44:55","interface":"port15"}]}`)
 		default:
@@ -123,7 +127,7 @@ func TestRunnerDB(t *testing.T) {
 	if err := r.Run(ctx); err != nil {
 		t.Fatal(err)
 	}
-	if c := cmds(); len(c) != 3 || c[0] != QueueCommand || c[1] != MikroTikCommands[0] || c[2] != MikroTikCommands[1] {
+	if c := cmds(); len(c) != 5 || c[0] != QueueCommand || c[1] != AddressCommand || c[2] != VlanCommand || c[3] != MikroTikCommands[0] || c[4] != MikroTikCommands[1] {
 		t.Fatalf("perintah SSH: %v", c)
 	}
 	state := func(id int64) (ok bool, n int, errMsg, fp, hk string) {
@@ -143,6 +147,17 @@ func TestRunnerDB(t *testing.T) {
 	_ = db.QueryRow(ctx, `SELECT name, max_down FROM router_queues WHERE reporter_id = $1`, mt).Scan(&qn, &qd)
 	if qn != "WIFI" || qd != 20_000_000 {
 		t.Errorf("queue tersimpan: %q %d", qn, qd)
+	}
+	var fn int
+	_ = db.QueryRow(ctx, `SELECT count(*) FROM router_networks WHERE reporter_id = $1 AND cidr = '10.24.19.0/24' AND comment = 'LAN ICT'`, fgID).Scan(&fn)
+	if fn != 1 {
+		t.Errorf("subnet FortiGate tidak tersimpan")
+	}
+	var gw, cm string
+	var vl int
+	_ = db.QueryRow(ctx, `SELECT host(gateway), comment, vlan FROM router_networks WHERE reporter_id = $1 AND cidr = '10.24.5.0/24'`, mt).Scan(&gw, &cm, &vl)
+	if gw != "10.24.5.1" || cm != "WiFi tamu" || vl != 5 {
+		t.Errorf("subnet router: %q %q %d", gw, cm, vl)
 	}
 	var name string
 	_ = db.QueryRow(ctx, `SELECT name FROM ip_records WHERE ip = '10.24.5.20'`).Scan(&name)

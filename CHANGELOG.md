@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Subnet dari router**: Mapping IP otomatis juga membaca alamat interface router (MikroTik `/ip address print` dan
+  `/interface vlan print`, FortiGate `system/interface`). Subnet yang belum dicatat tampil di IPAM dengan nama dari
+  komentar, gateway, VLAN, dan jumlah IP terlihat, lalu dicatat sekali klik. Alamat dinamis (biasanya WAN) tidak
+  dicentang otomatis. Migrasi 0073.
 - **IPAM bertingkat**: subnet punya status (Aktif, Container, Dicadangkan, Tidak dipakai lagi) dan peran. Daftar subnet
   tampil sebagai pohon menurut CIDR, container menunjukkan persen yang sudah dibagi ke subnet anak, dan halaman
   container punya pencari blok kosong per ukuran yang langsung bisa dibuat jadi subnet. Tombol *Ambil IP berikutnya*

@@ -156,7 +156,7 @@
                 <div class="field"><label for="ipmap_port">Port HTTPS FortiGate</label><input class="input" type="number" id="ipmap_port" name="ipmap_port" value="{{ old('ipmap_port', $device->ipmap_port ?? 443) }}"></div>
             </div>
             <ul class="hint muted" style="margin:6px 0 0;padding-left:18px">
-                <li><b>MikroTik</b>: memakai User dan Password SSH di bagian Backup konfigurasi di atas (Jenis backup boleh dibiarkan Tidak di-backup). Cukup user grup <em>read</em>. Perintah yang dijalankan: <code>/ip dhcp-server lease print</code> dan <code>/ip arp print</code>.</li>
+                <li><b>MikroTik</b>: memakai User dan Password SSH di bagian Backup konfigurasi di atas (Jenis backup boleh dibiarkan Tidak di-backup). Cukup user grup <em>read</em>. Perintah yang dijalankan: <code>/ip dhcp-server lease print</code>, <code>/ip arp print</code>, <code>/ip address print</code>, <code>/interface vlan print</code>, dan <code>/queue simple print</code>.</li>
                 <li><b>FortiGate</b>: buat REST API Admin di System, Administrators, dengan profil admin yang hanya punya izin baca, dan isi Trusted Hosts dengan IP server ANTAREJA. Sertifikat HTTPS dicatat saat pertama terhubung dan harus tetap sama setelahnya.</li>
             </ul>
             @if($device->ipmap_at)<p class="hint" style="margin:8px 0 0">Terakhir dibaca {{ $device->ipmap_at->diffForHumans() }}: @if($device->ipmap_ok)<span class="txt-ok">{{ $device->ipmap_count }} alamat</span>@else<span class="txt-crit">{{ $device->ipmap_error }}</span>@endif</p>@endif

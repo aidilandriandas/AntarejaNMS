@@ -228,6 +228,7 @@ Route::middleware('auth')->group(function () {
         Route::delete('cctv/profil/{profile}', [CctvController::class, 'destroyProfile'])->name('cctv.profiles.destroy')->whereNumber('profile');
 
         Route::post('ipam/subnet', [IpamController::class, 'store'])->name('ipam.store');
+        Route::post('ipam/subnet/dari-router', [IpamController::class, 'importRouter'])->name('ipam.fromRouter');
         Route::put('ipam/subnet/{subnet}', [IpamController::class, 'update'])->name('ipam.update')->whereNumber('subnet');
         Route::delete('ipam/subnet/{subnet}', [IpamController::class, 'destroy'])->name('ipam.destroy')->whereNumber('subnet');
         Route::post('bandwidth/paket', [\App\Http\Controllers\BandwidthController::class, 'store'])->name('bandwidth.store');

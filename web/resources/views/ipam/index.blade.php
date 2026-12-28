@@ -19,6 +19,25 @@
 @endif
 
 @php($stTone = ['active' => 'ok', 'container' => 'info', 'reserved' => 'warn', 'deprecated' => 'muted'])
+@if($fromRouter->isNotEmpty())
+@php($canR = auth()->user()->can('manage-devices'))
+<section class="card" style="margin-bottom:16px" id="dari-router"><div class="hd"><h2>Subnet terbaca di router, belum dicatat</h2><span class="sub">{{ $fromRouter->count() }}</span></div><div class="bd flush">
+    @if($canR)<form method="post" action="{{ route('ipam.fromRouter') }}" id="rimport">@csrf</form>@endif
+    <div class="table-wrap"><table class="t">
+        <thead><tr>@if($canR)<th class="chk"></th>@endif<th>Network</th><th>Nama</th><th>VLAN</th><th>Gateway</th><th>Router</th><th class="num">IP terlihat</th></tr></thead>
+        <tbody>@foreach($fromRouter as $r)
+            <tr class="{{ $r->disabled ? 'is-off' : '' }}">@if($canR)<td class="chk"><input type="checkbox" name="cidrs[]" value="{{ $r->cidr }}" form="rimport" aria-label="Pilih {{ $r->cidr }}" @checked(! $r->dynamic && ! $r->disabled)></td>@endif
+                <td class="mono">{{ $r->cidr }}</td>
+                <td class="name">{{ $r->comment ?: ($r->iface ?: 'tanpa nama') }}<small>{{ $r->iface }}{{ $r->dynamic ? ', alamat dinamis (biasanya WAN)' : '' }}{{ $r->disabled ? ', nonaktif' : '' }}</small></td>
+                <td class="mono">{{ $r->vlan ?? '' }}</td><td class="mono">{{ $r->gateway }}</td><td>{{ $r->router }}</td><td class="num">{{ $r->seen }}</td></tr>
+        @endforeach</tbody>
+    </table></div>
+    @if($canR)<div class="bd" style="border-top:1px solid var(--color-rule)"><div class="filters" style="padding:0">
+        <button class="btn sm primary" form="rimport"><x-icon name="plus"/>Catat yang dicentang</button>
+        <span class="muted" style="font-size:12px">Nama diambil dari komentar alamat di router, gateway dari IP router di subnet itu. Bisa diubah setelahnya.</span>
+    </div><x-field-error name="cidrs"/></div>@endif
+</div></section>
+@endif
 <section class="card"><div class="hd"><h2>Subnet</h2><span class="sub">{{ count($subnets) }}{{ count($subnets) !== count($all) ? ' dari ' . count($all) : '' }} subnet</span>
         @can('manage-devices')<span class="hd-actions"><a class="btn sm primary" href="{{ route('ipam.index', ['tambah' => 1]) }}" data-modal-open="subnet-modal"><x-icon name="plus"/>Tambah subnet</a></span>@endcan</div>
     @if(count($all))
@@ -31,7 +50,11 @@
     @endif
     <div class="bd flush">
         @if(empty($all))
-            <div class="empty">Belum ada subnet. Impor Excel mapping IP di tab <b>Impor Excel</b>, atau klik <b>Tambah subnet</b>. Buat dulu blok besar sebagai <b>Container</b> (mis. 10.24.0.0/16), lalu subnet per VLAN di dalamnya.</div>
+            <div class="empty">Belum ada subnet.
+                @if($fromRouter->isNotEmpty()) Centang subnet yang terbaca di router di atas lalu klik <b>Catat yang dicentang</b>.
+                @else Subnet dari router muncul di sini setelah Mapping IP otomatis membaca router (tiap 15 menit).
+                @endif
+                Bisa juga impor Excel di tab <b>Impor Excel</b>, atau klik <b>Tambah subnet</b>.</div>
         @elseif(empty($subnets))
             <div class="empty">Tidak ada subnet yang cocok dengan filter.</div>
         @else

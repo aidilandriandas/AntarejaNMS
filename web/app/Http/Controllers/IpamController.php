@@ -132,6 +132,7 @@ class IpamController extends Controller
         }
 
         return view('ipam.index', [
+            'fromRouter' => self::routerNetworks(),
             'subnets' => $subnets,
             'all' => $all,
             'f' => $f,
@@ -154,6 +155,41 @@ class IpamController extends Controller
                 (SELECT count(DISTINCT mac) FROM arp_entries WHERE last_seen > now() - interval '7 days') AS macs,
                 (SELECT count(DISTINCT reporter_id) FROM arp_entries) AS routers"),
         ]);
+    }
+
+    /** Subnet yang terpasang di interface router (dibaca Mapping IP otomatis) tapi belum dicatat di IPAM. */
+    public static function routerNetworks()
+    {
+        return collect(DB::select(<<<'SQL'
+            SELECT DISTINCT ON (rn.cidr) rn.cidr::text AS cidr, host(rn.gateway) AS gateway, rn.iface, rn.vlan, rn.comment, rn.dynamic, rn.disabled,
+                d.name AS router, d.site_id,
+                (SELECT count(DISTINCT a.ip) FROM arp_entries a WHERE a.ip << rn.cidr AND a.last_seen > now() - interval '7 days') AS seen
+            FROM router_networks rn JOIN devices d ON d.id = rn.reporter_id
+            WHERE family(rn.cidr) = 4 AND NOT EXISTS (SELECT 1 FROM subnets s WHERE s.cidr = rn.cidr)
+            ORDER BY rn.cidr, rn.dynamic, rn.disabled
+        SQL));
+    }
+
+    /** Catat subnet dari router yang dicentang. */
+    public function importRouter(Request $request)
+    {
+        $d = $request->validate(['cidrs' => ['required', 'array', 'max:500'], 'cidrs.*' => ['string', 'max:43']], ['cidrs.required' => 'Centang minimal satu subnet.']);
+        $rows = self::routerNetworks()->keyBy('cidr')->only($d['cidrs']);
+        $vlanIds = DB::table('vlans')->get(['id', 'vid', 'name'])->groupBy('vid');
+        $n = 0;
+        foreach ($rows as $r) {
+            $v = $r->vlan ? $vlanIds->get($r->vlan) : null;
+            $one = $v && $v->count() === 1 ? $v->first() : null;
+            $n += DB::table('subnets')->insertOrIgnore([
+                'cidr' => $r->cidr, 'name' => mb_substr($r->comment ?: ($r->iface ?: $r->cidr), 0, 128), 'gateway' => $r->gateway,
+                'vlan' => $r->vlan, 'vlan_name' => $one?->name, 'vlan_id' => $one?->id, 'iface' => $r->iface ? mb_substr($r->iface, 0, 32) : null,
+                'site_id' => $r->site_id, 'status' => 'active', 'source' => 'auto', 'note' => "Dari router {$r->router}",
+                'created_at' => now(), 'updated_at' => now(),
+            ]);
+        }
+        Audit::log('created', "{$n} subnet dicatat dari router");
+
+        return redirect()->route('ipam.index')->with('ok', "{$n} subnet dicatat dari router.");
     }
 
     /** VLAN terdaftar untuk pilihan di form subnet. */
