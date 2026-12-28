@@ -20,6 +20,7 @@ class Fitur
         'dashboard' => ['Dashboard', 'Menu Dashboard berisi tombol ke web lain (Grafana, aplikasi tiket, portal vendor) dan ke Command Center.'],
         'cc' => ['Command Center', 'Layar video wall tambang: status area, peta, CCTV bergantian, info blasting dan K3. Dibuka dari Dashboard, atau dari menu bila Dashboard mati.'],
         'insiden' => ['Insiden', 'Menu Insiden dan Insiden bulanan, pengelompokan problem jadi insiden otomatis, dan tombol Buat insiden di Problem.'],
+        'rak' => ['Rak & kabel', 'Menu Rak & kabel: gambar rak per U, patch panel, catatan kabel port ke port, dan lacak jalur. Posisi rak dan kabel juga tampil di halaman perangkat.'],
         'piket' => ['Jadwal piket', 'Menu Jadwal piket, widget Piket di Ringkasan, dan pilihan kanal "kirim ke yang sedang piket".'],
     ];
 

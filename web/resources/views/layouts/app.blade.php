@@ -74,7 +74,7 @@
                 <a href="{{ route('checks.index') }}" class="{{ $nav('checks.*') }}"><x-icon name="check"/>Cek layanan</a>
                 <a href="{{ route('sensors.index') }}" class="{{ $nav('sensors.*') }}"><x-icon name="gauge"/>Sensor</a>
                 <a href="{{ route('ipam.index') }}" class="{{ $nav('ipam.*') }}"><x-icon name="grid"/>IPAM</a>
-                <a href="{{ route('racks.index') }}" class="{{ $nav('racks.*') ?: $nav('cables.*') }}"><x-icon name="server"/>Rak & kabel</a>
+                @if(\App\Support\Fitur::on('rak'))<a href="{{ route('racks.index') }}" class="{{ $nav('racks.*') ?: $nav('cables.*') }}"><x-icon name="server"/>Rak & kabel</a>@endif
                 <a href="{{ route('cctv.index') }}" class="{{ $nav('cctv.*') }}"><x-icon name="camera"/>CCTV</a>
             </details>
             <details {{ $open('events.*', 'anomalies.*', 'logs.*', 'traps.*') }}>

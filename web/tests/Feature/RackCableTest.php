@@ -84,4 +84,14 @@ class RackCableTest extends TestCase
         $this->flushSession();
         $this->actingAs($this->user('viewer'))->post(route('cables.store'), [])->assertForbidden();
     }
+
+    public function test_fitur_rak_mati_menyembunyikan_menu(): void
+    {
+        \App\Support\Fitur::$force['rak'] = false;
+        $this->actingAs($this->user('engineer'));
+        $this->get(route('dashboard'))->assertOk()->assertDontSee('Rak &amp; kabel', false);
+        $this->get('/rak')->assertNotFound();
+        $this->get('/kabel')->assertNotFound();
+        $this->post('/rak', ['name' => 'X'])->assertNotFound();
+    }
 }

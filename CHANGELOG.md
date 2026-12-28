@@ -19,6 +19,8 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Rak & kabel jadi fitur opsional**: menu Rak & kabel dan info rak/kabel di halaman perangkat sekarang bawaan mati.
+  Nyalakan di Sistem, Fitur bila diperlukan. Data yang sudah dicatat tetap tersimpan.
 - **Peta alamat ikut status koneksi**: kotak di peta alamat subnet sekarang berwarna menurut pembacaan router
   terakhir: hijau penuh Online, oranye Online tanpa lease DHCP, garis hijau Waiting, merah perangkat down, abu-abu tidak
   terhubung. Keterangan warna menampilkan jumlah masing-masing; perangkat yang dipantau ANTAREJA bergaris biru tebal.
