@@ -300,6 +300,25 @@ class IpamController extends Controller
             return $r;
         });
 
+        $devStatus = DB::table('devices')->whereIn('id', collect($ips)->pluck('device_id')->filter()->all())->pluck('status', 'id');
+        foreach ($ips as &$e) {
+            $p = $e['presence'];
+            $up = $e['device_id'] && ($devStatus[$e['device_id']] ?? null) === 'up';
+            $down = $e['device_id'] && ($devStatus[$e['device_id']] ?? null) === 'down';
+            // Warna peta mengikuti koneksi saat ini, bukan sekadar pernah terlihat
+            $e['map'] = match (true) {
+                $p && $p->state === 'online' && $p->nodhcp => 'nodhcp',
+                ($p && $p->state === 'online') || $up => 'online',
+                $down => 'down',
+                $p && $p->state === 'waiting' => 'waiting',
+                $e['state'] === 'used' => 'stale',
+                $e['state'] === 'device' => 'waiting',
+                $e['record'] !== null => 'recorded',
+                default => 'stale',
+            };
+            $e['monitored'] = (bool) $e['device_id'];
+        }
+        unset($e);
         $grid = [];
         $free = [];
         if (! $big) {
@@ -308,7 +327,7 @@ class IpamController extends Controller
             for ($i = 0; $i < $count; $i++) {
                 $ip = long2ip($start + $i);
                 $edge = $bits <= 30 && ($i === 0 || $i === $count - 1);
-                $state = $edge ? 'reserved' : ($ips[$ip]['state'] ?? ($ip === $s->gateway_text ? 'gateway' : 'free'));
+                $state = $edge ? 'reserved' : ($ips[$ip]['map'] ?? ($ip === $s->gateway_text ? 'gateway' : 'free'));
                 $n = $start + $i;
                 $rg = $ranges->first(fn ($r) => $n >= $r->lo && $n <= $r->hi);
                 $grid[] = ['ip' => $ip, 'state' => $state, 'info' => $ips[$ip] ?? null, 'range' => $rg, 'gw' => $ip === $s->gateway_text];

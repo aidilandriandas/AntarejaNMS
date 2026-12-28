@@ -19,6 +19,9 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Peta alamat ikut status koneksi**: kotak di peta alamat subnet sekarang berwarna menurut pembacaan router
+  terakhir: hijau penuh Online, oranye Online tanpa lease DHCP, garis hijau Waiting, merah perangkat down, abu-abu tidak
+  terhubung. Keterangan warna menampilkan jumlah masing-masing; perangkat yang dipantau ANTAREJA bergaris biru tebal.
 - **Status koneksi dari router**: tiap IP sekarang punya kolom *Di router* di halaman subnet, Daftar IP, dan Dari router:
   Online (lease bound atau ada di ARP), Waiting (ada lease DHCP tapi klien tidak terhubung), atau Tidak terhubung. IP
   yang online di ARP tapi tidak punya lease DHCP ditandai *tanpa lease DHCP* (IP statis di klien atau DHCP lain), dan

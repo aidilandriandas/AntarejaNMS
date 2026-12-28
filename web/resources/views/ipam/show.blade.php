@@ -70,7 +70,15 @@
         @endif
         @unless($big)
         <section class="card"><div class="hd"><h2>Peta alamat</h2>
-            <span class="legend"><i style="background:var(--info)"></i>Dipantau ANTAREJA <i style="background:var(--ok)"></i>Terlihat 7 hari <i class="rec"></i>Tercatat, tidak terlihat <i style="background:var(--warn)"></i>Lama <i style="background:var(--crit)"></i>Konflik <i class="hollow"></i>Kosong</span></div>
+            @php($cnt = collect($grid)->countBy('state'))
+            <span class="legend ipleg">
+                <span><i class="online"></i>Online {{ $cnt['online'] ?? 0 }}</span>
+                <span><i class="nodhcp"></i>Online tanpa lease DHCP {{ $cnt['nodhcp'] ?? 0 }}</span>
+                <span><i class="waiting"></i>Waiting {{ $cnt['waiting'] ?? 0 }}</span>
+                <span><i class="down"></i>Perangkat down {{ $cnt['down'] ?? 0 }}</span>
+                <span><i class="stale"></i>Tidak terhubung {{ ($cnt['stale'] ?? 0) + ($cnt['recorded'] ?? 0) }}</span>
+                <span><i class="hollow"></i>Kosong {{ $cnt['free'] ?? 0 }}</span>
+            </span></div>
             <div class="bd">
                 @foreach(array_chunk($grid, 256) as $block)
                 @if(count($grid) > 256)
@@ -82,10 +90,12 @@
                     @php($st = isset($conflictIps[$g['ip']]) ? 'conflict' : $g['state'])
                     @php($i = $g['info'])
                     @php($label = $i['record']->name ?? $i['device'] ?? null)
-                    <span class="ip {{ $st }} {{ $g['range']?->tone ? 'in ' . $g['range']->tone : '' }}" title="{{ $g['ip'] }}{{ $label ? ', ' . $label : '' }}{{ $g['range'] ? ', ' . $g['range']->purpose : '' }}{{ $i && $i['macs'] ? ', ' . implode(', ', $i['macs']) : '' }}{{ $g['gw'] ? ', gateway' : '' }}{{ $st === 'free' ? ', kosong' : '' }}{{ $st === 'recorded' ? ', tercatat tapi tidak terlihat 7 hari' : '' }}{{ $st === 'reserved' ? ', alamat jaringan/broadcast' : '' }}">{{ last(explode('.', $g['ip'])) }}</span>
+                    @php($stText = ['online' => 'online', 'nodhcp' => 'online tanpa lease DHCP', 'waiting' => 'waiting, ada lease tapi tidak terhubung', 'down' => 'perangkat down', 'stale' => 'tidak terhubung sekarang', 'recorded' => 'tercatat, tidak terhubung', 'free' => 'kosong', 'reserved' => 'alamat jaringan atau broadcast', 'conflict' => 'konflik IP', 'gateway' => 'gateway'][$st] ?? '')
+                    <span class="ip {{ $st }} {{ ($i['monitored'] ?? false) ? 'mon' : '' }} {{ $g['range']?->tone ? 'in ' . $g['range']->tone : '' }}" title="{{ $g['ip'] }}, {{ $stText }}{{ $label ? ', ' . $label : '' }}{{ ($i['monitored'] ?? false) ? ', dipantau ANTAREJA' : '' }}{{ $g['range'] ? ', ' . $g['range']->purpose : '' }}{{ $i && $i['macs'] ? ', ' . implode(', ', $i['macs']) : '' }}{{ $g['gw'] && $st !== 'gateway' ? ', gateway' : '' }}">{{ last(explode('.', $g['ip'])) }}</span>
                 @endforeach
                 </div>
                 @endforeach
+            <p class="muted" style="font-size:12px;margin:10px 0 0">Warna mengikuti pembacaan router terakhir (lease DHCP dan ARP). Angka tebal bergaris biru: dipantau ANTAREJA. Arahkan kursor ke angka untuk nama dan MAC.</p>
             @if($ranges->isNotEmpty())<p class="muted" style="font-size:12px;margin:10px 0 0">Garis warna di bawah angka menandai range peruntukan, sama dengan titik warna di tabel Peruntukan.</p>@endif
             </div></section>
         @endunless
