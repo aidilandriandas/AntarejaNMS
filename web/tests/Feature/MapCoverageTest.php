@@ -44,6 +44,33 @@ class MapCoverageTest extends TestCase
         $this->actingAs($u)->get(route('map.index'))->assertOk()->assertSee('Area coverage AP');
     }
 
+    public function test_radius_otomatis_dari_sinyal_klien(): void
+    {
+        $u = $this->admin();
+        $ap = Device::create(['name' => 'AP SINYAL', 'host' => '10.9.0.20', 'category' => 'wireless']);
+        $ap->forceFill(['lat' => -2.5, 'lng' => 115.5])->save();
+        $ctl = DB::table('unifi_controllers')->insertGetId(['name' => 'Kantor', 'url' => 'https://10.9.0.1:8443', 'username' => 'x', 'password_enc' => 'x']);
+        DB::table('unifi_devices')->insert(['controller_id' => $ctl, 'mac' => 'aa:bb:cc:00:00:20', 'device_id' => $ap->id, 'type' => 'uap']);
+        $cov = fn () => collect($this->actingAs($u)->getJson(route('map.data'))->json('devices'))->firstWhere('name', 'AP SINYAL')['cov'];
+
+        // data sinyal kurang dari 6 pembacaan: belum dipakai
+        foreach (range(1, 5) as $i) {
+            DB::table('unifi_ap_signal')->insert(['controller_id' => $ctl, 'ap_mac' => 'aa:bb:cc:00:00:20', 'at' => now()->subMinutes($i * 10), 'clients' => 8, 'weak_dbm' => -80, 'median_dbm' => -60]);
+        }
+        $this->assertSame('default', $cov()['src']);
+
+        DB::table('unifi_ap_signal')->insert(['controller_id' => $ctl, 'ap_mac' => 'aa:bb:cc:00:00:20', 'at' => now(), 'clients' => 8, 'weak_dbm' => -80, 'median_dbm' => -60]);
+        $c = $cov();
+        $this->assertSame(['auto', 45, -80], [$c['src'], $c['m'], $c['weak']]); // dalam gedung: 10^(50/30) = 46 m
+
+        $this->actingAs($u)->post(route('map.coverage'), ['device_id' => $ap->id, 'coverage_env' => 'outdoor'])->assertSessionHas('ok');
+        $this->assertSame(185, $cov()['m']); // area terbuka: 10^(50/22) = 187 m
+
+        // isian engineer selalu menang
+        $this->actingAs($u)->post(route('map.coverage'), ['device_id' => $ap->id, 'coverage_env' => 'outdoor', 'coverage_m' => 300]);
+        $this->assertSame(['manual', 300], [$cov()['src'], $cov()['m']]);
+    }
+
     public function test_denah_butuh_skala_untuk_coverage(): void
     {
         $u = $this->admin();

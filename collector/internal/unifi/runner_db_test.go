@@ -34,6 +34,10 @@ func TestRunnerSimpanTautkanDanKejadian(t *testing.T) {
 	if err != nil || !res.OK || res.Devices != 2 || res.Added != 1 || res.Offline != 1 {
 		t.Fatalf("%+v %v", res, err)
 	}
+	var nSta, weak int
+	if err := db.QueryRow(ctx, `SELECT clients, weak_dbm FROM unifi_ap_signal WHERE controller_id = $1 AND ap_mac = 'aa:bb:cc:00:00:01'`, ctl).Scan(&nSta, &weak); err != nil || nSta != 10 || weak != -79 {
+		t.Fatalf("sinyal AP: %d %d %v", nSta, weak, err)
+	}
 	var apID, apSite int64
 	var cat string
 	var snmp bool

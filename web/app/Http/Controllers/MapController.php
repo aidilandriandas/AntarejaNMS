@@ -6,6 +6,7 @@ use App\Models\Device;
 use App\Models\Setting;
 use App\Models\Site;
 use App\Services\Audit;
+use App\Services\Coverage;
 use App\Services\Topology;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,7 +27,7 @@ class MapController extends Controller
         $plan = $request->integer('denah') ? $plans->firstWhere('id', $request->integer('denah')) : null;
         $sites = Site::orderBy('code')->get(['id', 'code', 'name', 'lat', 'lng']);
         $devices = $request->user()->can('manage-devices')
-            ? Device::where('enabled', true)->with('site:id,code')->orderBy('name')->get(['id', 'name', 'host', 'site_id', 'lat', 'lng', 'category', 'coverage_m', 'coverage_azimuth', 'coverage_beam'])
+            ? Device::where('enabled', true)->with('site:id,code')->orderBy('name')->get(['id', 'name', 'host', 'site_id', 'lat', 'lng', 'category', 'coverage_m', 'coverage_azimuth', 'coverage_beam', 'coverage_env'])
             : collect();
         if ($plan) {
             $this->applyPlan($plan, $sites, $devices);
@@ -44,6 +45,7 @@ class MapController extends Controller
             'sites' => $sites,
             'devices' => $devices,
             'apDefault' => self::AP_RADIUS,
+            'envs' => Coverage::ENV,
             'unplaced' => Device::where('enabled', true)->whereNull('lat')
                 ->whereDoesntHave('site', fn ($q) => $q->whereNotNull('lat'))->count(),
         ]);
@@ -54,7 +56,7 @@ class MapController extends Controller
     {
         $g = $topology->graph(null);
         $sites = Site::get(['id', 'code', 'name', 'lat', 'lng'])->keyBy('id');
-        $devs = Device::where('enabled', true)->get(['id', 'site_id', 'lat', 'lng', 'category', 'coverage_m', 'coverage_azimuth', 'coverage_beam'])->keyBy('id');
+        $devs = Device::where('enabled', true)->get(['id', 'site_id', 'lat', 'lng', 'category', 'coverage_m', 'coverage_azimuth', 'coverage_beam', 'coverage_env'])->keyBy('id');
         $plan = null;
         if ($request->integer('denah')) {
             $plan = DB::table('map_plans')->where('id', $request->integer('denah'))->first(['id', 'width', 'height', 'width_m']);
@@ -64,6 +66,7 @@ class MapController extends Controller
         // satuan peta per meter: peta dunia memakai meter; denah butuh lebar sebenarnya
         $unit = $plan ? ($plan->width_m ? $plan->width / $plan->width_m : null) : 1.0;
         $wifi = DB::table('unifi_devices')->whereNotNull('device_id')->get(['device_id', 'clients', 'satisfaction'])->keyBy('device_id');
+        $signals = $unit ? Coverage::signals() : collect();
 
         $siteAgg = [];
         $devices = [];
@@ -94,7 +97,12 @@ class MapController extends Controller
                 $cov = null;
                 if ($unit && ($d->coverage_m || $d->category === 'wireless')) {
                     $w = $wifi[$d->id] ?? null;
-                    $cov = ['r' => round(($d->coverage_m ?: self::AP_RADIUS) * $unit, 2), 'm' => $d->coverage_m ?: self::AP_RADIUS, 'est' => ! $d->coverage_m,
+                    // urutan: radius isian engineer, lalu hitungan dari sinyal klien, lalu perkiraan bawaan
+                    $sig = $d->coverage_m ? null : ($signals[$d->id] ?? null);
+                    $m = $d->coverage_m ?: ($sig ? Coverage::radius((float) $sig->weak, $d->coverage_env) : self::AP_RADIUS);
+                    $cov = ['r' => round($m * $unit, 2), 'm' => $m, 'est' => ! $d->coverage_m && ! $sig,
+                        'src' => $d->coverage_m ? 'manual' : ($sig ? 'auto' : 'default'),
+                        'weak' => $sig ? (int) round($sig->weak) : null, 'env' => Coverage::ENV[$d->coverage_env ?? 'indoor'][0],
                         'az' => $d->coverage_azimuth, 'beam' => $d->coverage_beam && $d->coverage_beam < 360 ? $d->coverage_beam : null,
                         'clients' => $w?->clients, 'sat' => $w?->satisfaction];
                 }
@@ -183,12 +191,14 @@ class MapController extends Controller
             'coverage_m' => ['nullable', 'integer', 'between:1,50000'],
             'coverage_azimuth' => ['nullable', 'integer', 'between:0,359', 'required_with:coverage_beam'],
             'coverage_beam' => ['nullable', 'integer', 'between:10,360'],
+            'coverage_env' => ['nullable', 'in:' . implode(',', array_keys(Coverage::ENV))],
         ], ['coverage_azimuth.required_with' => 'Isi arah antena untuk antena sektor.'], ['coverage_m' => 'radius', 'coverage_azimuth' => 'arah', 'coverage_beam' => 'lebar sudut']);
         $dev = Device::findOrFail($d['device_id']);
         $beam = $d['coverage_beam'] ?? null;
-        $dev->forceFill(['coverage_m' => $d['coverage_m'] ?? null, 'coverage_beam' => $beam && $beam < 360 ? $beam : null,
+        $dev->forceFill(['coverage_env' => $d['coverage_env'] ?? null, 'coverage_m' => $d['coverage_m'] ?? null, 'coverage_beam' => $beam && $beam < 360 ? $beam : null,
             'coverage_azimuth' => $beam && $beam < 360 ? ($d['coverage_azimuth'] ?? null) : null])->save();
-        Audit::log('updated', "Perangkat {$dev->name}: area coverage " . ($dev->coverage_m ? "{$dev->coverage_m} m" : 'perkiraan bawaan')
+        Audit::log('updated', "Perangkat {$dev->name}: area coverage " . ($dev->coverage_m ? "{$dev->coverage_m} m" : 'otomatis dari sinyal klien')
+            . ', ' . Coverage::ENV[$dev->coverage_env ?? 'indoor'][0]
             . ($dev->coverage_beam ? ", sektor {$dev->coverage_beam} derajat arah {$dev->coverage_azimuth}" : ', omni'));
 
         return back()->with('ok', "Area coverage {$dev->name} disimpan.");

@@ -187,6 +187,12 @@ func (r *Runner) poll(ctx context.Context, k controller) Result {
 		k.ID, health, now); err != nil {
 		r.Log.Warn("simpan kesehatan site UniFi gagal", "galat", err)
 	}
+	// Sinyal klien per AP untuk perkiraan radius coverage di peta; gagal dibaca tidak menggagalkan pembacaan
+	if sta, err := c.Stations(ctx); err != nil {
+		r.Log.Warn("baca klien UniFi gagal", "controller", k.Name, "galat", err)
+	} else if err := r.saveSignals(ctx, k.ID, SummarizeSignals(sta), now); err != nil {
+		r.Log.Warn("simpan sinyal klien UniFi gagal", "galat", err)
+	}
 	if err := r.Writer.Write(ctx, &batch); err != nil {
 		r.Log.Warn("metrik UniFi tidak terkirim", "galat", err)
 	}

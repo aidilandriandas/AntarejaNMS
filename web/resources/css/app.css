@@ -480,6 +480,7 @@ kbd { font: 400 12px var(--font-outlier); border: 1px solid var(--color-rule-str
 .map-panel[hidden] { display: none; }
 .map-legend { position: absolute; left: 12px; bottom: 12px; z-index: 500; pointer-events: none; display: flex; flex-wrap: wrap; gap: var(--space-2xs) var(--space-sm); background: color-mix(in oklab, var(--color-surface) 92%, transparent); border: 1px solid var(--color-rule); border-radius: var(--radius-card); padding: 6px 10px; font-size: var(--text-xs); }
 .map-legend .cov-key { display: inline-block; width: 14px; height: 10px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; border: 1.5px dashed var(--color-ok); background: color-mix(in oklab, var(--color-ok) 15%, transparent); }
+.map-legend .cov-key.solid { border-style: solid; } .map-legend .cov-key.dot { border-style: dotted; }
 .map-cov { display: flex; gap: 6px; align-items: center; background: var(--color-surface); border: 1px solid var(--color-rule-strong); border-radius: 6px; padding: 5px 9px; font-size: 12.5px; cursor: pointer; box-shadow: 0 1px 4px rgb(0 0 0 / .12); }
 .map-cov[hidden] { display: none; }
 .leaflet-container path.cov { stroke: var(--c); fill: var(--c); --c: var(--color-off); }

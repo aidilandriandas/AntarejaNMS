@@ -67,7 +67,7 @@ export function createMap(el, { csrf, onSelect }) {
             const c = d.cov;
             // warna lewat kelas CSS (token tema); atribut SVG tidak membaca var()
             const style = { className: `cov ${['up', 'problem', 'down', 'maintenance'].includes(d.state) ? d.state : 'unknown'}`, weight: 1.5, opacity: 0.8, fillOpacity: d.state === 'down' ? 0.06 : 0.14,
-                dashArray: d.state === 'down' || c.est ? '5 5' : null, interactive: true, bubblingMouseEvents: false };
+                dashArray: d.state === 'down' || c.src === 'default' ? '5 5' : (c.src === 'auto' ? '1 4' : null), interactive: true, bubblingMouseEvents: false };
             let shape;
             if (c.beam) {
                 const pts = [[d.lat, d.lng]];
@@ -77,7 +77,8 @@ export function createMap(el, { csrf, onSelect }) {
             } else {
                 shape = L.circle([d.lat, d.lng], { ...style, radius: c.r });
             }
-            const extra = [c.est ? `radius perkiraan ${c.m} m` : `radius ${c.m} m`, c.beam ? `sektor ${c.beam}°, arah ${c.az}°` : 'omni'];
+            const src = { manual: `radius ${c.m} m (isian)`, auto: `radius sekitar ${c.m} m, dihitung dari sinyal klien (yang lemah ${c.weak} dBm, ${c.env.toLowerCase()})`, default: `radius perkiraan ${c.m} m, belum ada data sinyal` };
+            const extra = [src[c.src] || `radius ${c.m} m`, c.beam ? `sektor ${c.beam}°, arah ${c.az}°` : 'omni'];
             if (c.clients != null) extra.push(`${c.clients} klien`);
             if (c.sat != null) extra.push(`kepuasan ${c.sat}%`);
             shape.bindTooltip(`<b>${esc(d.name)}</b> ${STATE[d.state] || esc(d.state)}<br>${extra.map(esc).join(', ')}`, { sticky: true });

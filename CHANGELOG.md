@@ -19,6 +19,10 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Radius coverage otomatis dari sinyal klien**: collector membaca daftar klien UniFi (stat/sta) tiap pembacaan dan
+  menyimpan sinyal klien yang lemah per AP selama 7 hari. Peta menghitung radius dari data 3 hari terakhir dengan rumus
+  redaman sesuai lingkungan AP (dalam gedung atau area terbuka). Radius isian engineer tetap didahulukan. Garis
+  titik-titik untuk radius dari sinyal, putus-putus untuk perkiraan bawaan (migrasi 0075).
 - **Area coverage AP di Peta lokasi**: tiap AP (kategori Access Point / Wireless) yang punya posisi digambar dengan
   lingkaran (omni) atau kipas (antena sektor), berwarna sesuai status. Radius, arah, dan lebar sudut diisi di panel
   Atur posisi, bagian Area coverage AP; bila kosong dipakai perkiraan 50 m (garis putus). Tooltip menampilkan jumlah

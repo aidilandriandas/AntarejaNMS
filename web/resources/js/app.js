@@ -958,7 +958,7 @@ if (mapEl) {
             const o = covDev.selectedOptions[0];
             if (!o || !o.value) return;
             const f = covDev.form;
-            f.coverage_m.value = o.dataset.r || ''; f.coverage_azimuth.value = o.dataset.az || ''; f.coverage_beam.value = o.dataset.beam || '';
+            f.coverage_m.value = o.dataset.r || ''; f.coverage_azimuth.value = o.dataset.az || ''; f.coverage_beam.value = o.dataset.beam || ''; f.coverage_env.value = o.dataset.env || 'indoor';
         };
         covDev?.addEventListener('change', covFill);
         if (covDev && !covDev.form.querySelector('.is-err')) covFill();

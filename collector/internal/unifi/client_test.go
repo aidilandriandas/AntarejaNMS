@@ -62,11 +62,31 @@ func (f *fake) handler() http.Handler {
 		}
 		_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":` + f.devices + `}`))
 	})
+	mux.HandleFunc("GET "+prefix+"/api/s/{site}/stat/sta", func(w http.ResponseWriter, r *http.Request) {
+		_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":` + stations + `}`))
+	})
 	mux.HandleFunc("GET "+prefix+"/api/s/{site}/stat/health", func(w http.ResponseWriter, r *http.Request) {
 		_, _ = w.Write([]byte(`{"meta":{"rc":"ok"},"data":[{"subsystem":"wlan","status":"ok","num_ap":3},{"subsystem":"WAN","status":"Unknown"},{"subsystem":"vpn","status":"unknown"},{"status":"ok"}]}`))
 	})
 	return mux
 }
+
+// sepuluh klien di AP Workshop (satu kabel, satu tanpa sinyal) dan satu di AP lain
+const stations = `[
+ {"mac":"11:00:00:00:00:01","ap_mac":"AA:BB:CC:00:00:01","signal":-45},
+ {"mac":"11:00:00:00:00:02","ap_mac":"aa:bb:cc:00:00:01","signal":-52},
+ {"mac":"11:00:00:00:00:03","ap_mac":"aa:bb:cc:00:00:01","signal":-58},
+ {"mac":"11:00:00:00:00:04","ap_mac":"aa:bb:cc:00:00:01","signal":-61},
+ {"mac":"11:00:00:00:00:05","ap_mac":"aa:bb:cc:00:00:01","signal":-63},
+ {"mac":"11:00:00:00:00:06","ap_mac":"aa:bb:cc:00:00:01","signal":-66},
+ {"mac":"11:00:00:00:00:07","ap_mac":"aa:bb:cc:00:00:01","signal":-70},
+ {"mac":"11:00:00:00:00:08","ap_mac":"aa:bb:cc:00:00:01","signal":-74},
+ {"mac":"11:00:00:00:00:09","ap_mac":"aa:bb:cc:00:00:01","signal":-79},
+ {"mac":"11:00:00:00:00:0a","ap_mac":"aa:bb:cc:00:00:01","signal":-91},
+ {"mac":"11:00:00:00:00:0b","ap_mac":"aa:bb:cc:00:00:01","is_wired":true},
+ {"mac":"11:00:00:00:00:0c","ap_mac":"aa:bb:cc:00:00:01","signal":0},
+ {"mac":"11:00:00:00:00:0d","ap_mac":"aa:bb:cc:00:00:09","signal":-60}
+]`
 
 const twoDevices = `[
  {"mac":"AA:BB:CC:00:00:01","name":"AP Workshop","model":"U6LR","type":"uap","ip":"10.9.0.11","version":"6.6.77","state":1,"adopted":true,"uptime":3600,"num_sta":12,"satisfaction":97,"last_seen":1700000000,"upgradable":true,"upgrade_to_firmware":"6.7.10"},
@@ -158,5 +178,19 @@ func TestClientHealthDanUpgrade(t *testing.T) {
 	}
 	if len(hs) != 3 || hs[1].Subsystem != "wan" || hs[1].Status != "unknown" {
 		t.Fatalf("%+v", hs)
+	}
+}
+
+func TestSummarizeSignals(t *testing.T) {
+	var sta []Station
+	if err := json.Unmarshal([]byte(stations), &sta); err != nil {
+		t.Fatal(err)
+	}
+	got := SummarizeSignals(sta)
+	if len(got) != 2 || got[0].APMAC != "aa:bb:cc:00:00:01" || got[0].Clients != 10 || got[0].Weak != -79 || got[0].Median != -63 {
+		t.Fatalf("%+v", got)
+	}
+	if got[1].Clients != 1 || got[1].Weak != -60 {
+		t.Fatalf("%+v", got[1])
 	}
 }
