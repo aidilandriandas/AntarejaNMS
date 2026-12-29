@@ -28,7 +28,7 @@ import id.antareja.nms.Ui.row
 import id.antareja.nms.Ui.text
 import id.antareja.nms.Ui.topBar
 
-/** Layar utama: tombol Siaga, daftar problem aktif (dengan ACK) dan riwayat down. */
+/** Layar utama: tombol Siaga, daftar perangkat down (dengan ACK) dan riwayat down. */
 class MainActivity : Activity() {
     private val prefs by lazy { Prefs(this) }
     private val main = Handler(Looper.getMainLooper())
@@ -61,7 +61,7 @@ class MainActivity : Activity() {
         val r = row()
         val txt = column(0)
         txt.addView(text("Siaga alarm", 17f, Ui.INK, true))
-        txt.addView(text("Periksa server tiap 30 detik dan bunyikan alarm keras untuk problem baru.", 13f, Ui.MUTED))
+        txt.addView(text("Periksa tiap 30 detik dan bunyikan alarm keras begitu ada perangkat down.", 13f, Ui.MUTED))
         r.addView(txt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         siaga = Switch(this)
         r.addView(siaga)
@@ -71,7 +71,7 @@ class MainActivity : Activity() {
         body.addView(sw)
 
         val tabs = row()
-        tabOpen = tab("Problem aktif") { switchTab(false) }
+        tabOpen = tab("Perangkat down") { switchTab(false) }
         tabDown = tab("Riwayat down 7 hari") { switchTab(true) }
         tabs.addView(tabOpen, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         tabs.addView(tabDown, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
@@ -207,7 +207,7 @@ class MainActivity : Activity() {
         list.removeAllViews()
         if (rows.isEmpty()) {
             list.addView(card().apply {
-                addView(text(if (downs) "Tidak ada perangkat down dalam 7 hari terakhir." else "Tidak ada problem aktif. Semua normal.", 15f, Ui.OK, true))
+                addView(text(if (downs) "Tidak ada perangkat down dalam 7 hari terakhir." else "Semua perangkat up.", 15f, Ui.OK, true))
             })
             return
         }
@@ -217,7 +217,7 @@ class MainActivity : Activity() {
     private fun item(p: Problem, downs: Boolean): View {
         val c = card()
         val head = row()
-        head.addView(badge(Severity.LABEL[p.severity] ?: p.severity, Ui.sevColor(p.severity)))
+        head.addView(if (downs && p.resolvedAt != null) badge("UP", Ui.OK) else badge("DOWN", Ui.sevColor(p.severity)))
         val when_ = if (downs) {
             if (p.resolvedAt == null) "masih down, ${Ui.since(p.startedAt)}" else "down ${Ui.duration(p.durationS)}"
         } else {
@@ -225,8 +225,8 @@ class MainActivity : Activity() {
         }
         head.addView(text("  ${Ui.time(p.startedAt)}, $when_", 13f, Ui.MUTED))
         c.addView(head)
-        c.add(text(p.title, 16f, Ui.INK, true), 6)
-        val where = listOf(p.device, p.host, p.site).filter { it.isNotEmpty() }.joinToString(", ")
+        c.add(text(p.device.ifEmpty { p.title }, 17f, Ui.INK, true), 6)
+        val where = listOf(p.host, p.site).filter { it.isNotEmpty() }.joinToString(", ")
         if (where.isNotEmpty()) c.add(text(where, 14f, Ui.MUTED), 2)
         if (p.detail.isNotEmpty() && !downs) c.add(text(p.detail, 13f, Ui.MUTED), 4)
         when {

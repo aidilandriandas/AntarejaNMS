@@ -48,11 +48,6 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("siaga", false)
         set(v) = sp.edit().putBoolean("siaga", v).apply()
 
-    /** Severity terendah yang membunyikan alarm keras. */
-    var alarmFrom: String
-        get() = sp.getString("alarm_from", "high") ?: "high"
-        set(v) = sp.edit().putString("alarm_from", v).apply()
-
     /** Status pemantauan: problem yang sudah dilihat dan problem aktif pada pemeriksaan terakhir. */
     var seen: Set<Long>
         get() = (sp.getStringSet("seen", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()

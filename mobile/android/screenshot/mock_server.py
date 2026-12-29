@@ -55,7 +55,8 @@ class H(BaseHTTPRequestHandler):
         if self.path.startswith("/api/m/v1/me"):
             return self.send(200, {"user": {"name": "Rudi Hartono", "username": "rudi", "role": "engineer", "can_ack": True}})
         if self.path.startswith("/api/m/v1/problems"):
-            return self.send(200, {"at": now.isoformat(), "problems": problems})
+            rows = [x for x in problems if x["kind"] == "down"] if "jenis=down" in self.path else problems
+            return self.send(200, {"at": now.isoformat(), "problems": rows})
         if self.path.startswith("/api/m/v1/app"):
             f = apk_file()
             if not os.path.exists(f):

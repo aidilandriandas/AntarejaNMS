@@ -8,13 +8,15 @@ menjangkau server (WiFi kantor atau VPN).
 
 - Login dengan akun ANTAREJA yang sama dengan web. Akun LDAP dan 2FA didukung. Setiap HP mendapat token sendiri
   (disimpan terenkripsi dengan kunci Android Keystore) yang bisa dicabut di halaman *Aplikasi Android*.
-- *Siaga* menyalakan layanan latar depan yang memeriksa `/api/m/v1/problems` tiap 30 detik. Problem baru setingkat
-  ambang (bawaan High ke atas, bisa diubah di Pengaturan) membunyikan alarm: nada alarm HP dengan volume alarm,
-  berulang, ditambah getar dan layar penuh di atas layar kunci. Alarm berhenti saat di-ACK (dari HP ini atau orang
-  lain), didiamkan, problem pulih, atau setelah 15 menit.
-- Problem Average yang di bawah ambang muncul sebagai notifikasi biasa. Problem yang pulih diberi tahu.
+- Aplikasi **hanya memantau perangkat down** (tidak menjawab ping), bukan semua problem seperti di web. Problem lain
+  (trafik, sinyal, port, sensor) tetap dilihat di web.
+- *Siaga* menyalakan layanan latar depan yang memeriksa `/api/m/v1/problems?jenis=down` tiap 30 detik. Setiap
+  perangkat yang baru down langsung membunyikan alarm: nada alarm ANTAREJA dengan volume alarm HP, berulang, ditambah
+  getar dan layar penuh di atas layar kunci. Alarm berhenti saat di-ACK (dari HP ini atau orang lain), didiamkan,
+  perangkat up lagi, atau setelah 15 menit.
+- Perangkat yang up lagi diberi tahu dengan notifikasi biasa.
 - Server tidak terjangkau lebih dari 5 menit memunculkan peringatan, karena selama itu alarm tidak bisa masuk.
-- Saat Siaga baru dinyalakan, problem yang sudah ada tidak membunyikan alarm. Hanya yang muncul sesudahnya.
+- Saat Siaga baru dinyalakan, perangkat yang sudah down tidak membunyikan alarm. Hanya yang down sesudahnya.
 - Hak akses tetap sama dengan web: viewer tidak bisa ACK, akun yang dibatasi site hanya melihat site-nya.
 
 ## Sertifikat HTTPS
@@ -94,7 +96,8 @@ Endpoint khusus aplikasi di bawah `/api/m/v1` (token `amb_`, bukan token API `an
 |---|---|---|
 | POST | `login` | username, password, code (2FA), device. Jawab `need_code` bila 2FA dibutuhkan |
 | GET | `me` | profil dan hak ACK |
-| GET | `problems` | problem aktif |
+| GET | `problems` | problem aktif; `?jenis=down` hanya perangkat down (dipakai aplikasi) |
+| GET | `app` | versi APK terbaru di server (untuk pembaruan otomatis) |
 | GET | `downs?hari=7` | riwayat down 1 sampai 31 hari |
 | POST | `problems/{id}/ack` | ACK (butuh hak ACK dan fitur ACK aktif) |
 | POST | `logout` | cabut token HP ini |

@@ -91,10 +91,12 @@ class MobileApiController extends Controller
     }
 
     /** Problem aktif (sudah terfilter site akun). Diambil aplikasi tiap 30 detik. */
-    public function problems(): JsonResponse
+    /** Problem aktif. ?jenis=down hanya perangkat yang tidak menjawab ping (dipakai aplikasi Android). */
+    public function problems(Request $request): JsonResponse
     {
         $rows = Problem::query()->with(['device:id,name,host,site_id', 'device.site:id,code', 'acker:id,name'])
-            ->whereNull('resolved_at')->orderByDesc('started_at')->limit(300)->get();
+            ->whereNull('resolved_at')->when($request->query('jenis') === 'down', fn ($q) => $q->where('kind', 'down'))
+            ->orderByDesc('started_at')->limit(300)->get();
 
         return response()->json(['at' => now()->toIso8601String(), 'problems' => $rows->map(fn (Problem $p) => $this->problem($p))->values()]);
     }

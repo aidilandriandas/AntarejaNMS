@@ -7,8 +7,6 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.ScrollView
 import id.antareja.nms.Ui.add
 import id.antareja.nms.Ui.button
@@ -26,21 +24,10 @@ class SettingsActivity : Activity() {
         root.addView(topBar("Pengaturan", "", "Tutup" to { finish() }))
         val body = column(14)
 
-        val sev = card()
-        sev.addView(text("Alarm keras mulai dari", 16f, Ui.INK, true))
-        sev.add(text("Problem di bawah ambang ini cukup notifikasi biasa (Average ke atas).", 13f, Ui.MUTED), 2)
-        val group = RadioGroup(this)
-        listOf("average" to "Average ke atas", "high" to "High ke atas", "disaster" to "Disaster saja").forEachIndexed { i, (v, label) ->
-            group.addView(RadioButton(this).apply {
-                id = 100 + i
-                text = label
-                textSize = 15f
-                isChecked = prefs.alarmFrom == v
-                setOnClickListener { prefs.alarmFrom = v }
-            })
-        }
-        sev.add(group, 6)
-        body.addView(sev)
+        val what = card()
+        what.addView(text("Yang dipantau", 16f, Ui.INK, true))
+        what.add(text("Hanya perangkat down, yaitu perangkat yang tidak menjawab ping. Setiap perangkat yang baru down langsung membunyikan alarm, dan ada pemberitahuan saat up lagi. Problem lain (trafik, sinyal, port) tetap dilihat di web.", 13f, Ui.MUTED), 4)
+        body.addView(what)
 
         val test = card()
         test.addView(text("Uji alarm", 16f, Ui.INK, true))

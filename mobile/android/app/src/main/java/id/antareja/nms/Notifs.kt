@@ -23,15 +23,15 @@ object Notifs {
             description = "Tanda bahwa ANTAREJA sedang memantau. Boleh disembunyikan, jangan dimatikan aplikasinya."
             setShowBadge(false)
         })
-        nm.createNotificationChannel(NotificationChannel(CH_ALARM, "Alarm problem", NotificationManager.IMPORTANCE_HIGH).apply {
-            description = "Problem berat. Bunyi diputar dengan volume alarm sampai di-ACK atau didiamkan."
+        nm.createNotificationChannel(NotificationChannel(CH_ALARM, "Alarm perangkat down", NotificationManager.IMPORTANCE_HIGH).apply {
+            description = "Perangkat down. Bunyi diputar dengan volume alarm sampai di-ACK atau didiamkan."
             setSound(null, null)
             enableVibration(false)
             setBypassDnd(true)
             lockscreenVisibility = Notification.VISIBILITY_PUBLIC
         })
-        nm.createNotificationChannel(NotificationChannel(CH_INFO, "Problem lain dan pulih", NotificationManager.IMPORTANCE_DEFAULT).apply {
-            description = "Problem di bawah ambang alarm, pemberitahuan pulih, dan server tidak terjangkau."
+        nm.createNotificationChannel(NotificationChannel(CH_INFO, "Perangkat up lagi dan info", NotificationManager.IMPORTANCE_DEFAULT).apply {
+            description = "Perangkat up lagi, pembaruan aplikasi, dan server tidak terjangkau."
         })
     }
 

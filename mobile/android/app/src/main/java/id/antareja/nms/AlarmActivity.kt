@@ -61,13 +61,13 @@ class AlarmActivity : Activity() {
         val list = Alarm.current()
         val p = list.firstOrNull() ?: run { finish(); return }
         val prefs = Prefs(this)
-        box.add(text("ALARM ${(Severity.LABEL[p.severity] ?: p.severity).uppercase()}", 16f, 0xFFF6D6D8.toInt(), true), 24)
-        box.add(text(p.title, 26f, Color.WHITE, true), 12)
-        val where = listOf(p.device, p.host, p.site).filter { it.isNotEmpty() }.joinToString("\n")
+        box.add(text("PERANGKAT DOWN", 16f, 0xFFF6D6D8.toInt(), true), 24)
+        box.add(text(p.device.ifEmpty { p.title }, 30f, Color.WHITE, true), 12)
+        val where = listOf(p.host, p.site).filter { it.isNotEmpty() }.joinToString("\n")
         if (where.isNotEmpty()) box.add(text(where, 18f, Color.WHITE), 12)
         if (p.detail.isNotEmpty()) box.add(text(p.detail, 15f, 0xFFF6D6D8.toInt()), 10)
         box.add(text("Mulai ${Ui.time(p.startedAt)}", 15f, 0xFFF6D6D8.toInt()), 10)
-        if (list.size > 1) box.add(text("Dan ${list.size - 1} problem lain menunggu", 15f, Color.WHITE, true), 14)
+        if (list.size > 1) box.add(text("Dan ${list.size - 1} perangkat lain down", 15f, Color.WHITE, true), 14)
         if (p.id > 0 && prefs.canAck) {
             box.add(button("ACK, saya tangani", primary = false) { ack(p) }.apply { textSize = 18f }, 32)
         }
@@ -75,7 +75,7 @@ class AlarmActivity : Activity() {
             Alarm.stop(this, p.id)
             if (Alarm.current().isEmpty()) finish() else render()
         }.apply { textSize = 18f }, 12)
-        box.add(button("Buka daftar problem", primary = false) {
+        box.add(button("Buka daftar perangkat down", primary = false) {
             Alarm.quiet()
             unlockThen { startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
             finish()

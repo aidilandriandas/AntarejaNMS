@@ -13,9 +13,9 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 
 /**
- * Siaga: layanan latar depan yang memeriksa problem aktif di server tiap 30 detik. Problem baru setingkat ambang
- * membunyikan alarm; di bawahnya muncul notifikasi biasa. Saat pertama dinyalakan, problem yang sudah ada tidak
- * membunyikan alarm (hanya yang muncul sesudahnya).
+ * Siaga: layanan latar depan yang memeriksa perangkat down (tidak menjawab ping) di server tiap 30 detik. Setiap
+ * perangkat yang baru down membunyikan alarm, dan ada pemberitahuan saat up lagi. Saat pertama dinyalakan, perangkat
+ * yang sudah down tidak membunyikan alarm (hanya yang down sesudahnya).
  */
 class AlarmService : Service() {
     @Volatile private var running = false
@@ -87,9 +87,9 @@ class AlarmService : Service() {
                 offlineNotified = false
                 Notifs.cancel(this, Notifs.ID_OFFLINE)
             }
-            val alarms = list.count { it.ackedAt == null && it.suppressed.isEmpty() && Severity.rank(it.severity) >= Severity.rank(prefs.alarmFrom) }
+            val open = list.count { it.ackedAt == null && it.suppressed.isEmpty() }
             Updater.maybeCheck(this)
-            update("Diperiksa ${now()}, ${list.size} problem aktif" + if (alarms > 0) ", $alarms belum di-ACK" else "")
+            update(if (list.isEmpty()) "Diperiksa ${now()}, semua perangkat up" else "Diperiksa ${now()}, ${list.size} perangkat down" + if (open > 0) ", $open belum di-ACK" else "")
         } catch (e: ApiException) {
             if (e.code == 401) {
                 prefs.clearSession()
@@ -120,20 +120,14 @@ class AlarmService : Service() {
     }
 
     private fun handle(prefs: Prefs, list: List<Problem>) {
-        val from = Severity.rank(prefs.alarmFrom)
         val seen = prefs.seen.toMutableSet()
         val baseline = prefs.baseline
         val current = list.associateBy { it.id }
         for (p in list) {
-            val rank = Severity.rank(p.severity)
             if (p.id in Alarm.current().map { it.id } && (p.ackedAt != null || p.suppressed.isNotEmpty())) Alarm.stop(this, p.id)
             if (!seen.add(p.id) || !baseline || p.suppressed.isNotEmpty()) continue
-            if (rank >= from && p.ackedAt == null) {
-                Alarm.ring(this, p)
-            } else if (rank >= Severity.rank("average")) {
-                Notifs.info(this, 10_000 + (p.id % 100_000).toInt(), "${Severity.LABEL[p.severity]}: ${p.title}",
-                    listOf(p.device, p.host, p.site).filter { it.isNotEmpty() }.joinToString(", "))
-            }
+            // setiap perangkat yang baru down langsung membunyikan alarm
+            if (p.ackedAt == null) Alarm.ring(this, p)
         }
         // Pulih: aktif di pemeriksaan sebelumnya, sekarang tidak ada
         val before = JSONArray(prefs.lastOpenJson)
@@ -142,9 +136,8 @@ class AlarmService : Service() {
             val id = o.getLong("id")
             if (id in current) continue
             Alarm.stop(this, id)
-            Notifs.cancel(this, 10_000 + (id % 100_000).toInt())
-            if (baseline && Severity.rank(o.optString("severity")) >= Severity.rank("average")) {
-                Notifs.info(this, 20_000 + (id % 100_000).toInt(), "PULIH: ${o.optString("title")}", "Problem ini sudah selesai.")
+            if (baseline) {
+                Notifs.info(this, 20_000 + (id % 100_000).toInt(), "UP lagi: ${o.optString("device").ifEmpty { o.optString("title") }}", "Perangkat sudah menjawab ping lagi.")
             }
         }
         prefs.seen = seen.intersect(current.keys)

@@ -20,7 +20,7 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
 - **Aplikasi Android ANTAREJA**: aplikasi sendiri untuk engineer piket. Login dengan akun ANTAREJA (lokal atau LDAP,
-  dengan 2FA), lalu nyalakan *Siaga*: HP memeriksa server tiap 30 detik langsung lewat HTTPS (tanpa Google atau
+  dengan 2FA), lalu nyalakan *Siaga*: HP memantau perangkat down (ping) saja, memeriksa server tiap 30 detik langsung lewat HTTPS (tanpa Google atau
   layanan luar) dan membunyikan alarm keras dengan volume alarm, berulang sampai di-ACK atau didiamkan, termasuk saat
   HP terkunci atau mode senyap. ACK langsung dari notifikasi atau layar alarm, daftar problem aktif, riwayat down 7 hari,
   pemberitahuan pulih, dan peringatan bila server tidak terjangkau 5 menit. Sertifikat self-signed diterima lewat sidik

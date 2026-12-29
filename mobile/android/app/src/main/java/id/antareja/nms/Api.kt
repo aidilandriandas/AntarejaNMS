@@ -36,7 +36,7 @@ data class Problem(
     val suppressed: String,
     val durationS: Long,
 ) {
-    fun toJson(): JSONObject = JSONObject().put("id", id).put("severity", severity).put("title", title)
+    fun toJson(): JSONObject = JSONObject().put("id", id).put("severity", severity).put("title", title).put("device", device)
 
     companion object {
         fun from(o: JSONObject) = Problem(
@@ -94,7 +94,8 @@ class Api(private val server: String, private val pin: String, private val token
 
     fun me(): Me = me(request("GET", "/api/m/v1/me").getJSONObject("user"))
 
-    fun problems(): List<Problem> = list(request("GET", "/api/m/v1/problems").getJSONArray("problems"))
+    /** Perangkat yang sedang down (tidak menjawab ping). Aplikasi hanya memantau ini, bukan semua problem. */
+    fun problems(): List<Problem> = list(request("GET", "/api/m/v1/problems?jenis=down").getJSONArray("problems"))
 
     fun downs(days: Int = 7): List<Problem> = list(request("GET", "/api/m/v1/downs?hari=$days").getJSONArray("downs"))
 

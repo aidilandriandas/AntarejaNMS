@@ -32,6 +32,7 @@ Setiap dependensi baru wajib dicatat di sini **sebelum** di-commit (lihat `docs/
 | Vite, laravel-vite-plugin | 7.x / 2.x | MIT | Alat build aset (tidak ikut terpasang di server) |
 | Kotlin standard library | 1.9.24 | Apache-2.0 | Aplikasi Android (`mobile/android`) |
 | Android Gradle Plugin, Android SDK framework | 8.5 / API 34 | Apache-2.0 | Build aplikasi Android (framework Android disediakan HP, tidak ada pustaka pihak ketiga lain) |
+| Nada alarm "Urgent simple tone loop" (Mixkit, 2976) | — | Mixkit Sound Effects Free License (boleh dipakai di aplikasi, termasuk komersial, tanpa atribusi; tidak boleh dibagikan ulang sebagai berkas suara tersendiri) | Bunyi alarm aplikasi Android (`mobile/android/app/src/main/res/raw/alarm.wav`, diubah ke mono) |
 | Gradle | 8.9 | Apache-2.0 | Alat build aplikasi Android (hanya di GitHub Actions) |
 
 Dependensi turunan tercantum di `collector/go.sum` dan `web/composer.lock`. Periksa sebelum rilis:

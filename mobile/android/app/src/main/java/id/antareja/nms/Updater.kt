@@ -114,7 +114,8 @@ class InstallReceiver : BroadcastReceiver() {
         val version = intent.getStringExtra("version") ?: ""
         when (val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
-                val confirm = if (Build.VERSION.SDK_INT >= 33) {
+                // versi bertipe getParcelableExtra bermasalah di Android 13, jadi baru dipakai mulai Android 14
+                val confirm = if (Build.VERSION.SDK_INT >= 34) {
                     intent.getParcelableExtra(Intent.EXTRA_INTENT, Intent::class.java)
                 } else {
                     @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_INTENT)

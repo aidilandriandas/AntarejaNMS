@@ -46,6 +46,10 @@ class MobileApiTest extends TestCase
 
         $list = $this->getJson('/api/m/v1/problems', $h)->assertOk()->json('problems');
         $this->assertSame('Radio Pit A down', collect($list)->firstWhere('id', $p->id)['title']);
+        $loss = $this->problem('Switch Workshop', null, ['kind' => 'loss', 'title' => 'Switch Workshop packet loss 30%']);
+        $onlyDown = collect($this->getJson('/api/m/v1/problems?jenis=down', $h)->assertOk()->json('problems'))->pluck('id');
+        $this->assertTrue($onlyDown->contains($p->id));
+        $this->assertFalse($onlyDown->contains($loss->id));
         $this->assertSame('1.0.3', DB::table('mobile_sessions')->where('user_id', $u->id)->value('app_version'));
 
         $this->postJson("/api/m/v1/problems/{$p->id}/ack", [], $h)->assertOk()->assertJsonPath('problem.acked_by', $u->name);
