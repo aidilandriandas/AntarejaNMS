@@ -98,14 +98,14 @@ class SettingsActivity : Activity() {
         setContentView(ScrollView(this).apply { addView(root) })
     }
 
-    override fun onStart() {
-        super.onStart()
-        MainActivity.visible = true
+    override fun onResume() {
+        super.onResume()
+        Updater.attach(this)
     }
 
-    override fun onStop() {
-        MainActivity.visible = false
-        super.onStop()
+    override fun onPause() {
+        Updater.attach(null)
+        super.onPause()
     }
 
     private fun logout() {

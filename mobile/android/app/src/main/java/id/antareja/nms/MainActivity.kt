@@ -97,19 +97,11 @@ class MainActivity : Activity() {
         }
         siaga.isChecked = prefs.siaga
         main.post(refresher)
-    }
-
-    override fun onStart() {
-        super.onStart()
-        visible = true
-    }
-
-    override fun onStop() {
-        visible = false
-        super.onStop()
+        Updater.attach(this)
     }
 
     override fun onPause() {
+        Updater.attach(null)
         main.removeCallbacks(refresher)
         super.onPause()
     }
@@ -248,9 +240,5 @@ class MainActivity : Activity() {
                 runOnUiThread { android.widget.Toast.makeText(this, "ACK gagal: ${e.message}", android.widget.Toast.LENGTH_LONG).show() }
             }
         }.start()
-    }
-
-    companion object {
-        @Volatile var visible = false
     }
 }

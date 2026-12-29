@@ -25,6 +25,26 @@ object Updater {
     private const val MAX_BYTES = 50L * 1024 * 1024
     const val ID_UPDATE = 6
 
+    /** Konfirmasi pemasangan yang menunggu: dibuka oleh layar aplikasi yang sedang tampil (diizinkan Android). */
+    @Volatile var pendingConfirm: Intent? = null
+    @Volatile var foreground: android.app.Activity? = null
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+
+    /** Dipanggil layar aplikasi di onResume/onPause. */
+    fun attach(a: android.app.Activity?) {
+        foreground = a
+        if (a != null) showPending()
+    }
+
+    fun showPending() {
+        main.post {
+            val a = foreground ?: return@post
+            val i = pendingConfirm ?: return@post
+            pendingConfirm = null
+            try { a.startActivity(i) } catch (e: Exception) { }
+        }
+    }
+
     /** Versi a lebih baru dari b (dibandingkan per angka, mis. 1.0.12 > 1.0.9). */
     fun newer(a: String, b: String): Boolean {
         val x = a.split('.').map { it.toIntOrNull() ?: 0 }
@@ -123,7 +143,8 @@ class InstallReceiver : BroadcastReceiver() {
                 confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                 val tap = PendingIntent.getActivity(ctx, 62, confirm, PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
                 Updater.post(ctx, "Pembaruan ANTAREJA $version siap", "Ketuk lalu pilih Perbarui. Pembaruan berikutnya terpasang otomatis.", tap)
-                if (MainActivity.visible) try { ctx.startActivity(confirm) } catch (e: Exception) { }
+                Updater.pendingConfirm = confirm
+                Updater.showPending()
             }
             PackageInstaller.STATUS_SUCCESS -> Notifs.cancel(ctx, Updater.ID_UPDATE)
             PackageInstaller.STATUS_FAILURE_ABORTED -> { /* pengguna menekan Batal; ditawarkan lagi di pemeriksaan berikutnya */ }
