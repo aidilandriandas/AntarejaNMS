@@ -37,6 +37,7 @@
             <a href="{{ route('graphs.index') }}" class="{{ $nav('graphs.*') }}"><x-icon name="chart"/>Grafik trafik</a>
             <a href="{{ route('sensors.index') }}" class="{{ $nav('sensors.*') }}"><x-icon name="gauge"/>Sensor</a>
             <a href="{{ route('events.index') }}" class="{{ $nav('events.*') }}"><x-icon name="pulse"/>Kejadian</a>
+            <a href="{{ route('mobile.index') }}" class="{{ $nav('mobile.*') }}"><x-icon name="phone"/>Aplikasi Android</a>
             <a href="{{ route('help') }}" class="{{ $nav('help') }}"><x-icon name="info"/>Panduan</a>
             <div class="grp">Akses terbatas</div>
             <p class="nav-note">Akun ini hanya melihat site {{ \App\Models\Site::orderBy('code')->pluck('code')->implode(', ') }}.</p>
@@ -118,7 +119,8 @@
                 <a href="{{ route('audit.index') }}" class="{{ $nav('audit.*') }}"><x-icon name="audit"/>Jejak audit</a>
             </details>
             @endcan
-            <a href="{{ route('help') }}" class="{{ $nav('help') }}" style="margin-top:var(--space-sm)"><x-icon name="info"/>Panduan</a>
+            <a href="{{ route('mobile.index') }}" class="{{ $nav('mobile.*') }}" style="margin-top:var(--space-sm)"><x-icon name="phone"/>Aplikasi Android</a>
+            <a href="{{ route('help') }}" class="{{ $nav('help') }}"><x-icon name="info"/>Panduan</a>
             @endif
         </nav>
         <div class="side-foot">ANTAREJA NMS v{{ config('antareja.version') }}</div>
