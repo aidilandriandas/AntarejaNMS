@@ -93,8 +93,9 @@ object Alarm {
         main.removeCallbacks(stopLater)
         main.postDelayed(stopLater, 15 * 60_000L)
         if (player != null) return
-        // Nada alarm ANTAREJA (res/raw/alarm.wav); bila gagal diputar, pakai nada alarm bawaan HP
-        val own = Uri.parse("android.resource://${ctx.packageName}/${R.raw.alarm}")
+        // Nada alarm ANTAREJA pilihan pengguna (res/raw/alarm.wav atau siren.wav); bila gagal diputar, pakai nada alarm bawaan HP
+        val res = if (Prefs(ctx).sound == "sirine") R.raw.siren else R.raw.alarm
+        val own = Uri.parse("android.resource://${ctx.packageName}/$res")
         val fallback = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
         val attrs = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()

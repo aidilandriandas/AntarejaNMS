@@ -11,7 +11,7 @@ menjangkau server (WiFi kantor atau VPN).
 - Aplikasi **hanya memantau perangkat down** (tidak menjawab ping), bukan semua problem seperti di web. Problem lain
   (trafik, sinyal, port, sensor) tetap dilihat di web.
 - *Siaga* menyalakan layanan latar depan yang memeriksa `/api/m/v1/problems?jenis=down` tiap 30 detik. Setiap
-  perangkat yang baru down langsung membunyikan alarm: nada alarm ANTAREJA dengan volume alarm HP, berulang, ditambah
+  perangkat yang baru down langsung membunyikan alarm: nada darurat atau sirine (pilih di Pengaturan) dengan volume alarm HP, berulang, ditambah
   getar dan layar penuh di atas layar kunci. Alarm berhenti saat di-ACK (dari HP ini atau orang lain), didiamkan,
   perangkat up lagi, atau setelah 15 menit.
 - Perangkat yang up lagi diberi tahu dengan notifikasi biasa.

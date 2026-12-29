@@ -7,6 +7,8 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
+import android.widget.RadioButton
+import android.widget.RadioGroup
 import android.widget.ScrollView
 import id.antareja.nms.Ui.add
 import id.antareja.nms.Ui.button
@@ -30,8 +32,22 @@ class SettingsActivity : Activity() {
         body.addView(what)
 
         val test = card()
-        test.addView(text("Uji alarm", 16f, Ui.INK, true))
-        test.add(text("Bunyi 10 detik dengan volume alarm HP. Kunci layar dulu untuk mencoba tampilan layar penuh.", 13f, Ui.MUTED), 2)
+        test.addView(text("Suara alarm", 16f, Ui.INK, true))
+        test.add(text("Diputar dengan volume alarm HP, tetap bunyi saat mode senyap. Uji bunyi 10 detik; kunci layar dulu untuk mencoba tampilan layar penuh.", 13f, Ui.MUTED), 2)
+        val group = RadioGroup(this)
+        listOf("nada" to "Nada darurat", "sirine" to "Sirine").forEachIndexed { i, (v, label) ->
+            group.addView(RadioButton(this).apply {
+                id = 200 + i
+                text = label
+                textSize = 15f
+                isChecked = prefs.sound == v
+                setOnClickListener {
+                    prefs.sound = v
+                    Alarm.stopAll(this@SettingsActivity)
+                }
+            })
+        }
+        test.add(group, 6)
         test.add(button("Bunyikan uji alarm") { Alarm.test(this) }, 10)
         body.add(test, 10)
 
