@@ -20,9 +20,16 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: "8.9"
-      - name: Build APK
+      # Tiga versi dengan kunci debug yang sama (satu runner) untuk menguji pembaruan otomatis
+      - name: Build APK 1.0.1 sampai 1.0.3
         working-directory: mobile/android
-        run: gradle --no-daemon assembleRelease
+        run: |
+          mkdir -p /tmp/apks
+          for n in 1 2 3; do
+            ANTAREJA_BUILD=$n gradle --no-daemon -q assembleRelease
+            cp app/build/outputs/apk/release/app-release.apk /tmp/apks/antareja-1.0.$n.apk
+          done
+          ls -la /tmp/apks
       - name: KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -30,7 +37,7 @@ jobs:
       - name: Server tiruan
         run: |
           openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj "/CN=antareja-demo" -keyout /tmp/k.pem -out /tmp/c.pem
-          nohup python3 mobile/android/screenshot/mock_server.py /tmp/c.pem /tmp/k.pem > /tmp/mock.log 2>&1 &
+          MOCK_APK_DIR=/tmp/apks nohup python3 mobile/android/screenshot/mock_server.py /tmp/c.pem /tmp/k.pem > /tmp/mock.log 2>&1 &
           sleep 2; curl -sk https://127.0.0.1:8443/api/m/v1/me
       - uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -40,7 +47,7 @@ jobs:
           profile: pixel_6
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: bash mobile/android/screenshot/run.sh mobile/android/app/build/outputs/apk/release/app-release.apk /tmp/shots
+          script: bash mobile/android/screenshot/run.sh /tmp/apks/antareja-1.0.1.apk /tmp/shots
       - name: Log server tiruan
         if: always()
         run: cat /tmp/mock.log || true

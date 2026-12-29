@@ -88,6 +88,7 @@ class AlarmService : Service() {
                 Notifs.cancel(this, Notifs.ID_OFFLINE)
             }
             val alarms = list.count { it.ackedAt == null && it.suppressed.isEmpty() && Severity.rank(it.severity) >= Severity.rank(prefs.alarmFrom) }
+            Updater.maybeCheck(this)
             update("Diperiksa ${now()}, ${list.size} problem aktif" + if (alarms > 0) ", $alarms belum di-ACK" else "")
         } catch (e: ApiException) {
             if (e.code == 401) {

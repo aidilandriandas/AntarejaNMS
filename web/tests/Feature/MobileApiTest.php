@@ -136,6 +136,13 @@ class MobileApiTest extends TestCase
         $this->get(route('mobile.download'))->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="antareja-1.0.7.apk"');
         $this->actingAs($eng)->get(route('mobile.index'))->assertOk()->assertSee('versi 1.0.7')->assertSee('bawaan server');
 
+        [, $token] = $this->login();
+        $this->getJson('/api/m/v1/app', ['Authorization' => "Bearer {$token}"])->assertOk()
+            ->assertJsonPath('app.version', '1.0.7')->assertJsonPath('app.path', '/aplikasi/antareja.apk')->assertJsonPath('app.sha256', str_repeat('a', 64));
+        $this->getJson('/api/m/v1/app')->assertStatus(401);
+        $this->app['auth']->forgetGuards();
+        $this->flushSession();
+
         // unggahan versi lama tidak menggeser bawaan
         DB::statement("INSERT INTO mobile_apk (id, version, size, sha256, data) VALUES (1, '1.0.3', 4, ?, decode('504b0304', 'hex'))", [str_repeat('c', 64)]);
         $this->assertSame("PK\x03\x04bawaan", $this->get(route('mobile.download'))->getContent());

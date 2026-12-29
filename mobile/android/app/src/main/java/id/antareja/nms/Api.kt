@@ -65,6 +65,8 @@ data class Problem(
 
 data class Me(val name: String, val username: String, val canAck: Boolean)
 
+data class AppInfo(val version: String, val size: Long, val sha256: String, val path: String)
+
 /** Galat dari server (kode HTTP dan pesan yang bisa ditampilkan). */
 class ApiException(val code: Int, message: String, val needCode: Boolean = false) : IOException(message)
 
@@ -97,6 +99,40 @@ class Api(private val server: String, private val pin: String, private val token
     fun downs(days: Int = 7): List<Problem> = list(request("GET", "/api/m/v1/downs?hari=$days").getJSONArray("downs"))
 
     fun ack(id: Long): Problem = Problem.from(request("POST", "/api/m/v1/problems/$id/ack", JSONObject()).getJSONObject("problem"))
+
+    fun appInfo(): AppInfo? = request("GET", "/api/m/v1/app").optJSONObject("app")?.let {
+        AppInfo(it.getString("version"), it.optLong("size"), it.getString("sha256"), it.getString("path"))
+    }
+
+    /** Unduh berkas dari server (lewat koneksi yang sama terpercayanya), kembalikan sha256-nya. */
+    fun download(path: String, dest: java.io.File, maxBytes: Long): String {
+        val c = try { open(path) } catch (e: SSLHandshakeException) { throw untrusted() ?: e }
+        try {
+            c.connectTimeout = 10_000
+            c.readTimeout = 30_000
+            c.setRequestProperty("X-Antareja-App", BuildConfig.VERSION_NAME)
+            val status = try { c.responseCode } catch (e: SSLHandshakeException) { throw untrusted() ?: e }
+            if (status != 200) throw ApiException(status, "Unduh gagal, server menjawab $status")
+            val md = MessageDigest.getInstance("SHA-256")
+            var total = 0L
+            c.inputStream.use { input ->
+                dest.outputStream().use { out ->
+                    val buf = ByteArray(16 * 1024)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n < 0) break
+                        total += n
+                        if (total > maxBytes) throw IOException("Berkas terlalu besar")
+                        md.update(buf, 0, n)
+                        out.write(buf, 0, n)
+                    }
+                }
+            }
+            return md.digest().joinToString("") { "%02x".format(it) }
+        } finally {
+            c.disconnect()
+        }
+    }
 
     fun logout() {
         request("POST", "/api/m/v1/logout", JSONObject())

@@ -79,6 +79,17 @@ class MobileApiController extends Controller
         return response()->json(['user' => $this->me(Auth::user())]);
     }
 
+    /** Versi APK terbaru di server, untuk pembaruan otomatis di aplikasi (APK diunduh dari jalur unduhan biasa). */
+    public function app(): JsonResponse
+    {
+        $a = \App\Services\MobileApk::current();
+
+        return response()->json(['app' => $a ? [
+            'version' => $a->version, 'size' => $a->size, 'sha256' => $a->sha256,
+            'path' => parse_url(route('mobile.download'), PHP_URL_PATH),
+        ] : null]);
+    }
+
     /** Problem aktif (sudah terfilter site akun). Diambil aplikasi tiap 30 detik. */
     public function problems(): JsonResponse
     {

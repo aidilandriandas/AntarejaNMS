@@ -84,6 +84,7 @@ class MainActivity : Activity() {
         siaga.isChecked = prefs.siaga
         siaga.setOnCheckedChangeListener { _, on -> setSiaga(on) }
         if (prefs.siaga) AlarmService.start(this)
+        Thread { Updater.maybeCheck(this) }.start()
         if (intent.getBooleanExtra("first", false)) askPermissions()
     }
 
@@ -96,6 +97,16 @@ class MainActivity : Activity() {
         }
         siaga.isChecked = prefs.siaga
         main.post(refresher)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
     }
 
     override fun onPause() {
@@ -237,5 +248,9 @@ class MainActivity : Activity() {
                 runOnUiThread { android.widget.Toast.makeText(this, "ACK gagal: ${e.message}", android.widget.Toast.LENGTH_LONG).show() }
             }
         }.start()
+    }
+
+    companion object {
+        @Volatile var visible = false
     }
 }

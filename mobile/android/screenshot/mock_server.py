@@ -1,5 +1,5 @@
 """Server tiruan /api/m/v1 untuk screenshot aplikasi di emulator (data contoh, bukan data asli)."""
-import json, ssl, sys, threading
+import hashlib, json, os, ssl, sys, threading
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -29,6 +29,12 @@ downs = [
     p(85, "high", "Radio PTMP Pit Utara down", "RD-PIT-N-02", "10.20.5.12", "Pit Utara", 2900, resolved=2890, dur=540),
 ]
 
+APK_DIR = os.environ.get("MOCK_APK_DIR", "")
+app = {"version": "1.0.1"}
+
+def apk_file():
+    return os.path.join(APK_DIR, "antareja-%s.apk" % app["version"])
+
 class H(BaseHTTPRequestHandler):
     def log_message(self, *a):
         sys.stderr.write("mock: " + (a[0] % a[1:]) + "\n")
@@ -50,6 +56,20 @@ class H(BaseHTTPRequestHandler):
             return self.send(200, {"user": {"name": "Rudi Hartono", "username": "rudi", "role": "engineer", "can_ack": True}})
         if self.path.startswith("/api/m/v1/problems"):
             return self.send(200, {"at": now.isoformat(), "problems": problems})
+        if self.path.startswith("/api/m/v1/app"):
+            f = apk_file()
+            if not os.path.exists(f):
+                return self.send(200, {"app": None})
+            data = open(f, "rb").read()
+            return self.send(200, {"app": {"version": app["version"], "size": len(data), "sha256": hashlib.sha256(data).hexdigest(), "path": "/aplikasi/antareja.apk"}})
+        if self.path == "/aplikasi/antareja.apk":
+            data = open(apk_file(), "rb").read()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/vnd.android.package-archive")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
         if self.path.startswith("/api/m/v1/downs"):
             return self.send(200, {"days": 7, "downs": downs})
         self.send(404, {"error": "tidak ada"})
@@ -58,6 +78,9 @@ class H(BaseHTTPRequestHandler):
         self.body()
         if self.path == "/api/m/v1/login":
             return self.send(200, {"token": "amb_" + "x" * 44, "user": {"name": "Rudi Hartono", "username": "rudi", "role": "engineer", "can_ack": True}})
+        if self.path.startswith("/control/app/"):
+            app["version"] = self.path.rsplit("/", 1)[1]
+            return self.send(200, app)
         if self.path == "/control/add":
             problems.insert(0, p(105, "high", "Switch Control Room tidak terjangkau", "SW-CR-02", "10.20.0.12", "Control Room", 0, "Tidak menjawab ping"))
             return self.send(200, {"ok": True})

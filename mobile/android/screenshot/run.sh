@@ -39,4 +39,23 @@ tap "^Riwayat down"; shot 09-riwayat-down 8
 adb logcat -d -t 400 | grep -iE "antareja|AndroidRuntime|FATAL|System.err" > "$OUT/logcat.txt" || true
 tap "^Atur$"; shot 10-pengaturan 3
 adb shell input swipe 500 1600 500 300 400; shot 11-pengaturan-bawah 2
+
+# Pembaruan otomatis: server menawarkan 1.0.2. Pembaruan pertama dikonfirmasi pengguna (aplikasi dipasang lewat adb).
+ver() { adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' '; }
+echo "terpasang: $(ver)"
+adb shell appops set $PKG REQUEST_INSTALL_PACKAGES allow
+curl -s -X POST http://127.0.0.1:8080/control/app/1.0.2; echo
+adb shell input swipe 500 1600 500 300 400; sleep 1
+tap "^Periksa pembaruan sekarang$"; sleep 8; shot 12-konfirmasi-pembaruan 1
+tap "^(update|perbarui)$" || tap "^install$"; sleep 15
+echo "setelah pembaruan pertama: $(ver)" | tee "$OUT/versi.txt"
+
+# Pembaruan kedua (1.0.3) harus terpasang tanpa ditanya
+curl -s -X POST http://127.0.0.1:8080/control/app/1.0.3; echo
+adb shell am start -n $PKG/.SettingsActivity; sleep 4
+adb shell input swipe 500 1600 500 300 400; sleep 1
+tap "^Periksa pembaruan sekarang$"; sleep 15; shot 13-setelah-pembaruan-kedua 1
+echo "setelah pembaruan kedua: $(ver)" | tee -a "$OUT/versi.txt"
+adb shell am start -n $PKG/.SettingsActivity; sleep 4
+adb shell input swipe 500 1600 500 300 400; shot 14-versi-baru 2
 ls -la "$OUT"

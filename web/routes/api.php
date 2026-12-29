@@ -33,6 +33,7 @@ Route::prefix('m/v1')->middleware([MobileToken::class, 'throttle:60,1'])->group(
     Route::get('me', [MobileApiController::class, 'profile']);
     Route::get('problems', [MobileApiController::class, 'problems']);
     Route::get('downs', [MobileApiController::class, 'downs']);
+    Route::get('app', [MobileApiController::class, 'app']);
     Route::post('problems/{id}/ack', [MobileApiController::class, 'ack'])->whereNumber('id');
     Route::post('logout', [MobileApiController::class, 'logout']);
     Route::any('{any}', fn () => response()->json(['error' => 'tidak ditemukan'], 404))->where('any', '.*');

@@ -67,6 +67,19 @@ class Prefs(ctx: Context) {
         get() = sp.getBoolean("baseline", false)
         set(v) = sp.edit().putBoolean("baseline", v).apply()
 
+    /** Pembaruan otomatis: waktu pemeriksaan terakhir, versi yang gagal dipasang, versi yang sudah diberitahukan. */
+    var updateCheckedAt: Long
+        get() = sp.getLong("update_checked", 0)
+        set(v) = sp.edit().putLong("update_checked", v).apply()
+
+    var updateFailed: String
+        get() = sp.getString("update_failed", "") ?: ""
+        set(v) = sp.edit().putString("update_failed", v).apply()
+
+    var updateNotified: String
+        get() = sp.getString("update_notified", "") ?: ""
+        set(v) = sp.edit().putString("update_notified", v).apply()
+
     val loggedIn: Boolean get() = server.isNotEmpty() && token.isNotEmpty()
 
     fun clearSession() {
