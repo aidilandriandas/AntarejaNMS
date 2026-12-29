@@ -17,7 +17,7 @@ class MobileAppController extends Controller
             ->orderByDesc('m.last_seen_at')->get(['m.id', 'm.device_name', 'm.app_version', 'm.created_at', 'm.last_seen_at', 'm.last_ip', 'u.name as user', 'u.username']);
 
         return view('mobile.index', [
-            'apk' => DB::table('mobile_apk')->first(['version', 'size', 'sha256', 'uploaded_at']),
+            'apk' => \App\Services\MobileApk::current(),
             'fingerprint' => self::fingerprint(),
             'serverUrl' => rtrim((string) config('app.url'), '/'),
             'sessions' => $sessions,
@@ -69,15 +69,14 @@ class MobileAppController extends Controller
     /** Unduh APK. Terbuka tanpa login supaya HP bisa mengunduh langsung dari browser. */
     public function download()
     {
-        $a = DB::table('mobile_apk')->first(['version', 'sha256']);
+        $a = \App\Services\MobileApk::current();
         abort_unless($a, 404);
         $etag = '"' . $a->sha256 . '"';
         if (request()->header('If-None-Match') === $etag) {
             return response('', 304, ['ETag' => $etag]);
         }
-        $b = DB::selectOne("SELECT encode(data, 'base64') AS b FROM mobile_apk WHERE id = 1")->b;
 
-        return response(base64_decode(str_replace(["\n", "\r"], '', $b)), 200, [
+        return response(\App\Services\MobileApk::bytes($a), 200, [
             'Content-Type' => 'application/vnd.android.package-archive', 'ETag' => $etag, 'X-Content-Type-Options' => 'nosniff',
             'Content-Disposition' => 'attachment; filename="antareja-' . $a->version . '.apk"', 'Cache-Control' => 'no-cache',
         ]);

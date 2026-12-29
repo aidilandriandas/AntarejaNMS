@@ -35,8 +35,13 @@ APK dibuat otomatis oleh GitHub Actions (workflow *Aplikasi Android*) setiap ada
 Unduh dari tab Actions, bagian Artifacts. Untuk rilis bernomor, buat tag `android-v1.0.N` dan APK ikut terlampir di
 GitHub Releases.
 
-Setelah diunduh, admin mengunggah APK ke ANTAREJA lewat Profil, Aplikasi Android, *Unggah APK*. Engineer lalu
-mengunduhnya dari halaman yang sama di HP (izinkan pemasangan dari browser).
+Setiap build di branch main, workflow menaruh APK-nya di `web/resources/android` (beserta versi dan sha256). APK itu
+ikut masuk image web saat `./antareja.sh update`, jadi halaman Profil, Aplikasi Android langsung menawarkan versi
+terbaru tanpa unggah manual. Engineer cukup membuka halaman itu di browser HP, atau langsung
+`https://<server>/aplikasi/antareja.apk`.
+
+*Unggah APK manual* tetap ada untuk membagikan versi lain; APK unggahan dipakai hanya bila versinya lebih baru dari
+APK bawaan.
 
 ### Kunci tanda tangan
 

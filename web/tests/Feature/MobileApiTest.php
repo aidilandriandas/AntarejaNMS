@@ -14,6 +14,13 @@ class MobileApiTest extends TestCase
 {
     use DatabaseTransactions;
 
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // jangan ikut membaca APK bawaan di repo
+        config(['antareja.android_dir' => sys_get_temp_dir() . '/antareja-android-tidak-ada']);
+    }
+
     private function login(string $role = 'engineer', array $attr = []): array
     {
         $u = $this->user($role, $attr);
@@ -115,5 +122,30 @@ class MobileApiTest extends TestCase
         DB::statement("INSERT INTO mobile_apk (id, version, size, sha256, data) VALUES (1, '1.0.1', 4, ?, decode('504b0304', 'hex'))", [str_repeat('c', 64)]);
         $r = $this->get(route('mobile.download'))->assertOk()->assertHeader('Content-Type', 'application/vnd.android.package-archive');
         $this->assertSame("PK\x03\x04", $r->getContent());
+    }
+
+    public function test_apk_bawaan_dipakai_kecuali_unggahan_lebih_baru(): void
+    {
+        $dir = sys_get_temp_dir() . '/antareja-android-' . uniqid();
+        mkdir($dir);
+        file_put_contents("{$dir}/antareja.apk", "PK\x03\x04bawaan");
+        file_put_contents("{$dir}/antareja.json", json_encode(['version' => '1.0.7', 'sha256' => str_repeat('a', 64), 'built_at' => '2026-12-29T05:00:00Z']));
+        config(['antareja.android_dir' => $dir]);
+        $eng = $this->user('engineer');
+
+        $this->get(route('mobile.download'))->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="antareja-1.0.7.apk"');
+        $this->actingAs($eng)->get(route('mobile.index'))->assertOk()->assertSee('versi 1.0.7')->assertSee('bawaan server');
+
+        // unggahan versi lama tidak menggeser bawaan
+        DB::statement("INSERT INTO mobile_apk (id, version, size, sha256, data) VALUES (1, '1.0.3', 4, ?, decode('504b0304', 'hex'))", [str_repeat('c', 64)]);
+        $this->assertSame("PK\x03\x04bawaan", $this->get(route('mobile.download'))->getContent());
+
+        // unggahan lebih baru dipakai
+        DB::table('mobile_apk')->update(['version' => '1.0.9']);
+        $this->assertSame("PK\x03\x04", $this->get(route('mobile.download'))->getContent());
+
+        unlink("{$dir}/antareja.apk");
+        unlink("{$dir}/antareja.json");
+        rmdir($dir);
     }
 }

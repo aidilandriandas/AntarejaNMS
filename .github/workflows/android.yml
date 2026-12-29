@@ -63,6 +63,27 @@ jobs:
             mobile/android/antareja-*.apk.sha256
           retention-days: 90
 
+      # APK bawaan web: ditaruh di repo supaya ikut masuk image web saat ./antareja.sh update
+      - name: Taruh APK di web (hanya push ke main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          v="1.0.${{ github.run_number }}"
+          dst=../../web/resources/android
+          mkdir -p "$dst"
+          cp "antareja-$v.apk" "$dst/antareja.apk"
+          sha=$(sha256sum "$dst/antareja.apk" | cut -d' ' -f1)
+          printf '{"version":"%s","sha256":"%s","built_at":"%s","commit":"%s"}\n' "$v" "$sha" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "${GITHUB_SHA::7}" > "$dst/antareja.json"
+          cd ../..
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add web/resources/android
+          git commit -q -m "APK Android $v untuk unduhan web" || exit 0
+          for i in 1 2 3 4; do
+            git pull -q --rebase origin main && git push -q origin HEAD:main && exit 0
+            sleep $((i * 5))
+          done
+          exit 1
+
       - name: Rilis (hanya untuk tag android-v*)
         if: startsWith(github.ref, 'refs/tags/android-v')
         env:

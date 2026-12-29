@@ -7,10 +7,10 @@
     <section class="card"><div class="hd"><h2>Pasang di HP</h2></div><div class="bd stack">
         @if($apk)
             <p style="margin:0"><a class="btn primary" href="{{ route('mobile.download') }}"><x-icon name="download"/>Unduh APK versi {{ $apk->version }}</a>
-                <span class="muted" style="font-size:12px;margin-left:8px">{{ round($apk->size / 1048576, 1) }} MB, diunggah {{ \Illuminate\Support\Carbon::parse($apk->uploaded_at)->format('d/m/Y H:i') }}</span></p>
+                <span class="muted" style="font-size:12px;margin-left:8px">{{ $apk->size >= 1048576 ? round($apk->size / 1048576, 1) . ' MB' : max(1, round($apk->size / 1024)) . ' KB' }}, {{ $apk->source === 'bawaan' ? 'bawaan server' : 'diunggah admin' }}@if($apk->at), {{ \Illuminate\Support\Carbon::parse($apk->at)->timezone(config('app.timezone'))->format('d/m/Y H:i') }}@endif</span></p>
             <p class="muted" style="margin:0;font-size:12px">Alamat unduh untuk dibuka di browser HP: <code>{{ route('mobile.download') }}</code></p>
         @else
-            <div class="alert warn"><div>Belum ada APK di server ini. {{ $admin ? 'Unggah APK di kartu sebelah kanan.' : 'Minta admin mengunggah APK.' }}</div></div>
+            <div class="alert warn"><div>Belum ada APK di server ini. APK ikut terpasang setelah <code>./antareja.sh update</code>{{ $admin ? ', atau unggah di kartu sebelah kanan.' : '. Minta admin memperbarui server.' }}</div></div>
         @endif
         <ol style="margin:0;padding-left:18px;line-height:1.7">
             <li>Buka alamat unduh di browser HP, lalu pasang. Bila diminta, izinkan pemasangan dari browser itu.</li>
@@ -47,9 +47,9 @@
 </div>
 <aside class="stack">
     @if($admin)
-    <section class="card"><div class="hd"><h2>Unggah APK</h2></div><div class="bd">
+    <section class="card"><div class="hd"><h2>Unggah APK manual</h2></div><div class="bd">
         <form method="post" action="{{ route('mobile.upload') }}" enctype="multipart/form-data" class="stack">@csrf
-            <p class="muted" style="margin:0;font-size:12px">APK dibangun otomatis di GitHub (Actions, ANTAREJA Android). Unduh dari sana, lalu unggah di sini supaya HP bisa mengunduh dari jaringan kantor.</p>
+            <p class="muted" style="margin:0;font-size:12px">Biasanya tidak perlu: APK terbaru ikut terpasang setiap <code>./antareja.sh update</code>. Unggah di sini hanya bila ingin membagikan versi lain. APK unggahan dipakai bila versinya lebih baru dari APK bawaan.</p>
             <div class="field"><label for="apk-version">Versi</label><input class="input @error('version') is-err @enderror" id="apk-version" name="version" value="{{ old('version') }}" placeholder="1.0.5" required><x-field-error name="version"/></div>
             <div class="field"><label for="apk-file">File APK</label><input class="input @error('apk') is-err @enderror" type="file" id="apk-file" name="apk" accept=".apk,application/vnd.android.package-archive" required><x-field-error name="apk"/></div>
             <div><button class="btn primary sm">Unggah</button></div>
