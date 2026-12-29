@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lambang sederhana: menara pemancar dengan gelombang sinyal -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFF" android:pathData="M54,44a6,6 0,1 1,0 12a6,6 0,1 1,0 -12z" />
+    <path android:fillColor="#FFFFFF" android:pathData="M51,56h6l7,26h-6l-4,-14l-4,14h-6z" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M42,38a17,17 0,0 0,0 24M66,38a17,17 0,0 1,0 24" />
+    <path android:strokeColor="#FFFFFF" android:strokeWidth="4" android:strokeLineCap="round" android:pathData="M35,31a27,27 0,0 0,0 38M73,31a27,27 0,0 1,0 38" />
+</vector>

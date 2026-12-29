@@ -1,0 +1,70 @@
+name: Aplikasi Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["mobile/android/**", ".github/workflows/android.yml"]
+    tags: ["android-v*"]
+  pull_request:
+    paths: ["mobile/android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile/android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      # Kunci tanda tangan rilis dari secret repo. Tanpa secret, APK memakai kunci debug (lihat docs/android.md).
+      - name: Siapkan kunci tanda tangan
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/antareja.jks"
+            echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/antareja.jks" >> "$GITHUB_ENV"
+          else
+            echo "::warning::Secret ANDROID_KEYSTORE_B64 belum diisi, APK ditandatangani kunci debug."
+          fi
+
+      - name: Build APK
+        env:
+          ANTAREJA_BUILD: ${{ github.run_number }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: gradle --no-daemon assembleRelease lintRelease
+
+      - name: Rapikan nama berkas
+        run: |
+          v="1.0.${{ github.run_number }}"
+          cp app/build/outputs/apk/release/app-release.apk "antareja-$v.apk"
+          sha256sum "antareja-$v.apk" | tee "antareja-$v.apk.sha256"
+          rm -f "$RUNNER_TEMP/antareja.jks"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: antareja-android-1.0.${{ github.run_number }}
+          path: |
+            mobile/android/antareja-*.apk
+            mobile/android/antareja-*.apk.sha256
+          retention-days: 90
+
+      - name: Rilis (hanya untuk tag android-v*)
+        if: startsWith(github.ref, 'refs/tags/android-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${GITHUB_REF_NAME}" antareja-*.apk antareja-*.apk.sha256 --title "Aplikasi Android ${GITHUB_REF_NAME#android-v}" --notes "APK ANTAREJA NMS. Unggah ke ANTAREJA lewat Profil, Aplikasi Android, Unggah APK."
