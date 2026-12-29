@@ -43,10 +43,23 @@ terbaru tanpa unggah manual. Engineer cukup membuka halaman itu di browser HP, a
 *Unggah APK manual* tetap ada untuk membagikan versi lain; APK unggahan dipakai hanya bila versinya lebih baru dari
 APK bawaan.
 
+## Pembaruan otomatis
+
+Aplikasi memeriksa `/api/m/v1/app` tiap 6 jam (saat Siaga menyala atau aplikasi dibuka). Bila server punya versi
+lebih baru, APK diunduh dari server ANTAREJA lewat koneksi HTTPS yang sama, sha256-nya dicocokkan, lalu dipasang.
+Tombol *Periksa pembaruan sekarang* ada di Pengaturan.
+
+- Sekali saja, izinkan ANTAREJA memasang aplikasi (*Izinkan dari sumber ini*). Aplikasi memintanya lewat notifikasi.
+- Pembaruan pertama meminta satu ketukan *Perbarui*. Di Android 12 ke atas, pembaruan berikutnya terpasang sendiri tanpa
+  ditanya. Di Android 8 sampai 11 setiap pembaruan meminta satu ketukan.
+- Setelah terpasang, Siaga menyala lagi sendiri.
+- Pembaruan hanya bisa terpasang bila APK baru ditandatangani **kunci yang sama**. Karena itu kunci rilis di bawah
+  wajib diisi supaya pembaruan otomatis jalan.
+
 ### Kunci tanda tangan
 
-Tanpa kunci rilis, APK ditandatangani kunci debug yang berbeda di tiap build, sehingga pembaruan harus hapus pasang
-ulang. Untuk pembaruan mulus, buat kunci sekali di komputer sendiri (bukan di server, jangan dibagikan):
+Tanpa kunci rilis, APK ditandatangani kunci debug yang berbeda di tiap build, sehingga pembaruan otomatis gagal dan
+harus hapus pasang ulang. Untuk pembaruan mulus, buat kunci sekali di komputer sendiri (bukan di server, jangan dibagikan):
 
 ```bash
 keytool -genkeypair -v -keystore antareja.jks -alias antareja -keyalg RSA -keysize 4096 -validity 10000

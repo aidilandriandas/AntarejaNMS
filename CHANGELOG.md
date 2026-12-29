@@ -25,7 +25,8 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   HP terkunci atau mode senyap. ACK langsung dari notifikasi atau layar alarm, daftar problem aktif, riwayat down 7 hari,
   pemberitahuan pulih, dan peringatan bila server tidak terjangkau 5 menit. Sertifikat self-signed diterima lewat sidik
   jari yang dicocokkan dengan yang tampil di ANTAREJA. Halaman *Aplikasi Android* (dari Profil) untuk unduh APK,
-  daftar HP yang login dan cabut sesi. APK terbaru hasil build GitHub Actions ikut terpasang setiap `./antareja.sh update`, tanpa unggah manual. Hak akses per site tetap
+  daftar HP yang login dan cabut sesi. APK terbaru hasil build GitHub Actions ikut terpasang setiap `./antareja.sh update`, tanpa unggah manual, dan aplikasi memperbarui dirinya sendiri dari server (cek tiap 6 jam, sha256 dicocokkan;
+  butuh kunci tanda tangan rilis). Hak akses per site tetap
   berlaku. `./antareja.sh cek` menampilkan sidik jari HTTPS. Migrasi 0077. Panduan: `docs/ANDROID.md`.
 - **Kanal notifikasi ntfy**: alarm ke aplikasi ntfy di HP (server ntfy.sh atau server sendiri, token akses opsional).
   Problem mulai severity yang dipilih (bawaan High) dikirim prioritas urgent sehingga muncul di atas layar dengan getar
