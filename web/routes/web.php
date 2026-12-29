@@ -65,6 +65,7 @@ Route::post('setup', [AuthController::class, 'storeSetup'])->name('setup.store')
 Route::get('cctv/auth', [CctvController::class, 'auth'])->name('cctv.auth');
 
 // Halaman status hanya-baca lewat tautan rahasia (tanpa login); token diperiksa terhadap hash di database
+Route::get('aplikasi/antareja.apk', [\App\Http\Controllers\MobileAppController::class, 'download'])->name('mobile.download')->middleware('throttle:30,1');
 Route::get('status/{token}', [StatusLinkController::class, 'show'])->name('status.public')->where('token', '[A-Za-z0-9]{1,64}')->middleware('throttle:60,1');
 
 Route::middleware('guest')->group(function () {
@@ -356,6 +357,9 @@ Route::middleware('auth')->group(function () {
     Route::get('noc/state', [NocController::class, 'state'])->name('noc.state');
 
     Route::get('profil', [ProfileController::class, 'edit'])->name('profile');
+    Route::get('aplikasi', [\App\Http\Controllers\MobileAppController::class, 'index'])->name('mobile.index');
+    Route::delete('aplikasi/sesi/{id}', [\App\Http\Controllers\MobileAppController::class, 'revoke'])->name('mobile.revoke')->whereNumber('id');
+    Route::post('aplikasi/apk', [\App\Http\Controllers\MobileAppController::class, 'upload'])->name('mobile.upload')->middleware(['can:admin', 'throttle:10,1']);
     Route::put('profil/password', [ProfileController::class, 'updatePassword'])->name('profile.password');
     Route::put('profil/kontak', [ProfileController::class, 'updateContact'])->name('profile.contact');
     Route::post('profil/2fa/mulai', [ProfileController::class, 'twoFactorStart'])->name('profile.2fa.start');

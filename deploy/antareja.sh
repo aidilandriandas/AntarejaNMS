@@ -38,6 +38,8 @@ case "${1:-}" in
         if [ -f certs/server.crt ] && [ -f certs/server.key ]; then
             say "Sertifikat HTTPS" "kantor ($(openssl x509 -in certs/server.crt -noout -enddate 2>/dev/null | cut -d= -f2))"
         else say "Sertifikat HTTPS" "self-signed bawaan (ganti: lihat README)"; fi
+        fp=$($DC exec -T web openssl x509 -in /opt/docker/etc/nginx/ssl/server.crt -noout -fingerprint -sha256 2>/dev/null | cut -d= -f2)
+        say "Sidik jari HTTPS (aplikasi HP)" "${fp:-tidak terbaca}"
         for s in db metrics collector web go2rtc backup; do
             st=$($DC ps --format '{{.State}} {{.Health}}' "$s" 2>/dev/null | head -1)
             case "$st" in running*unhealthy*|'') say "Layanan $s" "MASALAH (${st:-tidak berjalan})"; ok=1 ;; *) say "Layanan $s" "$st" ;; esac

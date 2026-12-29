@@ -44,6 +44,10 @@
 </div></section>
 
 @if(auth()->user()->auth_source === 'local')
+<section class="card" style="max-width:560px;margin-top:var(--space-xl)"><div class="hd"><h2>Aplikasi Android</h2></div><div class="bd">
+    <p style="margin-top:0">Alarm keras di HP saat perangkat down, dan ACK langsung dari notifikasi.</p>
+    <a class="btn" href="{{ route('mobile.index') }}">Pasang dan kelola HP</a>
+</div></section>
 <section class="card" style="max-width:560px;margin-top:var(--space-xl)"><div class="hd"><h2>Ganti password</h2></div><div class="bd">
 <form method="post" action="{{ route('profile.password') }}" class="form">
     @csrf @method('PUT')

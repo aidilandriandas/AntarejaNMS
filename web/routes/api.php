@@ -1,8 +1,10 @@
 <?php
 
 use App\Http\Controllers\ApiController;
+use App\Http\Controllers\MobileApiController;
 use App\Http\Controllers\Site\SiteApiController;
 use App\Http\Middleware\ApiToken;
+use App\Http\Middleware\MobileToken;
 use App\Http\Middleware\SiteCollectorToken;
 use Illuminate\Support\Facades\Route;
 
@@ -22,6 +24,17 @@ Route::prefix('v1')->middleware([ApiToken::class, 'throttle:120,1'])->group(func
     Route::get('sensors', [ApiController::class, 'sensors']);
     Route::get('macs', [ApiController::class, 'macs']);
     // Metode lain dijawab 405 oleh ApiToken (API ini tidak pernah mengubah data)
+    Route::any('{any}', fn () => response()->json(['error' => 'tidak ditemukan'], 404))->where('any', '.*');
+});
+
+// Aplikasi Android ANTAREJA (token amb_ dari login di aplikasi)
+Route::post('m/v1/login', [MobileApiController::class, 'login'])->middleware('throttle:20,1');
+Route::prefix('m/v1')->middleware([MobileToken::class, 'throttle:60,1'])->group(function () {
+    Route::get('me', [MobileApiController::class, 'profile']);
+    Route::get('problems', [MobileApiController::class, 'problems']);
+    Route::get('downs', [MobileApiController::class, 'downs']);
+    Route::post('problems/{id}/ack', [MobileApiController::class, 'ack'])->whereNumber('id');
+    Route::post('logout', [MobileApiController::class, 'logout']);
     Route::any('{any}', fn () => response()->json(['error' => 'tidak ditemukan'], 404))->where('any', '.*');
 });
 
