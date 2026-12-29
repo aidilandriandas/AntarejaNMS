@@ -19,6 +19,14 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Aplikasi Android ANTAREJA**: aplikasi sendiri untuk engineer piket. Login dengan akun ANTAREJA (lokal atau LDAP,
+  dengan 2FA), lalu nyalakan *Siaga*: HP memeriksa server tiap 30 detik langsung lewat HTTPS (tanpa Google atau
+  layanan luar) dan membunyikan alarm keras dengan volume alarm, berulang sampai di-ACK atau didiamkan, termasuk saat
+  HP terkunci atau mode senyap. ACK langsung dari notifikasi atau layar alarm, daftar problem aktif, riwayat down 7 hari,
+  pemberitahuan pulih, dan peringatan bila server tidak terjangkau 5 menit. Sertifikat self-signed diterima lewat sidik
+  jari yang dicocokkan dengan yang tampil di ANTAREJA. Halaman *Aplikasi Android* (dari Profil) untuk unduh APK,
+  daftar HP yang login dan cabut sesi; admin mengunggah APK hasil build GitHub Actions. Hak akses per site tetap
+  berlaku. `./antareja.sh cek` menampilkan sidik jari HTTPS. Migrasi 0077. Panduan: `docs/ANDROID.md`.
 - **Kanal notifikasi ntfy**: alarm ke aplikasi ntfy di HP (server ntfy.sh atau server sendiri, token akses opsional).
   Problem mulai severity yang dipilih (bawaan High) dikirim prioritas urgent sehingga muncul di atas layar dengan getar
   panjang; pesan pulih dikirim biasa. Notifikasi membuka halaman Problem saat diklik (migrasi 0076).

@@ -30,6 +30,9 @@ Setiap dependensi baru wajib dicatat di sini **sebelum** di-commit (lihat `docs/
 | Plus Jakarta Sans (@fontsource) | 5.x | SIL Open Font License 1.1 | Huruf antarmuka |
 | IBM Plex Mono (@fontsource) | 5.x | SIL Open Font License 1.1 | Huruf IP dan kode |
 | Vite, laravel-vite-plugin | 7.x / 2.x | MIT | Alat build aset (tidak ikut terpasang di server) |
+| Kotlin standard library | 1.9.24 | Apache-2.0 | Aplikasi Android (`mobile/android`) |
+| Android Gradle Plugin, Android SDK framework | 8.5 / API 34 | Apache-2.0 | Build aplikasi Android (framework Android disediakan HP, tidak ada pustaka pihak ketiga lain) |
+| Gradle | 8.9 | Apache-2.0 | Alat build aplikasi Android (hanya di GitHub Actions) |
 
 Dependensi turunan tercantum di `collector/go.sum` dan `web/composer.lock`. Periksa sebelum rilis:
 `go-licenses report ./...` (collector) dan `composer licenses --no-dev` (web).

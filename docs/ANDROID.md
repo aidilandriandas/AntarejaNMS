@@ -1,0 +1,82 @@
+# Aplikasi Android ANTAREJA
+
+Aplikasi untuk engineer piket: alarm keras di HP saat ada problem baru, ACK dari HP, dan riwayat down. HP terhubung
+langsung ke server ANTAREJA lewat HTTPS. Tidak ada Google Firebase, ntfy.sh, atau layanan luar lain, jadi HP harus bisa
+menjangkau server (WiFi kantor atau VPN).
+
+## Cara kerja
+
+- Login dengan akun ANTAREJA yang sama dengan web. Akun LDAP dan 2FA didukung. Setiap HP mendapat token sendiri
+  (disimpan terenkripsi dengan kunci Android Keystore) yang bisa dicabut di halaman *Aplikasi Android*.
+- *Siaga* menyalakan layanan latar depan yang memeriksa `/api/m/v1/problems` tiap 30 detik. Problem baru setingkat
+  ambang (bawaan High ke atas, bisa diubah di Pengaturan) membunyikan alarm: nada alarm HP dengan volume alarm,
+  berulang, ditambah getar dan layar penuh di atas layar kunci. Alarm berhenti saat di-ACK (dari HP ini atau orang
+  lain), didiamkan, problem pulih, atau setelah 15 menit.
+- Problem Average yang di bawah ambang muncul sebagai notifikasi biasa. Problem yang pulih diberi tahu.
+- Server tidak terjangkau lebih dari 5 menit memunculkan peringatan, karena selama itu alarm tidak bisa masuk.
+- Saat Siaga baru dinyalakan, problem yang sudah ada tidak membunyikan alarm. Hanya yang muncul sesudahnya.
+- Hak akses tetap sama dengan web: viewer tidak bisa ACK, akun yang dibatasi site hanya melihat site-nya.
+
+## Sertifikat HTTPS
+
+Server ANTAREJA bawaan memakai sertifikat self-signed. Saat login pertama, aplikasi menampilkan sidik jari SHA-256
+sertifikat server. Cocokkan dengan yang tertera di ANTAREJA (Profil, Aplikasi Android) atau hasil:
+
+```bash
+./antareja.sh cek
+```
+
+Tekan *Percaya* hanya bila sama persis. Bila sertifikat server diganti, aplikasi berhenti terhubung dan meminta
+konfirmasi ulang lewat login. Sertifikat kantor yang ditandatangani CA yang dipercaya Android diterima tanpa konfirmasi.
+
+## Build APK
+
+APK dibuat otomatis oleh GitHub Actions (workflow *Aplikasi Android*) setiap ada perubahan di `mobile/android`.
+Unduh dari tab Actions, bagian Artifacts. Untuk rilis bernomor, buat tag `android-v1.0.N` dan APK ikut terlampir di
+GitHub Releases.
+
+Setelah diunduh, admin mengunggah APK ke ANTAREJA lewat Profil, Aplikasi Android, *Unggah APK*. Engineer lalu
+mengunduhnya dari halaman yang sama di HP (izinkan pemasangan dari browser).
+
+### Kunci tanda tangan
+
+Tanpa kunci rilis, APK ditandatangani kunci debug yang berbeda di tiap build, sehingga pembaruan harus hapus pasang
+ulang. Untuk pembaruan mulus, buat kunci sekali di komputer sendiri (bukan di server, jangan dibagikan):
+
+```bash
+keytool -genkeypair -v -keystore antareja.jks -alias antareja -keyalg RSA -keysize 4096 -validity 10000
+```
+
+Lalu isi empat secret di GitHub, Settings, Secrets and variables, Actions:
+
+| Secret | Isi |
+|---|---|
+| `ANDROID_KEYSTORE_B64` | hasil `base64 -w0 antareja.jks` |
+| `ANDROID_KEYSTORE_PASSWORD` | password keystore |
+| `ANDROID_KEY_ALIAS` | `antareja` |
+| `ANDROID_KEY_PASSWORD` | password kunci (sama dengan keystore bila tidak dibedakan) |
+
+Simpan `antareja.jks` dan passwordnya di tempat aman. Bila hilang, aplikasi di HP harus dihapus lalu dipasang ulang.
+
+## Supaya alarm tidak terlewat
+
+- Izinkan notifikasi dan notifikasi layar penuh.
+- Kecualikan ANTAREJA dari penghemat baterai (aplikasi menawarkannya otomatis).
+- Di HP Xiaomi, Oppo, Vivo, Realme dan sejenisnya: nyalakan *Mulai otomatis* dan kunci aplikasi di daftar aplikasi
+  terbaru.
+- Coba *Bunyikan uji alarm* di Pengaturan dengan layar terkunci.
+
+Aplikasi iPhone belum tersedia.
+
+## API
+
+Endpoint khusus aplikasi di bawah `/api/m/v1` (token `amb_`, bukan token API `ant_`):
+
+| Metode | Jalur | Keterangan |
+|---|---|---|
+| POST | `login` | username, password, code (2FA), device. Jawab `need_code` bila 2FA dibutuhkan |
+| GET | `me` | profil dan hak ACK |
+| GET | `problems` | problem aktif |
+| GET | `downs?hari=7` | riwayat down 1 sampai 31 hari |
+| POST | `problems/{id}/ack` | ACK (butuh hak ACK dan fitur ACK aktif) |
+| POST | `logout` | cabut token HP ini |
