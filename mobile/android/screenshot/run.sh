@@ -56,7 +56,9 @@ echo "setelah pembaruan pertama: $(ver)" | tee "$OUT/versi.txt"
 curl -s -X POST http://127.0.0.1:8080/control/app/1.0.3; echo
 adb shell am start -n $PKG/.SettingsActivity; sleep 4
 adb shell input swipe 500 1600 500 300 400; sleep 1
-tap "^Periksa pembaruan sekarang$"; sleep 15; shot 13-setelah-pembaruan-kedua 1
+tap "^Periksa pembaruan sekarang$"; sleep 8; shot 13-pembaruan-kedua 1
+if ui "^update$" >/dev/null 2>&1; then echo "pembaruan kedua MASIH MINTA KONFIRMASI" | tee -a "$OUT/versi.txt"; tap "^update$"; else echo "pembaruan kedua tanpa konfirmasi" | tee -a "$OUT/versi.txt"; fi
+sleep 12
 echo "setelah pembaruan kedua: $(ver)" | tee -a "$OUT/versi.txt"
 adb shell am start -n $PKG/.SettingsActivity; sleep 4
 adb shell input swipe 500 1600 500 300 400; shot 14-versi-baru 2
