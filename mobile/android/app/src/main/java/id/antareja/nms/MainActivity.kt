@@ -71,8 +71,8 @@ class MainActivity : Activity() {
         body.addView(sw)
 
         val tabs = row()
-        tabOpen = tab("Problem aktif") { showDowns = false; load() }
-        tabDown = tab("Riwayat down 7 hari") { showDowns = true; load() }
+        tabOpen = tab("Problem aktif") { switchTab(false) }
+        tabDown = tab("Riwayat down 7 hari") { switchTab(true) }
         tabs.addView(tabOpen, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         tabs.addView(tabDown, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         body.add(tabs, 14)
@@ -107,6 +107,14 @@ class MainActivity : Activity() {
         gravity = Gravity.CENTER
         setPadding(dp(8), dp(10), dp(8), dp(10))
         setOnClickListener { onClick() }
+    }
+
+    private fun switchTab(downs: Boolean) {
+        if (downs == showDowns) return
+        showDowns = downs
+        list.removeAllViews()
+        list.addView(card().apply { addView(text("Memuat", 14f, Ui.MUTED)) })
+        load()
     }
 
     private fun setSiaga(on: Boolean) {
