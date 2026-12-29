@@ -52,7 +52,7 @@ class MobileApiTest extends TestCase
         $this->assertNotNull($p->fresh()->acked_at);
         $this->assertDatabaseHas('audit_logs', ['action' => 'ack']);
 
-        $p->forceFill(['resolved_at' => now()])->save();
+        $p->forceFill(['resolved_at' => $p->started_at->copy()->addSeconds(300)])->save();
         $downs = $this->getJson('/api/m/v1/downs?hari=3', $h)->assertOk()->json('downs');
         $this->assertSame(300, collect($downs)->firstWhere('id', $p->id)['duration_s']);
 
