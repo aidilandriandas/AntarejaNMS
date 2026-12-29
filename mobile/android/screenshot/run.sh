@@ -35,7 +35,8 @@ tap "^Diamkan$"
 adb shell am start -n $PKG/.MainActivity; shot 07-siaga-aktif 4
 adb shell cmd statusbar expand-notifications; shot 08-bilah-notifikasi 2
 adb shell cmd statusbar collapse
-tap "^Riwayat down"; shot 09-riwayat-down 4
+tap "^Riwayat down"; shot 09-riwayat-down 8
+adb logcat -d -t 400 | grep -iE "antareja|AndroidRuntime|FATAL|System.err" > "$OUT/logcat.txt" || true
 tap "^Atur$"; shot 10-pengaturan 3
 adb shell input swipe 500 1600 500 300 400; shot 11-pengaturan-bawah 2
 ls -la "$OUT"
