@@ -19,6 +19,9 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Kanal notifikasi ntfy**: alarm ke aplikasi ntfy di HP (server ntfy.sh atau server sendiri, token akses opsional).
+  Problem mulai severity yang dipilih (bawaan High) dikirim prioritas urgent sehingga muncul di atas layar dengan getar
+  panjang; pesan pulih dikirim biasa. Notifikasi membuka halaman Problem saat diklik (migrasi 0076).
 - **Radius coverage otomatis dari sinyal klien**: collector membaca daftar klien UniFi (stat/sta) tiap pembacaan dan
   menyimpan sinyal klien yang lemah per AP selama 7 hari. Peta menghitung radius dari data 3 hari terakhir dengan rumus
   redaman sesuai lingkungan AP (dalam gedung atau area terbuka). Radius isian engineer tetap didahulukan. Garis

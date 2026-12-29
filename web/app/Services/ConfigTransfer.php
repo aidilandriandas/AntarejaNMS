@@ -30,7 +30,7 @@ class ConfigTransfer
     private const TRIGGER_OK = ['severity' => ['info', 'warning', 'average', 'high', 'disaster'], 'metric' => ['latency', 'loss', 'sensor', 'port_in', 'port_out', 'port_util', 'port_errors', 'port_discards'],
         'op' => ['>', '>=', '<', '<='], 'scope' => ['all', 'site', 'category', 'devices', 'template']];
 
-    private const CHANNEL_SECRET = ['telegram' => ['bot_token'], 'email' => ['password'], 'webhook' => ['url', 'secret']];
+    private const CHANNEL_SECRET = ['telegram' => ['bot_token'], 'email' => ['password'], 'webhook' => ['url', 'secret'], 'ntfy' => ['token']];
 
     private const CATEGORIES_OK = ['snmp_version' => ['1', '2c', '3'], 'cfg_type' => [null, 'mikrotik', 'cisco'], 'frequency' => ['daily', 'weekly', 'monthly'],
         'snmp_v3_level' => ['noAuthNoPriv', 'authNoPriv', 'authPriv'], 'snmp_v3_auth_proto' => ['MD5', 'SHA', 'SHA224', 'SHA256', 'SHA384', 'SHA512'],

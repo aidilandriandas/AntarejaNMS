@@ -7,6 +7,7 @@
         <a class="btn primary" href="{{ route('channels.create', ['type' => 'telegram']) }}"><x-icon name="plus"/>Telegram</a>
         <a class="btn" href="{{ route('channels.create', ['type' => 'email']) }}"><x-icon name="plus"/>Email</a>
         <a class="btn" href="{{ route('channels.create', ['type' => 'webhook']) }}"><x-icon name="plus"/>Webhook</a>
+        <a class="btn" href="{{ route('channels.create', ['type' => 'ntfy']) }}"><x-icon name="plus"/>ntfy</a>
     </div>
 </div>
 <div class="grid g-main">

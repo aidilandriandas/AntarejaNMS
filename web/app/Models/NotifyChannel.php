@@ -10,13 +10,14 @@ use Illuminate\Support\Facades\Crypt;
 /** Kanal notifikasi. Konfigurasi (token bot, password SMTP, URL) disimpan terenkripsi di config_enc. */
 class NotifyChannel extends Model
 {
-    public const TYPES = ['telegram' => 'Telegram', 'email' => 'Email (SMTP)', 'webhook' => 'Webhook (WhatsApp gateway, n8n, dll.)'];
+    public const TYPES = ['telegram' => 'Telegram', 'email' => 'Email (SMTP)', 'webhook' => 'Webhook (WhatsApp gateway, n8n, dll.)', 'ntfy' => 'ntfy (alarm di aplikasi HP)'];
 
     /** Kolom konfigurasi per jenis; yang bertanda true adalah rahasia (tidak pernah ditampilkan ulang). */
     public const FIELDS = [
         'telegram' => ['bot_token' => true, 'chat_id' => false, 'ack_button' => false],
         'email' => ['host' => false, 'port' => false, 'security' => false, 'username' => false, 'password' => true, 'from' => false, 'to' => false],
         'webhook' => ['url' => false, 'secret' => true],
+        'ntfy' => ['server' => false, 'topic' => false, 'token' => true, 'urgent_from' => false],
     ];
 
     protected $fillable = ['name', 'type', 'min_severity', 'delay_minutes', 'notify_resolve', 'to_oncall', 'site_id', 'enabled', 'template_open', 'template_resolve'];
@@ -69,6 +70,7 @@ class NotifyChannel extends Model
             'telegram' => 'chat ' . ($c['chat_id'] ?? '?') . (($c['ack_button'] ?? '') === '1' ? ', tombol ACK' : ''),
             'email' => $c['to'] ?? '?',
             'webhook' => parse_url($c['url'] ?? '', PHP_URL_HOST) ?: '?',
+            'ntfy' => 'topik ' . ($c['topic'] ?? '?') . ' di ' . (parse_url($c['server'] ?? '', PHP_URL_HOST) ?: 'ntfy.sh'),
             default => '',
         };
     }

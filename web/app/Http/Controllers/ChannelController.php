@@ -121,12 +121,15 @@ class ChannelController extends Controller
                 'cfg.security' => ['required', Rule::in(['starttls', 'tls', 'none'])], 'cfg.username' => ['nullable', 'string', 'max:255'],
                 'cfg.password' => ['nullable', 'string', 'max:255'], 'cfg.from' => ['required', 'email'], 'cfg.to' => ['required', 'string', 'max:1000']],
             'webhook' => ['cfg.url' => ['required', 'url:http,https', 'max:1000'], 'cfg.secret' => ['nullable', 'string', 'max:255']],
+            'ntfy' => ['cfg.server' => ['nullable', 'url:http,https', 'max:255'], 'cfg.topic' => ['required', 'string', 'regex:/^[A-Za-z0-9_-]{1,64}$/'],
+                'cfg.token' => ['nullable', 'string', 'max:200'], 'cfg.urgent_from' => ['required', Rule::in(array_keys(Problem::SEVERITIES))]],
         };
         $rules += ['template_open' => ['nullable', 'string', 'max:2000'], 'template_resolve' => ['nullable', 'string', 'max:2000']];
         $d = $r->validate($rules, [
             'cfg.bot_token.required' => 'Isi token bot dari @BotFather.',
             'cfg.bot_token.regex' => 'Format token bot: 123456789:ABC... (dari @BotFather).',
             'cfg.chat_id.regex' => 'Chat ID berupa angka (grup diawali -100) atau @namakanal.',
+            'cfg.topic.regex' => 'Nama topik hanya huruf, angka, tanda - dan _, maksimal 64 karakter.',
         ]);
         if ($type === 'email') {
             foreach (preg_split('/[\s,;]+/', $d['cfg']['to'], -1, PREG_SPLIT_NO_EMPTY) as $addr) {

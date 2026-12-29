@@ -10,7 +10,7 @@
 <form method="post" action="{{ $editing ? route('channels.update', $channel) : route('channels.store') }}" class="form" id="channel-form">
     @csrf @if($editing) @method('PUT') @endif
     <input type="hidden" name="type" value="{{ $t }}">
-    <div class="field"><label for="name">Nama kanal</label><input class="input @error('name') is-err @enderror" id="name" name="name" value="{{ old('name', $channel->name) }}" placeholder="{{ $t === 'telegram' ? 'Grup Telegram NOC' : ($t === 'email' ? 'Email tim jaringan' : 'WhatsApp gateway') }}" required><x-field-error name="name"/></div>
+    <div class="field"><label for="name">Nama kanal</label><input class="input @error('name') is-err @enderror" id="name" name="name" value="{{ old('name', $channel->name) }}" placeholder="{{ $t === 'telegram' ? 'Grup Telegram NOC' : ($t === 'email' ? 'Email tim jaringan' : ($t === 'ntfy' ? 'Alarm HP piket' : 'WhatsApp gateway')) }}" required><x-field-error name="name"/></div>
 
     @if($t === 'telegram')
         <div class="field"><label for="bot_token">Token bot</label>
@@ -37,6 +37,22 @@
             <div class="field"><label for="from">Alamat pengirim</label><input class="input @error('cfg.from') is-err @enderror" id="from" name="cfg[from]" value="{{ old('cfg.from', $config['from'] ?? '') }}" placeholder="nms@perusahaan.co.id"><x-field-error name="cfg.from"/></div>
             <div class="field"><label for="to">Penerima</label><input class="input @error('cfg.to') is-err @enderror" id="to" name="cfg[to]" value="{{ old('cfg.to', $config['to'] ?? '') }}" placeholder="noc@perusahaan.co.id, network@perusahaan.co.id"><div class="hint">Pisahkan dengan koma.</div><x-field-error name="cfg.to"/></div>
         </div>
+    @elseif($t === 'ntfy')
+        <div class="field"><label for="server">Server ntfy</label>
+            <input class="input mono @error('cfg.server') is-err @enderror" id="server" name="cfg[server]" value="{{ old('cfg.server', $config['server'] ?? 'https://ntfy.sh') }}" placeholder="https://ntfy.sh">
+            <div class="hint">Bawaan <code>https://ntfy.sh</code> (gratis, butuh internet; isi pesan lewat server publik ntfy). Untuk jaringan tertutup, isi alamat server ntfy milik sendiri yang bisa dijangkau HP.</div>
+            <x-field-error name="cfg.server"/></div>
+        <div class="field"><label for="topic">Topik</label>
+            <input class="input mono @error('cfg.topic') is-err @enderror" id="topic" name="cfg[topic]" value="{{ old('cfg.topic', $config['topic'] ?? 'antareja-' . \Illuminate\Support\Str::lower(\Illuminate\Support\Str::random(12))) }}" maxlength="64">
+            <div class="hint">Di ntfy.sh, siapa pun yang tahu nama topik bisa ikut membaca, jadi pakai nama acak seperti isian bawaan ini dan jangan disebar.</div>
+            <x-field-error name="cfg.topic"/></div>
+        <div class="field"><label for="token">Token akses <span class="muted">(opsional)</span></label>
+            <input class="input mono" id="token" name="cfg[token]" type="password" autocomplete="off" placeholder="{{ ($config['token'] ?? '') ? '•••••• (tersimpan, kosongkan bila tetap)' : 'tk_' }}">
+            <div class="hint">Diisi bila topik dilindungi di server ntfy (token berawalan <code>tk_</code>).</div></div>
+        <div class="field"><label for="urgent_from">Alarm keras mulai</label><select class="input" id="urgent_from" name="cfg[urgent_from]">
+            @foreach(\App\Models\Problem::SEVERITIES as $k => [$label])<option value="{{ $k }}" @selected(old('cfg.urgent_from', $config['urgent_from'] ?? 'high') === $k)>{{ $label }} ke atas</option>@endforeach</select>
+            <div class="hint">Problem setingkat ini dikirim prioritas tertinggi (urgent): muncul di atas layar dengan getar panjang. Di bawahnya dikirim prioritas tinggi atau biasa. Pesan pulih dikirim biasa.</div></div>
+        <div class="alert info"><div><b>Di HP:</b> pasang aplikasi <b>ntfy</b> dari Play Store atau App Store, tekan tambah langganan, isi topik di atas (dan server bila bukan ntfy.sh). Supaya tetap berbunyi saat mode Jangan Ganggu di Android, buka pengaturan notifikasi aplikasi ntfy, pilih kategori prioritas tertinggi, lalu izinkan mengabaikan Jangan Ganggu. Setelah disimpan, tekan <b>Kirim uji</b>: uji dikirim sebagai alarm keras.</div></div>
     @else
         <div class="field"><label for="url">URL webhook</label><input class="input mono @error('cfg.url') is-err @enderror" id="url" name="cfg[url]" value="{{ old('cfg.url', $config['url'] ?? '') }}" placeholder="https://gateway.local/hook/antareja"><x-field-error name="cfg.url"/></div>
         <div class="field"><label for="secret">Secret tanda tangan <span class="muted">(opsional)</span></label><input class="input" id="secret" name="cfg[secret]" type="password" autocomplete="off" placeholder="{{ ($config['secret'] ?? '') ? '•••••• (tersimpan)' : '' }}">

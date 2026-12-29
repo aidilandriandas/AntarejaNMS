@@ -1,4 +1,4 @@
-// Package notify mengirim notifikasi problem ke Telegram, email (SMTP), dan webhook.
+// Package notify mengirim notifikasi problem ke Telegram, email (SMTP), webhook, dan ntfy.
 //
 // Aturan per kanal: hanya problem dengan severity ≥ min_severity, tidak ditekan (maintenance/induk down),
 // dan (bila kanal dibatasi) dari site tertentu. delay_minutes > 0 menjadikan kanal sebagai eskalasi:
@@ -81,7 +81,7 @@ type Dispatcher struct {
 
 func NewDispatcher(db *pgxpool.Pool, box *secret.Box, log *slog.Logger, baseURL string) *Dispatcher {
 	return &Dispatcher{DB: db, Box: box, Log: log, BaseURL: strings.TrimRight(baseURL, "/"),
-		Senders: map[string]Sender{"telegram": Telegram{}, "email": Email{}, "webhook": Webhook{}}}
+		Senders: map[string]Sender{"telegram": Telegram{}, "email": Email{}, "webhook": Webhook{}, "ntfy": Ntfy{BaseURL: strings.TrimRight(baseURL, "/")}}}
 }
 
 // channels: kanal aktif (atau satu kanal), tujuan sudah diganti kontak piket bila to_oncall.
