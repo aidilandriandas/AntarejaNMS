@@ -29,7 +29,7 @@ class DeviceController extends Controller
         if ($c = $request->query('category')) {
             $q->where('category', $c);
         }
-        // Target ping Global view (gateway ISP dan sejenisnya) disembunyikan, kecuali diminta atau dicari
+        // Alamat bantu (target ping Global view, alamat Cek layanan) disembunyikan, kecuali diminta atau dicari
         $targets = Device::where('ping_target', true)->count();
         if (! $request->boolean('target') && ! $request->filled('q')) {
             $q->where('ping_target', false);

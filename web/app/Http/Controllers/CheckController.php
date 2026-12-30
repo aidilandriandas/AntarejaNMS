@@ -82,6 +82,7 @@ class CheckController extends Controller
     public function update(Request $request, ServiceCheck $check)
     {
         $check->fill($this->validated($request));
+        $oldDevice = $check->getOriginal('device_id');
         if (! $check->template_check_id) {
             $check->device_id = $this->deviceFor($check);
         }
@@ -91,6 +92,9 @@ class CheckController extends Controller
         }
         $check->save();
         Audit::log('updated', "Cek layanan {$check->name} diubah", $check, $changes);
+        if ($oldDevice && $oldDevice !== $check->device_id) {
+            $this->dropHelper((int) $oldDevice);
+        }
 
         return redirect()->route('checks.index', ['cek' => $check->id])->with('ok', "Cek {$check->name} disimpan.");
     }
@@ -99,6 +103,7 @@ class CheckController extends Controller
     {
         $check->delete();
         Audit::log('deleted', "Cek layanan {$check->name} dihapus", $check);
+        $this->dropHelper((int) $check->device_id);
 
         return redirect()->route('checks.index')->with('ok', "Cek {$check->name} dihapus. Problem-nya ditutup pada penilaian berikutnya.");
     }
@@ -119,12 +124,23 @@ class CheckController extends Controller
      * Perangkat untuk cek ini dicari dari alamat yang dicek. Bila alamat itu belum terdaftar, ANTAREJA menambahkannya
      * sebagai perangkat baru (ping saja, tanpa SNMP) supaya problem, maintenance, dan notifikasi cek tetap punya induk.
      */
+    /** Hapus perangkat bantu yang dibuat otomatis untuk cek layanan bila tidak dipakai cek lain lagi. */
+    private function dropHelper(int $id): void
+    {
+        $dev = Device::withoutGlobalScopes()->where('id', $id)->where('ping_target', true)->where('notes', 'Dibuat otomatis untuk cek layanan')->first();
+        if ($dev && ! ServiceCheck::where('device_id', $id)->exists()) {
+            Audit::log('deleted', "Perangkat bantu {$dev->host} dihapus karena tidak dipakai cek layanan lagi", $dev);
+            $dev->delete();
+        }
+    }
+
     private function deviceFor(ServiceCheck $c): int
     {
         $host = $c->targetHost();
         $dev = Device::withoutGlobalScopes()->whereRaw('lower(host) = ?', [$host])->orderBy('id')->first();
         if (! $dev) {
-            $dev = new Device(['name' => $host, 'host' => $host, 'category' => 'server', 'enabled' => true, 'ping_enabled' => true, 'snmp_enabled' => false]);
+            $dev = new Device(['name' => $host, 'host' => $host, 'category' => 'server', 'enabled' => true, 'ping_enabled' => true, 'snmp_enabled' => false,
+                'ping_target' => true, 'notes' => 'Dibuat otomatis untuk cek layanan']);
             $dev->save();
             Audit::log('created', "Perangkat {$host} ditambahkan otomatis untuk cek layanan {$c->name}", $dev);
         }

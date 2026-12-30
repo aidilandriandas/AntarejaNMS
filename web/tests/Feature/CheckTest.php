@@ -76,9 +76,14 @@ class CheckTest extends TestCase
         $this->actingAs($eng)->post('/cek-layanan', $base + ['name' => 'UNIFI', 'url' => 'https://10.17.0.20:8443/'])->assertRedirect();
         $c = ServiceCheck::firstWhere('name', 'UNIFI');
         $this->assertSame(['10.17.0.20', '10.17.0.20', false], [$c->device->name, $c->device->host, (bool) $c->device->snmp_enabled]);
+        $helper = $c->device_id;
+        $this->assertTrue($c->device->ping_target); // tidak dicampur ke daftar Perangkat
+        $this->actingAs($eng)->get('/perangkat')->assertOk()->assertDontSee('href="' . route('devices.show', $helper) . '"', false);
         // ubah alamat: pindah ke perangkat yang cocok, tidak membuat perangkat dobel
         $this->actingAs($eng)->put("/cek-layanan/{$c->id}", $base + ['name' => 'UNIFI', 'url' => 'https://10.80.0.5:8443/'])->assertRedirect();
         $this->assertSame($dev, $c->fresh()->device_id);
+        $this->assertNull(\App\Models\Device::find($helper)); // perangkat bantu yang tak terpakai ikut dihapus
+        $this->assertNotNull(\App\Models\Device::find($dev)); // perangkat biasa tidak pernah dihapus
         $this->actingAs($eng)->get('/cek-layanan/tambah')->assertOk()->assertDontSee('Perangkat atau server');
     }
 

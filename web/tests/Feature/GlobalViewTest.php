@@ -98,7 +98,7 @@ class GlobalViewTest extends TestCase
         $this->assertTrue($gw->ping_target);
         // tidak tampil di daftar Perangkat, kecuali diminta
         $row = 'href="' . route('devices.show', $gw) . '"';
-        $this->get(route('devices.index'))->assertOk()->assertDontSee($row, false)->assertSee('Tampilkan juga 1 target ping');
+        $this->get(route('devices.index'))->assertOk()->assertDontSee($row, false)->assertSee('Tampilkan juga 1 alamat dari Global view');
         $this->get(route('devices.index', ['target' => 1]))->assertSee($row, false);
         $this->assertSame([$old->id, $gw->id], Setting::get('globalview')['ping']);
         // host yang sudah ada dipakai ulang, tidak dobel
@@ -129,7 +129,7 @@ class GlobalViewTest extends TestCase
 
     public function test_target_ping_bisa_dihapus_perangkat_biasa_tidak(): void
     {
-        $gw = Device::create(['name' => 'GW UJI', 'host' => '103.1.1.1', 'ping_target' => true, 'snmp_enabled' => false]);
+        $gw = Device::create(['name' => 'GW UJI', 'host' => '103.1.1.1', 'ping_target' => true, 'snmp_enabled' => false, 'notes' => 'Target ping Global view']);
         $sw = Device::create(['name' => 'SW UJI', 'host' => '10.1.1.1']);
         $this->actingAs($this->user('admin'));
         $this->get(route('globalview.edit'))->assertSee('Target ping yang sudah dibuat')->assertSee('GW UJI');
