@@ -81,6 +81,10 @@ Simpan `antareja.jks` dan passwordnya di tempat aman. Bila hilang, aplikasi di H
 ## Supaya alarm tidak terlewat
 
 - Izinkan notifikasi dan notifikasi layar penuh.
+- Alarm tetap bunyi keras walau HP senyap, volume alarm 0, atau Jangan Ganggu: selama alarm, volume alarm dinaikkan
+  ke penuh dan Jangan Ganggu senyap total dilonggarkan ke "hanya alarm", lalu dikembalikan setelah ACK atau Diamkan.
+  Untuk Jangan Ganggu, izinkan *Akses Jangan Ganggu* sekali di Pengaturan aplikasi. Bisa dimatikan lewat sakelar
+  *Tetap bunyi keras* di Pengaturan.
 - Kecualikan ANTAREJA dari penghemat baterai (aplikasi menawarkannya otomatis).
 - Di HP Xiaomi, Oppo, Vivo, Realme dan sejenisnya: nyalakan *Mulai otomatis* dan kunci aplikasi di daftar aplikasi
   terbaru.
