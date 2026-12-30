@@ -26,8 +26,19 @@
     <label class="check"><input type="hidden" name="ping_isp" value="0"><input type="checkbox" name="ping_isp" value="1" @checked($c['ping_isp'])>
         <span>Bila daftar di atas kosong, tampilkan ping WAN dari link ISP. Matikan untuk menyembunyikan panel ping.</span></label>
     @if($c['auto'])<p class="muted">Saat ini panel ping menampilkan otomatis dari link ISP: {{ $devices->whereIn('id', $c['auto'])->pluck('name')->implode(', ') }}.</p>@endif
+    @if($targets->isNotEmpty())
+    <h3 style="margin:var(--space-lg) 0 var(--space-2xs)">Target ping yang sudah dibuat</h3>
+    <p class="muted">Hanya di-ping, tanpa SNMP, dan tidak tampil di daftar Perangkat. Centang lalu Simpan untuk menghapusnya.</p>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Nama</th><th>IP</th><th>Ping</th><th>Hapus</th></tr></thead><tbody>
+    @foreach($targets as $t)
+        <tr><td>{{ $t->name }}</td><td class="mono">{{ $t->host }}</td>
+            <td>{{ $t->status === 'down' ? 'DOWN' : ($t->last_rtt_ms !== null ? number_format($t->last_rtt_ms, 2, ',', '.').' ms' : 'belum ada') }}</td>
+            <td><label class="check"><input type="checkbox" name="drop[]" value="{{ $t->id }}" aria-label="Hapus {{ $t->name }}"><span>Hapus</span></label></td></tr>
+    @endforeach
+    </tbody></table></div>
+    @endif
     <h3 style="margin:var(--space-lg) 0 var(--space-2xs)">Tambah target ping baru</h3>
-    <p class="muted">Untuk alamat yang belum terdaftar sebagai perangkat, misalnya IP gateway ISP (lihat di FortiGate: Network, Interfaces, atau Static Routes). Dibuat sebagai perangkat ping saja tanpa SNMP. Pilih FortiGate sebagai <b>Lewat perangkat</b> supaya saat FortiGate down, gateway ISP tidak ikut membuat alarm terpisah.</p>
+    <p class="muted">Untuk alamat yang belum terdaftar sebagai perangkat, misalnya IP gateway ISP (lihat di FortiGate: Network, Interfaces, atau Static Routes). Hanya di-ping, tanpa SNMP, dan tidak dicampur ke daftar Perangkat. Pilih FortiGate sebagai <b>Lewat perangkat</b> supaya saat FortiGate down, gateway ISP tidak ikut membuat alarm terpisah.</p>
     <div class="table-wrap"><table class="t"><thead><tr><th>Nama</th><th>IP atau host</th><th>Lewat perangkat (induk)</th></tr></thead><tbody data-rows>
     @foreach(range(0, 2) as $n)
         <tr data-row>

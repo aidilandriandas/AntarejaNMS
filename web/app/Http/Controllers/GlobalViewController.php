@@ -214,7 +214,8 @@ class GlobalViewController extends Controller
 
         $fortiId = Device::where('category', 'firewall')->orderBy('id')->value('id'); // induk bawaan untuk target ping baru
 
-        return view('globalview.edit', ['c' => $c, 'devices' => $devices, 'ports' => $ports, 'isps' => IspLink::orderBy('name')->get(), 'fortiId' => $fortiId]);
+        return view('globalview.edit', ['c' => $c, 'devices' => $devices, 'ports' => $ports, 'isps' => IspLink::orderBy('name')->get(), 'fortiId' => $fortiId,
+            'targets' => Device::where('ping_target', true)->orderBy('name')->get(['id', 'name', 'host', 'status', 'last_rtt_ms'])]);
     }
 
     public function update(Request $request)
@@ -230,6 +231,7 @@ class GlobalViewController extends Controller
             'new.*.name' => ['nullable', 'required_with:new.*.host', 'string', 'max:255'],
             'new.*.host' => ['nullable', 'required_with:new.*.name', 'string', 'max:255', 'regex:/^[A-Za-z0-9.:_-]+$/'],
             'new.*.parent' => ['nullable', 'integer', 'exists:devices,id'],
+            'drop' => ['nullable', 'array'], 'drop.*' => ['integer'],
         ], [], ['new.*.name' => 'nama target', 'new.*.host' => 'IP atau host']);
         // Target ping baru (mis. gateway ISP 103.x.x.x): dibuat sebagai perangkat ping saja, induknya FortiGate/router
         // agar ikut ditekan saat induk down. Host yang sudah terdaftar dipakai ulang.
@@ -242,12 +244,18 @@ class GlobalViewController extends Controller
             if (! $dev) {
                 $dev = Device::create(['name' => trim($n['name']), 'host' => trim($n['host']), 'parent_id' => $n['parent'] ?? null,
                     'category' => 'other', 'enabled' => true, 'ping_enabled' => true, 'snmp_enabled' => false,
-                    'notes' => 'Target ping Global view']);
+                    'notes' => 'Target ping Global view', 'ping_target' => true]);
                 Audit::log('created', "Perangkat {$dev->name} ({$dev->host}) ditambahkan dari Global view (ping saja)", $dev);
             }
             $pingNew[] = $dev->id;
         }
         $v['ping'] = array_merge($v['ping'] ?? [], $pingNew);
+        // Hapus target ping yang tidak dipakai lagi (hanya yang dibuat sebagai target ping, bukan perangkat biasa)
+        foreach (Device::where('ping_target', true)->whereIn('id', array_map('intval', $v['drop'] ?? []))->get() as $dev) {
+            Audit::log('deleted', "Target ping {$dev->name} ({$dev->host}) dihapus dari Global view", $dev);
+            $dev->delete();
+            $v['ping'] = array_values(array_diff($v['ping'], [$dev->id]));
+        }
         $ports = [];
         foreach ($v['ports'] ?? [] as $p) {
             if (! empty($p['port'])) {

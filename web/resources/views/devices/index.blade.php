@@ -2,7 +2,9 @@
 @section('title', 'Perangkat')
 @section('content')
 <div class="page-head">
-    <div><h1>Perangkat</h1><p>{{ number_format($devices->total(), 0, ',', '.') }} perangkat, yang bermasalah tampil paling atas</p></div>
+    <div><h1>Perangkat</h1><p>{{ number_format($devices->total(), 0, ',', '.') }} perangkat, yang bermasalah tampil paling atas.
+        @if($targets && ! request()->boolean('target') && ! request()->filled('q'))<a href="{{ request()->fullUrlWithQuery(['target' => 1]) }}">Tampilkan juga {{ $targets }} target ping Global view</a>
+        @elseif($targets && request()->boolean('target'))<a href="{{ request()->fullUrlWithQuery(['target' => null]) }}">Sembunyikan target ping Global view</a>@endif</p></div>
     @can('manage-devices')<div class="actions"><a class="btn" href="{{ route('discovery.index') }}"><x-icon name="search"/>Discovery</a><a class="btn" href="{{ route('devices.import') }}"><x-icon name="download"/>Impor CSV</a><a class="btn primary" href="{{ route('devices.create') }}"><x-icon name="plus"/>Tambah perangkat</a></div>@endcan
 </div>
 <section class="card">

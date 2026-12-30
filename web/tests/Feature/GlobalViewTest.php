@@ -95,6 +95,11 @@ class GlobalViewTest extends TestCase
         $this->assertSame('GW ISP METRO', $gw->name);
         $this->assertSame($fg->id, $gw->parent_id);
         $this->assertFalse((bool) $gw->snmp_enabled);
+        $this->assertTrue($gw->ping_target);
+        // tidak tampil di daftar Perangkat, kecuali diminta
+        $row = 'href="' . route('devices.show', $gw) . '"';
+        $this->get(route('devices.index'))->assertOk()->assertDontSee($row, false)->assertSee('Tampilkan juga 1 target ping');
+        $this->get(route('devices.index', ['target' => 1]))->assertSee($row, false);
         $this->assertSame([$old->id, $gw->id], Setting::get('globalview')['ping']);
         // host yang sudah ada dipakai ulang, tidak dobel
         $this->put(route('globalview.update'), ['isp' => 1, 'new' => [['name' => 'lagi', 'host' => '103.88.153.250']]]);
@@ -120,5 +125,17 @@ class GlobalViewTest extends TestCase
         // fallback dimatikan: tidak ada ubin ping sama sekali
         $this->put(route('globalview.update'), ['isp' => 1, 'ping_isp' => 0])->assertRedirect();
         $this->assertSame([], $this->getJson(route('globalview.data'))->json('ping'));
+    }
+
+    public function test_target_ping_bisa_dihapus_perangkat_biasa_tidak(): void
+    {
+        $gw = Device::create(['name' => 'GW UJI', 'host' => '103.1.1.1', 'ping_target' => true, 'snmp_enabled' => false]);
+        $sw = Device::create(['name' => 'SW UJI', 'host' => '10.1.1.1']);
+        $this->actingAs($this->user('admin'));
+        $this->get(route('globalview.edit'))->assertSee('Target ping yang sudah dibuat')->assertSee('GW UJI');
+        $this->put(route('globalview.update'), ['isp' => 1, 'ping' => [$gw->id, $sw->id], 'drop' => [$gw->id, $sw->id]])->assertRedirect();
+        $this->assertNull(Device::find($gw->id));
+        $this->assertNotNull(Device::find($sw->id));
+        $this->assertSame([$sw->id], Setting::get('globalview')['ping']);
     }
 }

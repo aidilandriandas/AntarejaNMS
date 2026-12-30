@@ -29,6 +29,11 @@ class DeviceController extends Controller
         if ($c = $request->query('category')) {
             $q->where('category', $c);
         }
+        // Target ping Global view (gateway ISP dan sejenisnya) disembunyikan, kecuali diminta atau dicari
+        $targets = Device::where('ping_target', true)->count();
+        if (! $request->boolean('target') && ! $request->filled('q')) {
+            $q->where('ping_target', false);
+        }
         // Bermasalah di atas: down, menunggu, lalu online; nonaktif paling bawah
         $q->orderByRaw("enabled desc, case status when 'down' then 0 when 'unknown' then 1 else 2 end, name");
 
@@ -36,6 +41,7 @@ class DeviceController extends Controller
 
         return view('devices.index', [
             'devices' => $devices,
+            'targets' => $targets,
             // Kamera CCTV per perangkat di halaman ini: ikon live view di samping nama
             'camOf' => \App\Support\SiteScope::current() === null
                 ? \App\Models\Camera::where('enabled', true)->whereIn('device_id', $devices->pluck('id'))->orderBy('sort')->get(['id', 'device_id'])->unique('device_id')->pluck('id', 'device_id')
