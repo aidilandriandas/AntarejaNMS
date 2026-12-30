@@ -5,11 +5,13 @@ APK="$1"; OUT="$2"; mkdir -p "$OUT"
 D=$(dirname "$0")
 PKG=id.antareja.nms
 ui() { adb shell uiautomator dump /sdcard/ui.xml >/dev/null; adb pull -q /sdcard/ui.xml /tmp/ui.xml >/dev/null; python3 "$D/ui.py" /tmp/ui.xml "$@"; }
-tap() { local xy; xy=$(ui "$@") || { echo "lewati: $*"; return 1; }; adb shell input tap $xy; sleep 1.5; }
+anr() { local xy; xy=$(ui "isn't responding" 2>/dev/null) && { xy=$(ui "^wait$") && adb shell input tap $xy; sleep 1; }; return 0; }
+tap() { anr; local xy; xy=$(ui "$@") || { echo "lewati: $*"; return 1; }; adb shell input tap $xy; sleep 1.5; }
 shot() { sleep "${2:-2}"; adb exec-out screencap -p > "$OUT/$1.png"; echo "foto $1"; }
 
 adb root >/dev/null; sleep 3
 adb shell settings put global window_animation_scale 0
+adb shell settings put global anr_show_background 0
 adb shell settings put global transition_animation_scale 0
 adb shell settings put global animator_duration_scale 0
 adb shell cmd uimode night no
