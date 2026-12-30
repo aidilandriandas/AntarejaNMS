@@ -19,6 +19,9 @@ server pusat. Collector site memakai image collector yang sama (lihat `deploy/si
   otomatis tercatat di IPAM dengan IP-nya. Nama dan IP ikut berubah bila perangkat diubah, dan catatannya hilang saat
   perangkat dihapus. Catatan dari Excel atau yang dicatat manual tidak pernah ditimpa. Perangkat yang sudah ada ikut
   dicatat saat pembaruan. Migrasi 0062.
+- **Judul problem ikut nama perangkat**: saat nama perangkat diganti (dari form, ubah massal, impor, atau
+  collector), judul problem perangkat itu langsung ikut berubah, termasuk riwayat yang sudah selesai. Hanya awalan
+  judul yang sama dengan nama lama yang diganti; judul trigger custom tidak disentuh. Migrasi 0078.
 - **Aplikasi Android ANTAREJA**: aplikasi sendiri untuk engineer piket. Login dengan akun ANTAREJA (lokal atau LDAP,
   dengan 2FA), lalu nyalakan *Siaga*: HP memantau perangkat down (ping) saja, memeriksa server tiap 30 detik langsung lewat HTTPS (tanpa Google atau
   layanan luar) dan membunyikan alarm keras dengan volume alarm, berulang sampai di-ACK atau didiamkan, termasuk saat
