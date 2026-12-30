@@ -4,3 +4,8 @@
 .DS_Store
 /deploy/backups/
 /deploy/certs/
+
+# Kunci tanda tangan APK Android, jangan pernah di-commit
+*.jks
+*.keystore
+kunci.txt
