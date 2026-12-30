@@ -32,6 +32,8 @@ object Ui {
     const val CARD = Color.WHITE
     const val LINE = 0xFFDCE3EE.toInt()
     const val OK = 0xFF15803D.toInt()
+    const val OK_SOFT = 0xFFE7F6EC.toInt()
+    const val DANGER_SOFT = 0xFFFDECEC.toInt()
     const val WARN = 0xFF8A5A00.toInt()
     const val DANGER = 0xFFDC2626.toInt()
     const val NIGHT = 0xFF0B1730.toInt()
@@ -85,9 +87,26 @@ object Ui {
         setPadding(dp(12), dp(12), dp(12), dp(12))
     }
 
-    fun Context.card() = column(16).apply {
-        background = rounded(CARD, LINE, 16)
+    fun Context.card(accent: Int? = null) = column(16).apply {
+        background = if (accent == null) rounded(CARD, LINE, 16) else android.graphics.drawable.LayerDrawable(arrayOf(
+            GradientDrawable().apply { setColor(accent); cornerRadius = dp(16).toFloat() },
+            GradientDrawable().apply { setColor(CARD); cornerRadius = dp(16).toFloat() },
+        )).apply { setLayerInset(1, dp(5), 0, 0, 0) }
+        if (accent != null) setPadding(dp(20), dp(16), dp(16), dp(16))
         elevation = dp(1).toFloat()
+    }
+
+    /** Pita tiga warna ANTAREJA: biru, merah, hijau. */
+    fun Context.stripe(): View = row().apply {
+        for (c in intArrayOf(BRAND, DANGER, OK)) addView(View(context).apply { setBackgroundColor(c) },
+            LinearLayout.LayoutParams(0, dp(4), 1f))
+    }
+
+    /** Ubin ringkasan: angka besar berwarna dengan label. */
+    fun Context.tile(value: String, label: String, color: Int, soft: Int) = column(12).apply {
+        background = rounded(soft, soft, 14)
+        addView(text(value, 26f, color, true))
+        addView(text(label, 13f, color))
     }
 
     fun Context.rounded(fill: Int, stroke: Int, radius: Int = 8) = GradientDrawable().apply {
@@ -115,7 +134,12 @@ object Ui {
     }
 
     /** Bar judul biru dengan tombol di kanan. */
-    fun Activity.topBar(title: String, sub: String = "", action: Pair<String, () -> Unit>? = null): LinearLayout = row().apply {
+    fun Activity.topBar(title: String, sub: String = "", action: Pair<String, () -> Unit>? = null): LinearLayout = column(0).apply {
+        addView(bar(title, sub, action))
+        addView(stripe())
+    }
+
+    private fun Activity.bar(title: String, sub: String, action: Pair<String, () -> Unit>?): LinearLayout = row().apply {
         background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(BRAND_DARK, BRAND))
         setPadding(dp(18), dp(18), dp(10), dp(18))
         val t = column(0)

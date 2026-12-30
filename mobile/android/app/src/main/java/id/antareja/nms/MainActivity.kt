@@ -27,6 +27,7 @@ import id.antareja.nms.Ui.dp
 import id.antareja.nms.Ui.rounded
 import id.antareja.nms.Ui.row
 import id.antareja.nms.Ui.text
+import id.antareja.nms.Ui.tile
 import id.antareja.nms.Ui.topBar
 
 /** Layar utama: tombol Siaga, daftar perangkat down (dengan ACK) dan riwayat down. */
@@ -64,7 +65,11 @@ class MainActivity : Activity() {
         txt.addView(text("Siaga alarm", 17f, Ui.INK, true))
         txt.addView(text("Periksa tiap 30 detik dan bunyikan alarm keras begitu ada perangkat down.", 13f, Ui.MUTED))
         r.addView(txt, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        siaga = Switch(this)
+        siaga = Switch(this).apply {
+            val st = arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf())
+            thumbTintList = android.content.res.ColorStateList(st, intArrayOf(Ui.OK, 0xFFF8FAFC.toInt()))
+            trackTintList = android.content.res.ColorStateList(st, intArrayOf(0xFF86D3A1.toInt(), 0xFFB6C2D3.toInt()))
+        }
         r.addView(siaga)
         sw.addView(r)
         status = text("", 13f, Ui.MUTED)
@@ -198,22 +203,34 @@ class MainActivity : Activity() {
 
     private fun message(s: String) {
         list.removeAllViews()
-        list.addView(card().apply { addView(text(s, 14f, Ui.DANGER)) })
+        list.addView(card(Ui.DANGER).apply { addView(text(s, 14f, Ui.DANGER)) })
     }
 
     private fun render(rows: List<Problem>, downs: Boolean) {
         list.removeAllViews()
+        val still = rows.count { it.resolvedAt == null }
+        val tiles = row()
+        val lp = { LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
+        tiles.addView(tile("$still", "masih down", if (still > 0) Ui.DANGER else Ui.OK, if (still > 0) Ui.DANGER_SOFT else Ui.OK_SOFT), lp())
+        tiles.addView(View(this), LinearLayout.LayoutParams(dp(10), 1))
+        if (downs) {
+            tiles.addView(tile("${rows.size - still}", "pulih 7 hari", Ui.OK, Ui.OK_SOFT), lp())
+        } else {
+            val acked = rows.count { it.ackedAt != null }
+            tiles.addView(tile("${rows.size - acked}", "belum di-ACK", if (rows.size > acked) Ui.BRAND else Ui.OK, if (rows.size > acked) Ui.BRAND_SOFT else Ui.OK_SOFT), lp())
+        }
+        list.addView(tiles)
         if (rows.isEmpty()) {
-            list.addView(card().apply {
+            list.add(card(Ui.OK).apply {
                 addView(text(if (downs) "Tidak ada perangkat down dalam 7 hari terakhir." else "Semua perangkat up.", 15f, Ui.OK, true))
-            })
+            }, 8)
             return
         }
         for (p in rows) list.add(item(p, downs), 8)
     }
 
     private fun item(p: Problem, downs: Boolean): View {
-        val c = card()
+        val c = card(if (p.resolvedAt != null) Ui.OK else if (p.ackedAt != null) Ui.BRAND else Ui.DANGER)
         val head = row()
         head.addView(if (downs && p.resolvedAt != null) badge("UP", Ui.OK) else badge("DOWN", Ui.sevColor(p.severity)))
         val when_ = if (downs) {

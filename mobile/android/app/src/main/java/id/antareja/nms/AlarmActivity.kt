@@ -16,6 +16,7 @@ import id.antareja.nms.Ui.badge
 import id.antareja.nms.Ui.dp
 import id.antareja.nms.Ui.button
 import id.antareja.nms.Ui.column
+import id.antareja.nms.Ui.stripe
 import id.antareja.nms.Ui.text
 
 /** Layar penuh saat alarm bunyi (juga di atas layar kunci). */
@@ -63,6 +64,7 @@ class AlarmActivity : Activity() {
         val list = Alarm.current()
         val p = list.firstOrNull() ?: run { finish(); return }
         val prefs = Prefs(this)
+        box.add(stripe(), 0)
         box.add(badge("PERANGKAT DOWN", Ui.DANGER).apply { textSize = 15f; setPadding(dp(16), dp(6), dp(16), dp(6)) }, 24)
         box.add(text(p.device.ifEmpty { p.title }, 30f, Color.WHITE, true), 12)
         val where = listOf(p.host, p.site).filter { it.isNotEmpty() }.joinToString("\n")
