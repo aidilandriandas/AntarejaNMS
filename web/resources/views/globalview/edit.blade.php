@@ -17,11 +17,15 @@
 
 <section class="card"><div class="hd"><h2>Ubin ping</h2></div><div class="bd">
     <div class="field"><label for="ping">Perangkat yang ditampilkan waktu respons ping-nya (maks {{ \App\Http\Controllers\GlobalViewController::MAX_TILES }})</label>
+    <div class="chips" data-chips="ping" aria-live="polite"></div>
     <select class="input" id="ping" name="ping[]" multiple size="10" style="height:auto">
         @foreach($devices as $d)<option value="{{ $d->id }}" @selected(in_array($d->id, $c['ping'], true))>{{ $d->name }} ({{ $d->host }})</option>@endforeach
     </select>
-    <p class="muted">Tahan Ctrl untuk memilih beberapa. Kosongkan untuk memakai perangkat ping dari link ISP. Contoh isi: gateway WAN, server penting, NVR.</p>
+    <p class="muted">Klik untuk memilih, tahan Ctrl untuk memilih beberapa. Untuk menghapus, tekan <b>Hapus</b> pada nama di atas daftar, lalu Simpan. Contoh isi: gateway WAN, server penting, NVR.</p>
     <x-field-error name="ping"/></div>
+    <label class="check"><input type="hidden" name="ping_isp" value="0"><input type="checkbox" name="ping_isp" value="1" @checked($c['ping_isp'])>
+        <span>Bila daftar di atas kosong, tampilkan ping WAN dari link ISP. Matikan untuk menyembunyikan panel ping.</span></label>
+    @if($c['auto'])<p class="muted">Saat ini panel ping menampilkan otomatis dari link ISP: {{ $devices->whereIn('id', $c['auto'])->pluck('name')->implode(', ') }}.</p>@endif
     <h3 style="margin:var(--space-lg) 0 var(--space-2xs)">Tambah target ping baru</h3>
     <p class="muted">Untuk alamat yang belum terdaftar sebagai perangkat, misalnya IP gateway ISP (lihat di FortiGate: Network, Interfaces, atau Static Routes). Dibuat sebagai perangkat ping saja tanpa SNMP. Pilih FortiGate sebagai <b>Lewat perangkat</b> supaya saat FortiGate down, gateway ISP tidak ikut membuat alarm terpisah.</p>
     <div class="table-wrap"><table class="t"><thead><tr><th>Nama</th><th>IP atau host</th><th>Lewat perangkat (induk)</th></tr></thead><tbody data-rows>
@@ -39,6 +43,7 @@
 
 <section class="card"><div class="hd"><h2>Ubin uptime</h2></div><div class="bd">
     <div class="field"><label for="uptime">Perangkat yang ditampilkan lama hidupnya sejak terakhir restart (dibaca lewat SNMP)</label>
+    <div class="chips" data-chips="uptime" aria-live="polite"></div>
     <select class="input" id="uptime" name="uptime[]" multiple size="8" style="height:auto">
         @foreach($devices as $d)<option value="{{ $d->id }}" @selected(in_array($d->id, $c['uptime'], true))>{{ $d->name }} ({{ $d->host }})</option>@endforeach
     </select>

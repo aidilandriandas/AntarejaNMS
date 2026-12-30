@@ -25,7 +25,7 @@ class GlobalViewController extends Controller
 
     public const MAX_PORTS = 16;
 
-    /** @return array{ping: int[], uptime: int[], ports: array<int, array{d:int, i:int, label:string}>, isp: bool} */
+    /** @return array{ping: int[], uptime: int[], ports: array<int, array{d:int, i:int, label:string}>, isp: bool, ping_isp: bool} */
     public static function config(): array
     {
         $c = (array) Setting::get('globalview', []);
@@ -35,6 +35,8 @@ class GlobalViewController extends Controller
             'uptime' => array_values(array_map('intval', (array) ($c['uptime'] ?? []))),
             'ports' => array_values(array_filter(array_map(fn ($p) => ['d' => (int) ($p['d'] ?? 0), 'i' => (int) ($p['i'] ?? 0), 'label' => (string) ($p['label'] ?? '')], (array) ($c['ports'] ?? [])), fn ($p) => $p['d'] > 0)),
             'isp' => (bool) ($c['isp'] ?? true),
+            // daftar ping kosong: pakai ping WAN link ISP (bawaan) atau sembunyikan panel ping
+            'ping_isp' => (bool) ($c['ping_isp'] ?? true),
         ];
     }
 
@@ -65,7 +67,7 @@ class GlobalViewController extends Controller
             'ack' => $p->acked_at !== null,
         ]);
 
-        $pingIds = $c['ping'] ?: ($c['isp'] ? self::ispPingIds() : []);
+        $pingIds = $c['ping'] ?: ($c['isp'] && $c['ping_isp'] ? self::ispPingIds() : []);
         $devs = Device::whereIn('id', array_merge($pingIds, $c['uptime']) ?: [0])
             ->get(['id', 'name', 'host', 'status', 'last_rtt_ms', 'last_loss_pct', 'uptime_seconds', 'last_snmp_at'])->keyBy('id');
         $state = fn ($d) => $d->status === 'down' ? 'down' : ($d->status === 'unknown' ? 'unknown' : 'up');
@@ -202,9 +204,7 @@ class GlobalViewController extends Controller
     public function edit()
     {
         $c = self::config();
-        if (! $c['ping'] && $c['isp']) { // tampilkan daftar otomatis dari link ISP sebagai pilihan awal
-            $c['ping'] = self::ispPingIds();
-        }
+        $c['auto'] = ! $c['ping'] && $c['isp'] && $c['ping_isp'] ? self::ispPingIds() : []; // yang tampil otomatis dari link ISP
         $devices = Device::orderBy('name')->get(['id', 'name', 'host']);
         $ports = DB::table('interfaces as i')->join('devices as d', 'd.id', '=', 'i.device_id')
             ->where(fn ($q) => $q->where('i.oper_up', true)->orWhereNotNull('i.alias'))
@@ -220,7 +220,7 @@ class GlobalViewController extends Controller
     public function update(Request $request)
     {
         $v = $request->validate([
-            'isp' => ['nullable', 'boolean'],
+            'isp' => ['nullable', 'boolean'], 'ping_isp' => ['nullable', 'boolean'],
             'ping' => ['nullable', 'array', 'max:' . self::MAX_TILES], 'ping.*' => ['integer', 'exists:devices,id'],
             'uptime' => ['nullable', 'array', 'max:' . self::MAX_TILES], 'uptime.*' => ['integer', 'exists:devices,id'],
             'ports' => ['nullable', 'array', 'max:' . self::MAX_PORTS],
@@ -255,7 +255,7 @@ class GlobalViewController extends Controller
                 $ports[] = ['d' => $d, 'i' => $i, 'label' => trim((string) ($p['label'] ?? ''))];
             }
         }
-        $cfg = ['isp' => $request->boolean('isp'), 'ping' => array_values(array_unique(array_map('intval', $v['ping'] ?? []))),
+        $cfg = ['isp' => $request->boolean('isp'), 'ping_isp' => $request->has('ping_isp') ? $request->boolean('ping_isp') : true, 'ping' => array_values(array_unique(array_map('intval', $v['ping'] ?? []))),
             'uptime' => array_values(array_unique(array_map('intval', $v['uptime'] ?? []))), 'ports' => $ports];
         Setting::put('globalview', $cfg);
         Audit::log('globalview.update', 'Mengubah isi Global view');

@@ -74,10 +74,9 @@ function renderProblems(list) {
 function renderPing(list) {
     const box = $('[data-ping]');
     box.replaceChildren();
-    if (!list.length) {
-        box.append(el('div', 'gv-hint', 'Belum ada perangkat ping. Tambahkan link ISP atau pilih perangkat di Atur isi.'));
-        return;
-    }
+    box.closest('.n-panel').hidden = !list.length; // tanpa perangkat ping, panelnya disembunyikan
+    root.classList.toggle('no-ping', !list.length);
+    if (!list.length) return;
     list.forEach((d) => {
         const t = el('a', `gv-tile ${d.state}`);
         t.href = `${root.dataset.devUrl}/${d.id}`;

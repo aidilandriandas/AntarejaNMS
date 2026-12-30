@@ -1129,6 +1129,45 @@ $$('[data-check-visible]').forEach((btn) => {
     sync();
 });
 
+// Daftar pilihan ganda: tampilkan yang terpilih sebagai label dengan tombol Hapus di atas daftarnya.
+document.querySelectorAll('[data-chips]').forEach((box) => {
+    const sel = document.getElementById(box.dataset.chips);
+    if (!sel) return;
+    const draw = () => {
+        box.replaceChildren();
+        const on = [...sel.selectedOptions];
+        if (!on.length) {
+            const e = document.createElement('span');
+            e.className = 'muted';
+            e.textContent = 'Belum ada yang dipilih.';
+            box.append(e);
+            return;
+        }
+        on.forEach((o) => {
+            const c = document.createElement('span');
+            c.className = 'chip';
+            c.append(o.textContent);
+            const x = document.createElement('button');
+            x.type = 'button';
+            x.textContent = 'Hapus';
+            x.setAttribute('aria-label', `Hapus ${o.textContent}`);
+            x.addEventListener('click', () => { o.selected = false; draw(); });
+            c.append(x);
+            box.append(c);
+        });
+        if (on.length > 1) {
+            const all = document.createElement('button');
+            all.type = 'button';
+            all.className = 'btn sm';
+            all.textContent = 'Hapus semua';
+            all.addEventListener('click', () => { [...sel.options].forEach((o) => { o.selected = false; }); draw(); });
+            box.append(all);
+        }
+    };
+    sel.addEventListener('change', draw);
+    draw();
+});
+
 // Tombol "Tambah baris": salin baris terakhir tabel tepat di atasnya, nomor indeks name[...] dinaikkan, isian dikosongkan.
 document.querySelectorAll('[data-add-row]').forEach((btn) => {
     const body = btn.previousElementSibling?.querySelector('[data-rows]');

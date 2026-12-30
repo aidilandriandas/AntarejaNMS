@@ -6,7 +6,9 @@
 .gv .n-head { grid-area: head; }
 .gv-problems { grid-area: prob; }
 .gv-tiles { grid-area: tiles; display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 12px; min-height: 0; }
-.gv.no-uptime .gv-tiles { grid-template-columns: minmax(0, 1fr); }
+.gv.no-uptime .gv-tiles, .gv.no-ping .gv-tiles { grid-template-columns: minmax(0, 1fr); }
+.gv.no-ping.no-uptime { grid-template-areas: "head head" "prob prob" "graphs graphs"; }
+.gv.no-ping.no-uptime .gv-tiles { display: none; }
 .gv-graphs { grid-area: graphs; display: grid; grid-template-columns: repeat(auto-fill, minmax(420px, 1fr)); gap: 12px; }
 
 .gv-scroll { flex: 1; min-height: 0; overflow: auto; margin: 0 -4px; }

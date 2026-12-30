@@ -221,6 +221,10 @@ textarea.input { height: auto; min-height: 80px; padding: var(--space-xs) var(--
 .input:focus-visible { outline: none; border-color: var(--color-accent); box-shadow: 0 0 0 3px color-mix(in oklab, var(--color-accent) 22%, transparent); }
 .input:disabled { opacity: 0.55; cursor: not-allowed; background: var(--color-paper-2); }
 .input.is-err { border-color: var(--color-crit); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-bottom: var(--space-xs); }
+.chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 4px 3px 10px; border: 1px solid var(--color-border, #d9d9d9); border-radius: 999px; font-size: 13px; }
+.chip button { border: 0; border-radius: 999px; padding: 2px 8px; font: inherit; font-size: 12px; cursor: pointer; background: var(--color-accent-soft); color: var(--color-accent); }
+.chip button:hover { background: var(--color-accent); color: var(--color-accent-ink); }
 .check { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
 .check input { width: 17px; height: 17px; margin-top: var(--space-3xs); accent-color: var(--color-accent); }
 .check small { display: block; color: var(--color-muted); }

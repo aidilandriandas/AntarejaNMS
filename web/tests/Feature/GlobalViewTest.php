@@ -85,7 +85,8 @@ class GlobalViewTest extends TestCase
         $old = Device::create(['name' => 'WAN LAMA', 'host' => '8.8.4.4']);
         IspLink::create(['name' => 'METRO', 'device_id' => $fg->id, 'ping_device_id' => $old->id]);
         $this->actingAs($this->user('engineer'))->get(route('globalview.edit'))->assertOk()
-            ->assertSee('Tambah target ping baru')->assertSee('<option value="' . $old->id . '" selected', false);
+            ->assertSee('Tambah target ping baru')->assertSee('menampilkan otomatis dari link ISP: WAN LAMA')
+            ->assertDontSee('<option value="' . $old->id . '" selected', false); // otomatis, tidak ikut tercentang
         $this->put(route('globalview.update'), ['isp' => 1, 'ping' => [$old->id], 'new' => [
             ['name' => 'GW ISP METRO', 'host' => '103.88.153.250', 'parent' => $fg->id],
             ['name' => '', 'host' => '', 'parent' => $fg->id],
@@ -99,5 +100,25 @@ class GlobalViewTest extends TestCase
         $this->put(route('globalview.update'), ['isp' => 1, 'new' => [['name' => 'lagi', 'host' => '103.88.153.250']]]);
         $this->assertSame(1, Device::where('host', '103.88.153.250')->count());
         $this->put(route('globalview.update'), ['new' => [['name' => 'x', 'host' => 'bad host;rm']]])->assertSessionHasErrors('new.0.host');
+    }
+
+    public function test_ubin_ping_bisa_dikosongkan_dan_panel_disembunyikan(): void
+    {
+        $fg = \App\Models\Device::create(['name' => 'FG PIK', 'host' => '10.9.9.1']);
+        $sw = \App\Models\Device::create(['name' => 'SW CTN PRODUKSI', 'host' => '10.9.9.2']);
+        \App\Models\IspLink::create(['name' => 'WAN UJI', 'device_id' => $fg->id, 'if_index' => 1, 'ping_device_id' => $fg->id]);
+        $this->actingAs($this->user('admin'));
+        $this->put(route('globalview.update'), ['isp' => 1, 'ping_isp' => 1, 'ping' => [$sw->id]])->assertRedirect();
+        $this->assertSame(['SW CTN PRODUKSI'], array_column($this->getJson(route('globalview.data'))->json('ping'), 'name'));
+        $this->get(route('globalview.edit'))->assertOk()->assertSee('data-chips="ping"', false);
+
+        // dihapus dari daftar: kembali ke ping WAN link ISP
+        $this->put(route('globalview.update'), ['isp' => 1, 'ping_isp' => 1])->assertRedirect();
+        $this->assertSame(['FG PIK'], array_column($this->getJson(route('globalview.data'))->json('ping'), 'name'));
+        $this->get(route('globalview.edit'))->assertOk()->assertSee('menampilkan otomatis dari link ISP: FG PIK');
+
+        // fallback dimatikan: tidak ada ubin ping sama sekali
+        $this->put(route('globalview.update'), ['isp' => 1, 'ping_isp' => 0])->assertRedirect();
+        $this->assertSame([], $this->getJson(route('globalview.data'))->json('ping'));
     }
 }
