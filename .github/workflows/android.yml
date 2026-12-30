@@ -38,6 +38,11 @@ jobs:
           if [ -n "$KEYSTORE_B64" ]; then
             printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/antareja.jks"
             echo "Sidik file kunci yang diterima: $(sha256sum "$RUNNER_TEMP/antareja.jks" | cut -c1-16)"
+            case "$ANDROID_KEYSTORE_PASSWORD" in "") echo "Password kosong";; *[[:space:]]) echo "Password diakhiri spasi atau baris baru";; esac
+            for j in "$JAVA_HOME" "$JAVA_HOME_21_X64" "$JAVA_HOME_25_X64"; do
+              [ -x "$j/bin/keytool" ] || continue
+              echo "keytool $("$j/bin/java" -version 2>&1 | head -1): $("$j/bin/keytool" -list -keystore "$RUNNER_TEMP/antareja.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD 2>&1 | grep -m1 -iE 'error|contains|exception')"
+            done
             if ! keytool -list -keystore "$RUNNER_TEMP/antareja.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
               echo "::error::Password ANDROID_KEYSTORE_PASSWORD tidak cocok dengan file di ANDROID_KEYSTORE_B64. Bandingkan sidik di atas dengan: sha256sum antareja-release.jks | cut -c1-16"
               exit 1
