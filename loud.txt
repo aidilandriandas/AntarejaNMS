@@ -1,0 +1,3 @@
+sebelum: vol=volume is 0 zen=2 main=1
+saat alarm: vol=volume is 6 zen=3 main=3
+sesudah: vol=volume is 0 zen=2 main=2
