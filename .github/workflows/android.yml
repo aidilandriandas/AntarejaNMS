@@ -32,9 +32,21 @@ jobs:
       - name: Siapkan kunci tanda tangan
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_B64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
-            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/antareja.jks"
+            printf '%s' "$KEYSTORE_B64" | tr -d ' \r\n' | base64 -d > "$RUNNER_TEMP/antareja.jks"
+            echo "Sidik file kunci yang diterima: $(sha256sum "$RUNNER_TEMP/antareja.jks" | cut -c1-16)"
+            if ! keytool -list -keystore "$RUNNER_TEMP/antareja.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD >/dev/null 2>&1; then
+              echo "::error::Password ANDROID_KEYSTORE_PASSWORD tidak cocok dengan file di ANDROID_KEYSTORE_B64. Bandingkan sidik di atas dengan: sha256sum antareja-release.jks | cut -c1-16"
+              exit 1
+            fi
+            if ! keytool -list -keystore "$RUNNER_TEMP/antareja.jks" -storepass:env ANDROID_KEYSTORE_PASSWORD -alias "$ANDROID_KEY_ALIAS" >/dev/null 2>&1; then
+              echo "::error::Alias ANDROID_KEY_ALIAS tidak ada di file kunci."
+              exit 1
+            fi
+            echo "Password dan alias kunci cocok."
             echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/antareja.jks" >> "$GITHUB_ENV"
           else
             echo "::warning::Secret ANDROID_KEYSTORE_B64 belum diisi, APK ditandatangani kunci debug."
