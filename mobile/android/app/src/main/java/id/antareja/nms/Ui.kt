@@ -21,18 +21,24 @@ import java.time.format.DateTimeFormatter
 
 /** Pembantu tampilan sederhana (tanpa XML layout dan tanpa pustaka luar). */
 object Ui {
-    const val BRAND = 0xFFC4232F.toInt()
-    const val BRAND_DARK = 0xFF8E1520.toInt()
-    const val INK = 0xFF1D1B1B.toInt()
-    const val MUTED = 0xFF6B6463.toInt()
-    const val SURFACE = 0xFFF6F3F2.toInt()
+    // Biru ANTAREJA untuk tampilan; merah hanya untuk tanda bahaya (DOWN, alarm, galat)
+    const val BRAND = 0xFF1D4ED8.toInt()
+    const val BRAND_DARK = 0xFF1E3A8A.toInt()
+    const val BRAND_SOFT = 0xFFE8EFFE.toInt()
+    const val ON_BRAND_MUTED = 0xFFC7D7FE.toInt()
+    const val INK = 0xFF0F172A.toInt()
+    const val MUTED = 0xFF5B6B82.toInt()
+    const val SURFACE = 0xFFF1F5FB.toInt()
     const val CARD = Color.WHITE
-    const val OK = 0xFF16794A.toInt()
+    const val LINE = 0xFFDCE3EE.toInt()
+    const val OK = 0xFF15803D.toInt()
     const val WARN = 0xFF8A5A00.toInt()
+    const val DANGER = 0xFFDC2626.toInt()
+    const val NIGHT = 0xFF0B1730.toInt()
 
     fun sevColor(s: String) = when (s) {
-        "disaster" -> 0xFF8E1520.toInt()
-        "high" -> 0xFFC4232F.toInt()
+        "disaster" -> 0xFF991B1B.toInt()
+        "high" -> DANGER
         "average" -> 0xFFD9730D.toInt()
         "warning" -> 0xFFB58900.toInt()
         else -> 0xFF5B6B7A.toInt()
@@ -62,8 +68,11 @@ object Ui {
         isAllCaps = false
         textSize = 15f
         setTextColor(if (primary) Color.WHITE else BRAND)
-        background = rounded(if (primary) BRAND else Color.WHITE, if (primary) BRAND else 0xFFE3D9D8.toInt())
-        setPadding(dp(16), dp(10), dp(16), dp(10))
+        background = rounded(if (primary) BRAND else BRAND_SOFT, if (primary) BRAND else BRAND_SOFT, 12)
+        stateListAnimator = null
+        typeface = Typeface.DEFAULT_BOLD
+        minHeight = dp(48)
+        setPadding(dp(16), dp(12), dp(16), dp(12))
         setOnClickListener { onClick() }
     }
 
@@ -72,11 +81,14 @@ object Ui {
         inputType = type
         textSize = 16f
         setSingleLine(true)
-        background = rounded(Color.WHITE, 0xFFD8CFCE.toInt())
+        background = rounded(Color.WHITE, LINE, 12)
         setPadding(dp(12), dp(12), dp(12), dp(12))
     }
 
-    fun Context.card() = column(14).apply { background = rounded(CARD, 0xFFEAE2E1.toInt(), 10) }
+    fun Context.card() = column(16).apply {
+        background = rounded(CARD, LINE, 16)
+        elevation = dp(1).toFloat()
+    }
 
     fun Context.rounded(fill: Int, stroke: Int, radius: Int = 8) = GradientDrawable().apply {
         setColor(fill)
@@ -85,8 +97,8 @@ object Ui {
     }
 
     fun Context.badge(label: String, color: Int) = text(label, 12f, Color.WHITE, true).apply {
-        background = GradientDrawable().apply { setColor(color); cornerRadius = dp(4).toFloat() }
-        setPadding(dp(7), dp(2), dp(7), dp(2))
+        background = GradientDrawable().apply { setColor(color); cornerRadius = dp(20).toFloat() }
+        setPadding(dp(10), dp(3), dp(10), dp(3))
     }
 
     fun gap(v: View, top: Int) {
@@ -102,17 +114,18 @@ object Ui {
         return v
     }
 
-    /** Bar judul merah dengan tombol di kanan. */
+    /** Bar judul biru dengan tombol di kanan. */
     fun Activity.topBar(title: String, sub: String = "", action: Pair<String, () -> Unit>? = null): LinearLayout = row().apply {
-        setBackgroundColor(BRAND)
-        setPadding(dp(16), dp(14), dp(12), dp(14))
+        background = GradientDrawable(GradientDrawable.Orientation.TL_BR, intArrayOf(BRAND_DARK, BRAND))
+        setPadding(dp(18), dp(18), dp(10), dp(18))
         val t = column(0)
         t.addView(text(title, 19f, Color.WHITE, true))
-        if (sub.isNotEmpty()) t.addView(text(sub, 13f, 0xFFF6D6D8.toInt()))
+        if (sub.isNotEmpty()) t.addView(text(sub, 13f, ON_BRAND_MUTED))
         addView(t, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         action?.let { (label, fn) ->
-            addView(text(label, 15f, Color.WHITE, true).apply {
-                setPadding(dp(12), dp(8), dp(12), dp(8))
+            addView(text(label, 14f, Color.WHITE, true).apply {
+                background = GradientDrawable().apply { setColor(0x33FFFFFF); cornerRadius = dp(20).toFloat() }
+                setPadding(dp(14), dp(8), dp(14), dp(8))
                 setOnClickListener { fn() }
             })
         }

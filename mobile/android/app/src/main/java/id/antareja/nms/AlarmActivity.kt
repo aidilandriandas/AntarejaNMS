@@ -12,6 +12,8 @@ import android.view.WindowManager
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import id.antareja.nms.Ui.add
+import id.antareja.nms.Ui.badge
+import id.antareja.nms.Ui.dp
 import id.antareja.nms.Ui.button
 import id.antareja.nms.Ui.column
 import id.antareja.nms.Ui.text
@@ -29,12 +31,12 @@ class AlarmActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        window.statusBarColor = Ui.BRAND_DARK
+        window.statusBarColor = Ui.NIGHT
         box = column(24)
-        box.setBackgroundColor(Ui.BRAND)
+        box.setBackgroundColor(Ui.NIGHT)
         box.gravity = Gravity.CENTER_HORIZONTAL
         setContentView(ScrollView(this).apply {
-            setBackgroundColor(Ui.BRAND)
+            setBackgroundColor(Ui.NIGHT)
             isFillViewport = true
             addView(box)
         })
@@ -61,12 +63,12 @@ class AlarmActivity : Activity() {
         val list = Alarm.current()
         val p = list.firstOrNull() ?: run { finish(); return }
         val prefs = Prefs(this)
-        box.add(text("PERANGKAT DOWN", 16f, 0xFFF6D6D8.toInt(), true), 24)
+        box.add(badge("PERANGKAT DOWN", Ui.DANGER).apply { textSize = 15f; setPadding(dp(16), dp(6), dp(16), dp(6)) }, 24)
         box.add(text(p.device.ifEmpty { p.title }, 30f, Color.WHITE, true), 12)
         val where = listOf(p.host, p.site).filter { it.isNotEmpty() }.joinToString("\n")
         if (where.isNotEmpty()) box.add(text(where, 18f, Color.WHITE), 12)
-        if (p.detail.isNotEmpty()) box.add(text(p.detail, 15f, 0xFFF6D6D8.toInt()), 10)
-        box.add(text("Mulai ${Ui.time(p.startedAt)}", 15f, 0xFFF6D6D8.toInt()), 10)
+        if (p.detail.isNotEmpty()) box.add(text(p.detail, 15f, Ui.ON_BRAND_MUTED), 10)
+        box.add(text("Mulai ${Ui.time(p.startedAt)}", 15f, Ui.ON_BRAND_MUTED), 10)
         if (list.size > 1) box.add(text("Dan ${list.size - 1} perangkat lain down", 15f, Color.WHITE, true), 14)
         if (p.id > 0 && prefs.canAck) {
             box.add(button("ACK, saya tangani", primary = false) { ack(p) }.apply { textSize = 18f }, 32)

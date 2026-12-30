@@ -30,7 +30,7 @@ class LoginActivity : Activity() {
         val pass = input("Password", InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD)
         val code = input("Kode 2FA (6 digit) atau kode cadangan", InputType.TYPE_CLASS_TEXT)
         code.visibility = View.GONE
-        val msg = text("", 14f, Ui.BRAND)
+        val msg = text("", 14f, Ui.DANGER)
         msg.visibility = View.GONE
         f.add(text("Server", 13f, Ui.MUTED, true))
         f.add(server, 4)

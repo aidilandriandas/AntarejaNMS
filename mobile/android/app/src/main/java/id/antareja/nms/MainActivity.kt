@@ -24,6 +24,7 @@ import id.antareja.nms.Ui.button
 import id.antareja.nms.Ui.card
 import id.antareja.nms.Ui.column
 import id.antareja.nms.Ui.dp
+import id.antareja.nms.Ui.rounded
 import id.antareja.nms.Ui.row
 import id.antareja.nms.Ui.text
 import id.antareja.nms.Ui.topBar
@@ -75,7 +76,9 @@ class MainActivity : Activity() {
         tabDown = tab("Riwayat down 7 hari") { switchTab(true) }
         tabs.addView(tabOpen, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         tabs.addView(tabDown, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-        body.add(tabs, 14)
+        tabs.background = rounded(Ui.BRAND_SOFT, Ui.BRAND_SOFT, 14)
+        tabs.setPadding(dp(4), dp(4), dp(4), dp(4))
+        body.add(tabs, 16)
         list = column(0)
         body.add(list, 8)
         root.addView(body)
@@ -108,6 +111,7 @@ class MainActivity : Activity() {
 
     private fun tab(label: String, onClick: () -> Unit) = text(label, 15f, Ui.MUTED, true).apply {
         gravity = Gravity.CENTER
+        textSize = 14f
         setPadding(dp(8), dp(10), dp(8), dp(10))
         setOnClickListener { onClick() }
     }
@@ -158,13 +162,15 @@ class MainActivity : Activity() {
             AlarmService.lastOk > 0 -> "Menyala. Terakhir diperiksa ${android.text.format.DateFormat.format("HH:mm:ss", AlarmService.lastOk)}."
             else -> "Menyala."
         }
-        status.setTextColor(if (prefs.siaga && AlarmService.lastError.isEmpty()) Ui.OK else if (prefs.siaga) Ui.BRAND else Ui.MUTED)
+        status.setTextColor(if (prefs.siaga && AlarmService.lastError.isEmpty()) Ui.OK else if (prefs.siaga) Ui.DANGER else Ui.MUTED)
     }
 
     private fun load() {
         showStatus()
-        tabOpen.setTextColor(if (showDowns) Ui.MUTED else Ui.BRAND)
-        tabDown.setTextColor(if (showDowns) Ui.BRAND else Ui.MUTED)
+        for ((t, on) in listOf(tabOpen to !showDowns, tabDown to showDowns)) {
+            t.setTextColor(if (on) android.graphics.Color.WHITE else Ui.BRAND)
+            t.background = if (on) rounded(Ui.BRAND, Ui.BRAND, 11) else null
+        }
         val downs = showDowns
         Thread {
             try {
@@ -192,7 +198,7 @@ class MainActivity : Activity() {
 
     private fun message(s: String) {
         list.removeAllViews()
-        list.addView(card().apply { addView(text(s, 14f, Ui.BRAND)) })
+        list.addView(card().apply { addView(text(s, 14f, Ui.DANGER)) })
     }
 
     private fun render(rows: List<Problem>, downs: Boolean) {

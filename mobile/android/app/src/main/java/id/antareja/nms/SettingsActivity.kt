@@ -56,7 +56,7 @@ class SettingsActivity : Activity() {
         }
         test.add(loud, 8)
         val dnd = Loud.dndAccess(this)
-        test.add(text(if (dnd) "Akses Jangan Ganggu: aktif (baik)." else "Akses Jangan Ganggu belum diizinkan. Volume tetap dinaikkan, tapi Jangan Ganggu mode senyap total masih bisa meredam alarm.", 13f, if (dnd) Ui.OK else Ui.BRAND), 6)
+        test.add(text(if (dnd) "Akses Jangan Ganggu: aktif (baik)." else "Akses Jangan Ganggu belum diizinkan. Volume tetap dinaikkan, tapi Jangan Ganggu mode senyap total masih bisa meredam alarm.", 13f, if (dnd) Ui.OK else Ui.DANGER), 6)
         if (!dnd) test.add(button("Izinkan akses Jangan Ganggu") {
             try { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (e: Exception) { }
         }, 8)
@@ -67,7 +67,7 @@ class SettingsActivity : Activity() {
         perm.addView(text("Supaya alarm tidak terlewat", 16f, Ui.INK, true))
         val pm = getSystemService(PowerManager::class.java)
         perm.add(text(if (pm.isIgnoringBatteryOptimizations(packageName)) "Penghemat baterai: dikecualikan (baik)." else "Penghemat baterai masih membatasi ANTAREJA. Alarm bisa telat atau tidak bunyi.", 13f,
-            if (pm.isIgnoringBatteryOptimizations(packageName)) Ui.OK else Ui.BRAND), 4)
+            if (pm.isIgnoringBatteryOptimizations(packageName)) Ui.OK else Ui.DANGER), 4)
         perm.add(button("Kecualikan dari penghemat baterai") {
             try { startActivity(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName"))) } catch (e: Exception) { }
         }, 8)
@@ -81,7 +81,7 @@ class SettingsActivity : Activity() {
         upd.addView(text("Pembaruan otomatis", 16f, Ui.INK, true))
         upd.add(text("Versi terpasang ${BuildConfig.VERSION_NAME}. Aplikasi memeriksa server ANTAREJA tiap 6 jam dan memasang versi baru sendiri.", 13f, Ui.MUTED), 2)
         val canInstall = packageManager.canRequestPackageInstalls()
-        upd.add(text(if (canInstall) "Izin memasang pembaruan: aktif (baik)." else "Izin memasang pembaruan belum aktif. Pembaruan tidak bisa terpasang.", 13f, if (canInstall) Ui.OK else Ui.BRAND), 4)
+        upd.add(text(if (canInstall) "Izin memasang pembaruan: aktif (baik)." else "Izin memasang pembaruan belum aktif. Pembaruan tidak bisa terpasang.", 13f, if (canInstall) Ui.OK else Ui.DANGER), 4)
         if (!canInstall) {
             upd.add(button("Izinkan memasang pembaruan") {
                 try { startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:$packageName"))) } catch (e: Exception) { }
