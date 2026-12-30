@@ -53,6 +53,11 @@ class Prefs(ctx: Context) {
         get() = sp.getString("sound", "nada") ?: "nada"
         set(v) = sp.edit().putString("sound", v).apply()
 
+    /** Saat alarm: naikkan volume alarm ke penuh dan longgarkan Jangan Ganggu senyap total. */
+    var forceLoud: Boolean
+        get() = sp.getBoolean("force_loud", true)
+        set(v) = sp.edit().putBoolean("force_loud", v).apply()
+
     /** Status pemantauan: problem yang sudah dilihat dan problem aktif pada pemeriksaan terakhir. */
     var seen: Set<Long>
         get() = (sp.getStringSet("seen", emptySet()) ?: emptySet()).mapNotNull { it.toLongOrNull() }.toSet()

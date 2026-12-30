@@ -32,6 +32,7 @@ class AlarmService : Service() {
             return START_NOT_STICKY
         }
         Notifs.setup(this)
+        if (Alarm.current().isEmpty()) Loud.end(this)
         val n = Notifs.siaga(this, "Memeriksa server")
         if (Build.VERSION.SDK_INT >= 34) {
             startForeground(Notifs.ID_SIAGA, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)

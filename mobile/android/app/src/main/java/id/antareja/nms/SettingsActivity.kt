@@ -48,6 +48,18 @@ class SettingsActivity : Activity() {
             })
         }
         test.add(group, 6)
+        val loud = android.widget.Switch(this).apply {
+            text = "Tetap bunyi keras walau volume 0, senyap, atau Jangan Ganggu"
+            textSize = 14f
+            isChecked = prefs.forceLoud
+            setOnCheckedChangeListener { _, on -> prefs.forceLoud = on }
+        }
+        test.add(loud, 8)
+        val dnd = Loud.dndAccess(this)
+        test.add(text(if (dnd) "Akses Jangan Ganggu: aktif (baik)." else "Akses Jangan Ganggu belum diizinkan. Volume tetap dinaikkan, tapi Jangan Ganggu mode senyap total masih bisa meredam alarm.", 13f, if (dnd) Ui.OK else Ui.BRAND), 6)
+        if (!dnd) test.add(button("Izinkan akses Jangan Ganggu") {
+            try { startActivity(Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)) } catch (e: Exception) { }
+        }, 8)
         test.add(button("Bunyikan uji alarm") { Alarm.test(this) }, 10)
         body.add(test, 10)
 

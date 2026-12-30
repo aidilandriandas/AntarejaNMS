@@ -24,6 +24,7 @@ object Alarm {
     private var player: MediaPlayer? = null
     private var vibrator: Vibrator? = null
     private val stopLater = Runnable { silenceSound() }
+    @Volatile private var appCtx: Context? = null
 
     @Synchronized
     fun current(): List<Problem> = active.values.toList().reversed()
@@ -93,6 +94,8 @@ object Alarm {
         main.removeCallbacks(stopLater)
         main.postDelayed(stopLater, 15 * 60_000L)
         if (player != null) return
+        appCtx = ctx
+        Loud.begin(ctx)
         // Nada alarm ANTAREJA pilihan pengguna (res/raw/alarm.wav atau siren.wav); bila gagal diputar, pakai nada alarm bawaan HP
         val res = if (Prefs(ctx).sound == "sirine") R.raw.siren else R.raw.alarm
         val own = Uri.parse("android.resource://${ctx.packageName}/$res")
@@ -125,6 +128,7 @@ object Alarm {
         player = null
         vibrator?.cancel()
         vibrator = null
+        appCtx?.let { Loud.end(it) }
     }
 
     /** Diamkan bunyi saja; notifikasi tetap sampai ditutup. */

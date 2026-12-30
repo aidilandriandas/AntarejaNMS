@@ -39,6 +39,19 @@ tap "^Riwayat down"; shot 09-riwayat-down 8
 tap "^Atur$"; shot 10-pengaturan 3
 adb shell input swipe 500 1600 500 300 400; shot 11-pengaturan-bawah 2
 
+# Tetap bunyi walau volume alarm 0 dan Jangan Ganggu senyap total
+loud() { echo "$1: vol=$(adb shell cmd media_session volume --stream 4 --get 2>/dev/null | grep -o 'volume is [0-9]*') zen=$(adb shell settings get global zen_mode) main=$(adb shell dumpsys audio | grep -m1 -A1 'player piid' | tr -s ' ' | head -c 0)$(adb shell dumpsys audio | grep -c 'state:started')" | tee -a "$OUT/loud.txt"; }
+adb shell cmd notification allow_dnd $PKG
+adb shell cmd media_session volume --stream 4 --set 0 >/dev/null 2>&1
+adb shell cmd notification set_dnd on
+loud "sebelum"
+adb shell am start -n $PKG/.SettingsActivity; sleep 3
+tap "^Bunyikan uji alarm$"; sleep 3
+loud "saat alarm"
+sleep 10
+loud "sesudah"
+adb shell cmd notification set_dnd off
+
 # Pembaruan otomatis: server menawarkan 1.0.2. Pembaruan pertama dikonfirmasi pengguna (aplikasi dipasang lewat adb).
 ver() { adb shell dumpsys package $PKG | grep -m1 versionName | tr -d ' '; }
 echo "terpasang: $(ver)"
