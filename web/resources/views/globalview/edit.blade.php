@@ -19,7 +19,7 @@
     <div class="field"><label for="ping">Perangkat yang ditampilkan waktu respons ping-nya (maks {{ \App\Http\Controllers\GlobalViewController::MAX_TILES }})</label>
     <div class="chips" data-chips="ping" aria-live="polite"></div>
     <select class="input" id="ping" name="ping[]" multiple size="10" style="height:auto">
-        @foreach($devices as $d)<option value="{{ $d->id }}" @selected(in_array($d->id, $c['ping'], true))>{{ $d->name }} ({{ $d->host }})</option>@endforeach
+        @foreach($devices->whereNotIn('id', $targets->pluck('id')) as $d)<option value="{{ $d->id }}" @selected(in_array($d->id, $c['ping'], true))>{{ $d->name }} ({{ $d->host }})</option>@endforeach
     </select>
     <p class="muted">Klik untuk memilih, tahan Ctrl untuk memilih beberapa. Untuk menghapus, tekan <b>Hapus</b> pada nama di atas daftar, lalu Simpan. Contoh isi: gateway WAN, server penting, NVR.</p>
     <x-field-error name="ping"/></div>
@@ -28,11 +28,12 @@
     @if($c['auto'])<p class="muted">Saat ini panel ping menampilkan otomatis dari link ISP: {{ $devices->whereIn('id', $c['auto'])->pluck('name')->implode(', ') }}.</p>@endif
     @if($targets->isNotEmpty())
     <h3 style="margin:var(--space-lg) 0 var(--space-2xs)">Target ping yang sudah dibuat</h3>
-    <p class="muted">Hanya di-ping, tanpa SNMP, dan tidak tampil di daftar Perangkat. Centang lalu Simpan untuk menghapusnya.</p>
-    <div class="table-wrap"><table class="t"><thead><tr><th>Nama</th><th>IP</th><th>Ping</th><th>Hapus</th></tr></thead><tbody>
+    <p class="muted">Hanya di-ping, tanpa SNMP, dan tidak tampil di daftar Perangkat. Centang <b>Tampil di ubin</b> supaya muncul di panel Ping WAN, atau <b>Hapus</b> untuk membuangnya, lalu Simpan.</p>
+    <div class="table-wrap"><table class="t"><thead><tr><th>Nama</th><th>IP</th><th>Ping</th><th>Tampil di ubin</th><th>Hapus</th></tr></thead><tbody>
     @foreach($targets as $t)
         <tr><td>{{ $t->name }}</td><td class="mono">{{ $t->host }}</td>
             <td>{{ $t->status === 'down' ? 'DOWN' : ($t->last_rtt_ms !== null ? number_format($t->last_rtt_ms, 2, ',', '.').' ms' : 'belum ada') }}</td>
+            <td><label class="check"><input type="checkbox" name="ping[]" value="{{ $t->id }}" @checked(in_array($t->id, $c['ping'], true)) aria-label="Tampilkan {{ $t->name }} di ubin ping"><span>Tampil</span></label></td>
             <td><label class="check"><input type="checkbox" name="drop[]" value="{{ $t->id }}" aria-label="Hapus {{ $t->name }}"><span>Hapus</span></label></td></tr>
     @endforeach
     </tbody></table></div>

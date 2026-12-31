@@ -138,4 +138,19 @@ class GlobalViewTest extends TestCase
         $this->assertNotNull(Device::find($sw->id));
         $this->assertSame([$sw->id], Setting::get('globalview')['ping']);
     }
+
+    public function test_target_ping_dipilih_dari_tabel_target(): void
+    {
+        $gw = Device::create(['name' => 'GW GOOGLE', 'host' => '8.8.8.8', 'ping_target' => true, 'snmp_enabled' => false, 'notes' => 'Target ping Global view']);
+        $sw = Device::create(['name' => 'SW UJI', 'host' => '10.1.1.1']);
+        $this->actingAs($this->user('admin'));
+        $html = $this->get(route('globalview.edit'))->assertOk()->assertSee('Tampil di ubin')
+            ->assertSee('name="ping[]" value="' . $gw->id . '"', false)->getContent();
+        preg_match('#<select class="input" id="ping".*?</select>#s', $html, $m);
+        $this->assertStringNotContainsString('value="' . $gw->id . '"', $m[0]); // tidak dobel di daftar pilihan ping
+        $this->assertStringContainsString('value="' . $sw->id . '"', $m[0]);
+        $this->put(route('globalview.update'), ['isp' => 1, 'ping_isp' => 0, 'ping' => [$sw->id, $gw->id]])->assertRedirect();
+        $this->assertSame(['SW UJI', 'GW GOOGLE'], array_column($this->getJson(route('globalview.data'))->json('ping'), 'name'));
+        $this->get(route('globalview.edit'))->assertSee('name="ping[]" value="' . $gw->id . '" checked', false);
+    }
 }
