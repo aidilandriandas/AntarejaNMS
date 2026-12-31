@@ -77,6 +77,11 @@
         @endif
         <div class="field"><label for="notes">Catatan <span class="muted">(opsional)</span></label>
             <textarea class="input" id="notes" name="notes" rows="2" placeholder="Lokasi rak, PIC, nomor sirkuit">{{ old('notes', $device->notes) }}</textarea></div>
+        <div class="field"><label for="coord">Titik koordinat <span class="muted">(opsional)</span></label>
+            <input class="input mono @error('coord') is-err @enderror" id="coord" name="coord" maxlength="64" inputmode="decimal" placeholder="-2.123456, 115.123456"
+                value="{{ old('coord', $device->lat !== null && $device->lng !== null ? rtrim(rtrim(number_format($device->lat, 6, '.', ''), '0'), '.') . ', ' . rtrim(rtrim(number_format($device->lng, 6, '.', ''), '0'), '.') : '') }}">
+            <div class="hint">Lintang, bujur. Di Google Maps klik kanan titik lokasinya, klik angka koordinat paling atas untuk menyalin, lalu tempel di sini. Kosongkan untuk menghapus titik dari Peta lokasi. Bisa juga digeser langsung di <a href="{{ route('map.index') }}">Peta lokasi</a>.</div>
+            <x-field-error name="coord"/></div>
 
         <div class="section-title">Pemantauan</div>
         <label class="check"><input type="checkbox" name="ping_enabled" value="1" @checked(old('ping_enabled', $device->ping_enabled))>

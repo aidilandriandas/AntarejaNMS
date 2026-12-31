@@ -386,6 +386,8 @@ class DeviceController extends Controller
             'macros' => ['nullable', 'string', 'max:5000'],
             'category' => ['required', Rule::in(array_keys(Device::CATEGORIES))],
             'notes' => ['nullable', 'string', 'max:2000'],
+            // "lat, lng" desimal seperti yang disalin dari Google Maps
+            'coord' => ['nullable', 'string', 'max:64', 'regex:/^\s*-?\d{1,2}(\.\d+)?\s*[,; ]\s*-?\d{1,3}(\.\d+)?\s*$/'],
             'enabled' => ['boolean'],
             'ping_enabled' => ['boolean'],
             'snmp_enabled' => ['boolean'],
@@ -409,6 +411,7 @@ class DeviceController extends Controller
             'ssh_user.required_with' => 'User SSH wajib diisi untuk backup konfigurasi.',
             'ssh_user.required_if' => 'User SSH wajib diisi untuk membaca DHCP dan ARP MikroTik.',
             'host.regex' => 'Isi alamat IP atau nama DNS saja (tanpa http:// atau spasi).',
+            'coord.regex' => 'Isi lintang, bujur dalam angka desimal, contoh -2.123456, 115.123456.',
             'snmp_v3_user.required_if' => 'User SNMPv3 wajib diisi.',
             'snmp_v3_auth_pass.min' => 'Password SNMPv3 minimal 8 karakter (aturan SNMPv3).',
             'snmp_v3_priv_pass.min' => 'Password SNMPv3 minimal 8 karakter (aturan SNMPv3).',
@@ -422,6 +425,17 @@ class DeviceController extends Controller
             throw \Illuminate\Validation\ValidationException::withMessages(['macros' => 'Baris makro tidak sah: ' . implode('; ', array_slice($badMacro, 0, 3)) . '. Format: NAMA=nilai.']);
         }
         $d['macros'] = $macros;
+        if ($request->has('coord')) {
+            $lat = $lng = null;
+            if (filled($d['coord'] ?? null)) {
+                [$lat, $lng] = array_map('floatval', preg_split('/\s*[,; ]\s*/', trim($d['coord']), 2));
+                if (abs($lat) > 90 || abs($lng) > 180) {
+                    throw \Illuminate\Validation\ValidationException::withMessages(['coord' => 'Lintang harus -90 sampai 90 dan bujur -180 sampai 180.']);
+                }
+            }
+            $device->forceFill(['lat' => $lat !== null ? round($lat, 6) : null, 'lng' => $lng !== null ? round($lng, 6) : null]);
+        }
+        unset($d['coord']);
         foreach (['enabled', 'ping_enabled', 'snmp_enabled'] as $b) {
             $d[$b] = $request->boolean($b);
         }
