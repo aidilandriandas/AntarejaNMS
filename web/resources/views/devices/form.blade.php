@@ -80,7 +80,8 @@
         <div class="field"><label for="coord">Titik koordinat <span class="muted">(opsional)</span></label>
             <input class="input mono @error('coord') is-err @enderror" id="coord" name="coord" maxlength="64" inputmode="decimal" placeholder="-2.123456, 115.123456"
                 value="{{ old('coord', $device->lat !== null && $device->lng !== null ? rtrim(rtrim(number_format($device->lat, 6, '.', ''), '0'), '.') . ', ' . rtrim(rtrim(number_format($device->lng, 6, '.', ''), '0'), '.') : '') }}">
-            <div class="hint">Lintang, bujur. Di Google Maps klik kanan titik lokasinya, klik angka koordinat paling atas untuk menyalin, lalu tempel di sini. Kosongkan untuk menghapus titik dari Peta lokasi. Bisa juga digeser langsung di <a href="{{ route('map.index') }}">Peta lokasi</a>.</div>
+            <div class="hint">Lintang, bujur. Di Google Maps klik kanan titik lokasinya, klik angka koordinat paling atas untuk menyalin, lalu tempel di sini. Kosongkan untuk menghapus titik dari Peta lokasi. Bisa juga digeser langsung di <a href="{{ route('map.index') }}">Peta lokasi</a>.
+                Bila isian Location SNMP di perangkat memuat koordinat, titik terisi sendiri.@if($device->sys_location) Location SNMP perangkat ini: <span class="mono">{{ $device->sys_location }}</span>.@endif</div>
             <x-field-error name="coord"/></div>
 
         <div class="section-title">Pemantauan</div>
